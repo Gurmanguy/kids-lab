@@ -473,6 +473,56 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
 .guide.fresh .gpanel { animation: glow 1.4s ease; }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
 @media (prefers-reduced-motion: reduce) { .guide.fresh .gpanel { animation: none; } }
+/* ===== v3: question card, actions, variables, goal ===== */
+/* predict reads as a question: its own teal color, a big "?" badge and a label */
+.predict { border-color: #0b6e7c; background: color-mix(in srgb, #12b5cb 9%, var(--panel)); }
+.predict .pq { align-items: center; gap: 10px; }
+.predict .pq small { display: block; font-size: 12px; font-weight: 700; color: #0b6e7c; letter-spacing: .02em; }
+:root[data-theme="dark"] .predict .pq small { color: #5fd3e3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .predict .pq small { color: #5fd3e3; } }
+.qbadge { flex: none; width: 34px; height: 34px; border-radius: 10px; background: #0b6e7c; color: #fff; display: grid; place-items: center; font: 700 20px/1 var(--font-display); }
+.popt { border-radius: 8px; }
+.popt[aria-pressed="true"] { border-color: #0b6e7c; background: color-mix(in srgb, #12b5cb 18%, var(--panel)); }
+
+/* actions: flat tiles with square-ish corners and a grip, so they read as things you pick up */
+.blk { border-radius: 8px; box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 45%, transparent); }
+.blk .ic { border-radius: 6px; }
+.blk.hat { border-radius: 10px 10px 3px 3px; }
+.script.single .blk.hat { border-radius: 10px; }
+.script > .lane { border-radius: 0 0 10px 10px; }
+.pill { border-radius: 6px; }
+.tool .blk { padding-inline-end: 26px; }
+.tool .blk::after { content: ""; position: absolute; inset-inline-end: 8px; top: 50%; width: 8px; height: 14px; transform: translateY(-50%); opacity: .45; background-image: radial-gradient(currentColor 1.3px, transparent 1.4px); background-size: 4px 4.6px; }
+.tool .blk:hover { transform: translateY(-1px); }
+.toolbox .tbx-h { font-size: 19px; }
+.toolbox .group-h { font-size: 12px; letter-spacing: .03em; text-transform: none; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.toolbox .group-h i { width: 8px; height: 8px; border-radius: 2px; }
+.tbx-more { border-radius: 8px; }
+
+/* variables: name tags (square corners, a punched hole), never buttons or pills */
+.vpill, .libchips .vpill { border-radius: 3px; padding: 2px 8px 2px 17px; position: relative; font-weight: 700; letter-spacing: .01em; }
+.vpill::before { content: ""; position: absolute; left: 6px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--panel); opacity: .9; }
+.vpill.num { padding-left: 8px; }
+.vpill.num::before { display: none; }
+.var { border-radius: 4px; }
+
+/* goal: a dark mission card with a target and a live checklist */
+.leftcol .goalcard, .goalcard { background: #1f1b45; color: #fff; border: 0; padding: 14px 16px; border-radius: 16px; box-shadow: 0 10px 24px rgba(31, 27, 69, .3); position: relative; overflow: hidden; }
+.goalcard::after { content: ""; position: absolute; inset-inline-end: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; border: 18px solid rgba(255, 216, 77, .08); pointer-events: none; }
+.ghead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.gic { width: 32px; height: 32px; border-radius: 9px; background: #ffd84d; color: #1f1b45; display: grid; place-items: center; flex: none; }
+.gic svg { width: 20px; height: 20px; }
+.ghead .gt { font-family: var(--font-display); font-size: 19px; }
+.gcount { margin-inline-start: auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; background: rgba(255, 255, 255, .14); border-radius: 999px; padding: 2px 10px; }
+.gcount:empty { display: none; }
+.goalcard .reqs { margin: 0; gap: 6px; font-size: 15px; }
+.goalcard .reqs li { display: flex; align-items: center; gap: 10px; color: #e9e6ff; }
+.goalcard .reqs li::before { content: none; }
+.goalcard .reqs .rc { width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, .4); display: grid; place-items: center; flex: none; }
+.goalcard .reqs .rc svg { width: 15px; height: 15px; }
+.goalcard .reqs li.ok { color: #fff; font-weight: 500; }
+.goalcard .reqs li.ok .rc { background: #2bc48a; border-color: #2bc48a; color: #1f1b45; }
+.goalcard .goal { background: rgba(255, 255, 255, .1); border: 1px dashed rgba(255, 216, 77, .6); color: #fff; border-radius: 10px; padding: 6px 10px; font-size: 15px; display: block; }
 .vv { display: inline-flex; align-items: baseline; gap: 5px; direction: ltr; }
 .vv s { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
 </style>
@@ -544,9 +594,9 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
     <div class="build-h"><h3 class="build-t">אזור הבנייה</h3><label class="ibtn" data-tip="מצב מתכנת: מציג את מילות הקוד ואת הקוד האמיתי"><input type="checkbox" id="codeMode" class="vh" aria-label="מצב מתכנת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></label><button class="ibtn" id="resetBtn" type="button" aria-label="התחל מחדש" data-tip="מחזיר את השלב להתחלה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button></div>
     <div class="split"><div class="scripts" id="scripts"></div><div class="codepane" id="codePane" hidden><span class="label">הקוד שכתבת (JavaScript)</span><pre dir="ltr" id="codeText"></pre></div></div>
   </section>
-  <aside class="leftcol" aria-label="המטרה וארגז הכלים">
+  <aside class="leftcol" aria-label="המטרה והפעולות">
     <div class="card goalcard" id="goalcard"></div>
-    <section class="card toolbox" id="toolbox" aria-label="ארגז הכלים"></section>
+    <section class="card toolbox" id="toolbox" aria-label="פעולות"></section>
   </aside>
 </main>
 
@@ -574,6 +624,8 @@ const ICON_PATHS = {
   pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   screen: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
 // darker category shades so white text and icons pass 4.5:1
@@ -1157,7 +1209,8 @@ function checkReqs(g) {
 }
 function renderReqs() {
   const el = $("reqs"); if (!el) return;
-  el.innerHTML = current.level.reqs.map((r, i) => `<li class="${current.reqDone.has(i) ? "ok" : ""}">${r.t}</li>`).join("");
+  el.innerHTML = current.level.reqs.map((r, i) => `<li class="${current.reqDone.has(i) ? "ok" : ""}"><span class="rc">${current.reqDone.has(i) ? icon("check") : ""}</span><span>${r.t}</span></li>`).join("");
+  const c = $("gcount"); if (c) c.textContent = `${current.reqDone.size}/${current.level.reqs.length}`;
 }
 function winText(l, g) { return { s1: "הנחש זז! עכשיו יש משחק שרץ.", s2: "הגעת לתפוח עם החצים!", s3: `הנחש אוכל וגדל! ${g.score} נקודות.`, s4: "יש לך משחק שלם עם סוף!", s5: "הנחש מצא את התפוחים לבד!", s6: "נחש זהיר וחכם: 10 נקודות לבד!", s7: "נחש מעוצב ב-AI שהגיע ל-15!" }[l.id] || "כל הכבוד!"; }
 function banner(ok, msg) {
@@ -1262,10 +1315,10 @@ const Editor = {
     const card = t => `<div class="tool" data-help="${t}" data-tip="${esc(HELP[t] || "")}">${this.blockHTML(B(t), false)}</div>`;
     const focus = `<div class="group"><div class="group-h" style="--c:var(--pink)"><i></i>חדש בשלב</div>${nw.map(card).join("")}</div>` + (uses.length ? `<div class="group"><div class="group-h" style="--c:var(--accent)"><i></i>תצטרך גם</div>${uses.map(card).join("")}</div>` : "");
     const extra = level.palette.length > nw.length + uses.length;
-    const more = extra ? `<button type="button" class="ghost-btn tbx-more" id="tbxMore">${this.showAll ? "רק מה שצריך לשלב" : `כל הבלוקים (${level.palette.length})`}</button>` : "";
+    const more = extra ? `<button type="button" class="ghost-btn tbx-more" id="tbxMore">${this.showAll ? "רק הפעולות של השלב" : `כל הפעולות (${level.palette.length})`}</button>` : "";
     const lib = level.vars ? `<div class="group lib"><div class="group-h" style="--c:${CAT.vars[1]}"><i></i><span data-tip="משתנה הוא שם שזוכר ערך אחד. ערך חדש מחליף את הישן.">המשתנים</span></div><div class="libchips">${level.vars.map(k => `<button type="button" class="vpill" data-varhelp="${k}" style="--vc:${VARINFO[k].c}" data-tip="${esc(VARINFO[k].tip)}">${VARINFO[k].he}</button>`).join("")}</div></div>` : "";
     const all = Object.entries(groups).map(([cat, types]) => `<div class="group"><div class="group-h" style="--c:${CAT[cat][1]}"><i></i>${CAT[cat][0]}${CATDESC[cat] ? `<small>${CATDESC[cat]}</small>` : ""}</div>${types.map(card).join("")}</div>`).join("");
-    $("toolbox").innerHTML = '<h3 class="tbx-h">ארגז הכלים</h3>' + (this.showAll || !extra ? all : focus) + more + lib;
+    $("toolbox").innerHTML = '<h3 class="tbx-h" data-tip="גרור פעולה לאזור הבנייה, או לחץ עליה כדי להוסיף אותה">פעולות</h3>' + (this.showAll || !extra ? all : focus) + more + lib;
   },
   find(id, list = this.prog, parent = null) {
     for (let i = 0; i < list.length; i++) {
@@ -1448,7 +1501,7 @@ function openLevel(course, level) {
   Editor.prog = loadProg(level.id) || level.starter(); Editor.activeLane = null;
   const i = course.levels.indexOf(level) + 1;
   Guide.tip = ""; Guide.render();
-  $("goalcard").innerHTML = `<div class="label">המטרה</div>${level.reqs ? '<ul class="reqs" id="reqs"></ul>' : `<span class="goal">${level.goalText}</span>`}`;
+  $("goalcard").innerHTML = `<div class="ghead"><span class="gic">${icon("target")}</span><span class="gt">המטרה</span><span class="gcount" id="gcount"></span></div>${level.reqs ? '<ul class="reqs" id="reqs"></ul>' : `<div class="goal">${esc(level.goalText || "")}</div>`}`;
   $("banner")?.remove();
   current.reqDone = new Set(); Outputs.snake.prev = null; current.pred = { pick: null, judged: false }; renderPredict();
   Editor.showAll = false; Editor.renderToolbox(level); Editor.render(); renderChrome(); renderReqs();
@@ -1471,7 +1524,7 @@ document.addEventListener("keydown", e => {
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => Outputs[current.course.output].draw?.());
 
 /* helper robot: tips on idle, on mistakes, and explanations of blocks */
-const GENERIC_TIPS = ["לחץ על צעד כדי לראות את הקוד רץ לאט, בלוק אחרי בלוק.", "לחץ על בלוק בארגז הכלים כדי להוסיף אותו, או גרור אותו למקום מדויק.", "רוצה לראות קוד אמיתי? הפעל את מצב מתכנת.", "בלוק צהוב באזור הבנייה הוא בלוק שרץ עכשיו.", "תקוע? נסה להתחיל את השלב מחדש."];
+const GENERIC_TIPS = ["לחץ על צעד כדי לראות את הקוד רץ לאט, בלוק אחרי בלוק.", "לחץ על פעולה כדי להוסיף אותה, או גרור אותה למקום מדויק.", "רוצה לראות קוד אמיתי? הפעל את מצב מתכנת.", "בלוק צהוב באזור הבנייה הוא בלוק שרץ עכשיו.", "תקוע? נסה להתחיל את השלב מחדש."];
 // Biti shows one line of mission. Longer text waits behind the buttons (tooltip on hover, tap to pin it here).
 const Guide = {
   tip: "",
@@ -1536,7 +1589,7 @@ function renderPredict() {
   if (!p) { el.hidden = true; return; }
   el.hidden = false;
   const res = st.judged ? `<div class="pres ${st.ok ? "ok" : "no"}" role="status">${st.ok ? "✓ צדקת!" : `לא בדיוק. מה שקרה: ${esc(st.actual || "משהו אחר")}`}<button type="button" id="predAgain">נחש שוב</button></div>` : "";
-  el.innerHTML = `<div class="pq">${icon("eye")}<span>${esc(p.q)}</span></div><div class="popts">${p.opts.map((o, i) => `<button type="button" class="popt${st.judged && st.actualI === i ? " right" : ""}" data-pick="${i}" aria-pressed="${st.pick === i}"${st.judged ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>${res}`;
+  el.innerHTML = `<div class="pq"><span class="qbadge" aria-hidden="true">?</span><span><small>נחש לפני שמריצים</small>${esc(p.q)}</span></div><div class="popts">${p.opts.map((o, i) => `<button type="button" class="popt${st.judged && st.actualI === i ? " right" : ""}" data-pick="${i}" aria-pressed="${st.pick === i}"${st.judged ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>${res}`;
 }
 function judgePredict(g) {
   const p = current?.level.predict, st = current?.pred;
