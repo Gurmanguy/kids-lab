@@ -202,8 +202,11 @@ input.pill { width: 150px; }
 .slot { height: 6px; border-radius: 8px; transition: height .12s, background .12s; }
 .slot.only { min-height: 30px; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 12px; color: var(--muted); }
 .slot.only::after { content: "גרור לכאן"; }
-body.dragging-stmt .slot { height: 14px; }
-body.dragging-stmt .slot.hot { height: 34px; background: color-mix(in srgb, var(--accent) 25%, transparent); }
+body.dragging-stmt .slot { height: 18px; }
+body.dragging-stmt .slot.hot { height: 44px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 2px dashed var(--accent); display: grid; place-items: center; }
+body.dragging-stmt .slot.hot::after { content: "שחרר כאן"; font-size: 12px; font-weight: 700; color: var(--accent); }
+body.dragging-cond .blk.wrap .slot { height: 4px; }
+body.dragging-cond .blk.wrap .slot.only { min-height: 30px; opacity: .45; }
 /* flow map + step log */
 .kw { font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .kw code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; direction: ltr; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--c) 22%, var(--panel)); color: var(--ink); }
@@ -1370,6 +1373,7 @@ document.addEventListener("pointermove", e => {
     drag.ghost = drag.src.cloneNode(true); drag.ghost.classList.add("ghost"); document.body.appendChild(drag.ghost);
     if (drag.moveId) drag.src.style.opacity = ".35";
     document.body.classList.add(DEF[drag.type].kind === "hat" ? "dragging-hat" : "dragging-stmt");
+    if (isCond(drag.type)) document.body.classList.add("dragging-cond");
   }
   e.preventDefault();
   drag.ghost.style.left = e.clientX - 20 + "px"; drag.ghost.style.top = e.clientY - 16 + "px";
@@ -1379,8 +1383,9 @@ document.addEventListener("pointermove", e => {
     const b = document.querySelector(".build").getBoundingClientRect();
     if (e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom) { drag.target = { hat: true }; $("dropNew").classList.add("hot"); }
   } else {
-    let best = null, bd = 70;
+    let best = null, bd = 90;
     document.querySelectorAll(".slot").forEach(s => {
+      if (isCond(drag.type) && laneInCond(s.dataset.lane)) return;
       if (drag.moveId && drag.src.contains(s)) return;
       const r = s.getBoundingClientRect(); const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.abs(e.clientY - (r.top + r.height / 2));
       const dist = Math.hypot(dx, dy); if (dist < bd) { bd = dist; best = s; }
@@ -1391,7 +1396,7 @@ document.addEventListener("pointermove", e => {
 document.addEventListener("pointerup", e => {
   if (!drag) return;
   const d = drag; drag = null;
-  document.body.classList.remove("dragging-hat", "dragging-stmt"); d.ghost?.remove(); d.src.style.opacity = "";
+  document.body.classList.remove("dragging-hat", "dragging-stmt", "dragging-cond"); d.ghost?.remove(); d.src.style.opacity = "";
   if (!d.started) { if (d.src.dataset.new) addByTap(d.src.dataset.new); return; }
   const overToolbox = $("toolbox").contains(document.elementFromPoint(e.clientX, e.clientY));
   if (d.moveId) {
@@ -1406,10 +1411,13 @@ document.addEventListener("pointerup", e => {
     Editor.insert(B(d.type), d.target.ref, d.target.i); if (d.target.ref) Editor.activeLane = d.target.ref; Editor.render();
   }
 });
+const isCond = t => ["wrap", "wrap2"].includes(DEF[t]?.kind);
+// a lane belongs to a condition (not to a start/loop block)
+function laneInCond(ref) { const n = ref && Editor.find(ref.split(":")[0])?.n; return !!n && DEF[n.type].kind !== "hat"; }
 function addByTap(type) {
   const node = B(type);
   if (DEF[type].kind === "hat") Editor.insert(node);
-  else { const ref = Editor.defaultLane(); if (!ref) return banner(false, "קודם צריך בלוק התחלה, כמו 🚩."); Editor.insert(node, ref); const host = Editor.find(ref.split(":")[0]); if (host) host.n.collapsed = false; }
+  else { let ref = Editor.defaultLane(); if (isCond(type) && laneInCond(ref)) { Editor.activeLane = null; ref = Editor.defaultLane(); } if (!ref) return banner(false, "קודם צריך בלוק התחלה."); Editor.insert(node, ref); const host = Editor.find(ref.split(":")[0]); if (host) host.n.collapsed = false; }
   Editor.render();
   const el = document.querySelector(`.blk[data-id="${node.id}"]`); el?.scrollIntoView({ block: "nearest", behavior: "smooth" }); flash([node.id]); setTimeout(() => flash([]), 500);
 }
