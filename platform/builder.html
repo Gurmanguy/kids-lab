@@ -482,6 +482,16 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .predict .pq small { color: #5fd3e3; } }
 .qbadge { flex: none; width: 34px; height: 34px; border-radius: 10px; background: #0b6e7c; color: #fff; display: grid; place-items: center; font: 700 20px/1 var(--font-display); }
 .popt { border-radius: 8px; }
+.plock { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.plock b { color: var(--go); }
+.predict.attn { box-shadow: 0 0 0 4px color-mix(in srgb, #12b5cb 45%, transparent); animation: attn 1.2s ease 3; }
+.predict.attn.nudge { animation: nudge .45s ease, attn 1.2s ease 3; }
+.predict.attn .plock { color: #0b6e7c; font-weight: 700; }
+@keyframes attn { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, #12b5cb 12%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .predict.attn, .predict.attn.nudge { animation: none; } }
+.run .lockq { display: none; }
+body.needpredict .run { opacity: 1; }
+body.needpredict .run .lockq { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: #12b5cb; color: #fff; font: 700 13px/1 var(--font-display); margin-inline-start: 2px; }
 .popt[aria-pressed="true"] { border-color: #0b6e7c; background: color-mix(in srgb, #12b5cb 18%, var(--panel)); }
 
 /* actions: flat tiles with square-ish corners and a grip, so they read as things you pick up */
@@ -567,7 +577,7 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
         <span class="label">המשחק שלך</span>
         <button class="ibtn" id="stopBtn" type="button" aria-label="עצור" data-tip="עוצר את המשחק"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
         <button class="ibtn" id="stepBtn" type="button" aria-label="צעד אחד" data-tip="מריץ צעד אחד. הבלוק שרץ נדלק בצהוב"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg></button>
-        <button class="run" id="runBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z" fill="currentColor"/></svg>הרץ</button>
+        <button class="run" id="runBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z" fill="currentColor"/></svg>הרץ<span class="lockq" aria-hidden="true">?</span></button>
       </div>
       <div class="stepnote" id="stepnote" aria-live="polite"></div>
       <div class="stage" id="stage"></div>
@@ -1304,6 +1314,11 @@ const Editor = {
   },
   render() {
     this.prog.sort((a, b) => (ORDER[a.type] ?? 99) - (ORDER[b.type] ?? 99));
+    if (current) {
+      const sig = JSON.stringify(this.prog.map(function strip(n) { return [n.type, n.body?.map(strip), n.else?.map(strip)]; }));
+      if (current.progSig !== undefined && sig !== current.progSig && current.level.predict && current.pred?.pick == null) setTimeout(() => attnPredict(false), 250);
+      current.progSig = sig;
+    }
     if (current) renderFlow();
     $("scripts").innerHTML = this.prog.map(n => this.blockHTML(n, true)).join("") + '<div class="drop-new" id="dropNew">שחרר כאן כדי לפתוח תסריט חדש</div>';
     Progress.save(); Outputs[current.course.output].draw?.(); designPreview(); renderCode();
@@ -1589,7 +1604,8 @@ function renderPredict() {
   if (!p) { el.hidden = true; return; }
   el.hidden = false;
   const res = st.judged ? `<div class="pres ${st.ok ? "ok" : "no"}" role="status">${st.ok ? "✓ צדקת!" : `לא בדיוק. מה שקרה: ${esc(st.actual || "משהו אחר")}`}<button type="button" id="predAgain">נחש שוב</button></div>` : "";
-  el.innerHTML = `<div class="pq"><span class="qbadge" aria-hidden="true">?</span><span><small>נחש לפני שמריצים</small>${esc(p.q)}</span></div><div class="popts">${p.opts.map((o, i) => `<button type="button" class="popt${st.judged && st.actualI === i ? " right" : ""}" data-pick="${i}" aria-pressed="${st.pick === i}"${st.judged ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>${res}`;
+  const rb = $("runBtn"); if (st.pick == null) { rb.dataset.tip = "קודם ענה על השאלה שמתחת למשחק, ואז אפשר להריץ"; rb.setAttribute("aria-describedby", "predict"); } else { delete rb.dataset.tip; rb.removeAttribute("aria-describedby"); }
+  el.innerHTML = `<div class="pq"><span class="qbadge" aria-hidden="true">?</span><span><small>נחש לפני שמריצים</small>${esc(p.q)}</span></div>${st.pick == null ? `<div class="plock">בחר תשובה, ואז כפתור <b>הרץ</b> ייפתח</div>` : ""}<div class="popts">${p.opts.map((o, i) => `<button type="button" class="popt${st.judged && st.actualI === i ? " right" : ""}" data-pick="${i}" aria-pressed="${st.pick === i}"${st.judged ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>${res}`;
 }
 function judgePredict(g) {
   const p = current?.level.predict, st = current?.pred;
@@ -1600,10 +1616,19 @@ function judgePredict(g) {
   st.ok = t(p.opts[st.pick]); st.actualI = actualI; st.actual = p.opts[actualI].t; st.judged = true;
   renderPredict();
 }
+// light up the question: strong when Run was pressed, gentle when the kid just finished laying out steps
+let attnT;
+function attnPredict(strong) {
+  const el = $("predict"); if (el.hidden) return;
+  el.classList.remove("attn", "nudge"); void el.offsetWidth;
+  el.classList.add("attn"); if (strong) el.classList.add("nudge");
+  el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  clearTimeout(attnT); attnT = setTimeout(() => el.classList.remove("attn"), strong ? 3600 : 2400);
+}
 function needPredict() {
   if (!current.level.predict || current.pred.pick != null) return false;
-  const el = $("predict"); el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge");
-  Helper.say("קודם נחש מה יקרה, ואז נריץ ונבדוק.", false);
+  attnPredict(true);
+  Helper.say("כדי להריץ, קודם ענה על השאלה שמתחת למשחק: מה יקרה?", false);
   return true;
 }
 $("predict").addEventListener("click", e => {
