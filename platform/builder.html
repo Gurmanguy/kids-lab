@@ -1,0 +1,1593 @@
+<title>סדנת הבונים</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Varela+Round&display=swap">
+<style>
+/* Layout (RTL, right to left): mission + result | toolbox | build area. One shell; every course/level is data loaded into it. */
+:root {
+  --bg: #eef0fb;
+  --panel: #ffffff;
+  --ink: #1d1b3a;
+  --muted: #5d5a85;
+  --line: #d9dbf0;
+  --ws: #f6f7ff;
+  --dot: #d6d9f2;
+  --accent: #6a4cff;
+  --accent-ink: #ffffff;
+  --cyan: #12b5cb;
+  --pink: #ff5fa2;
+  --mint: #2bc48a;
+  --board: #1f1b45;
+  --board-cell: #2a2560;
+  --good: #157a55;
+  --bad: #c0392b;
+  --flash: #ffd84d;
+  --go: #157a55;
+  --start-ink: #a34f00;
+  --font-display: "Varela Round", "Rubik", system-ui, sans-serif;
+  --font-body: "Rubik", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14122b; --panel: #1d1a3d; --ink: #f1efff; --muted: #a8a4d6; --line: #322e63; --ws: #18163a; --dot: #2b2760;
+    --accent: #8f7bff; --accent-ink: #14122b; --board: #0f0d26; --board-cell: #1c1946; --good: #2fae76; --bad: #e0566e;
+    --start-ink: #f2a33a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14122b; --panel: #1d1a3d; --ink: #f1efff; --muted: #a8a4d6; --line: #322e63; --ws: #18163a; --dot: #2b2760;
+  --accent: #8f7bff; --accent-ink: #14122b; --board: #0f0d26; --board-cell: #1c1946; --good: #2fae76; --bad: #e0566e;
+  --start-ink: #f2a33a;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; direction: rtl;
+  display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px;
+}
+* { box-sizing: border-box; }
+button { font: inherit; cursor: pointer; color: inherit; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* top */
+/* top bar: one row (logo, steps, progress). On hover the same row grows into a card:
+   stage names fade in under their own steps, and a menu row slides in below. Nothing is shown twice, nothing shifts. */
+.topbar { position: relative; z-index: 35; flex: none; height: 50px; }
+.tbg { position: absolute; inset: -6px -10px auto; height: 150px; /* height is fitted to the menu by script */ background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 40px rgba(20, 18, 60, .16); opacity: 0; transform: scaleY(.38); transform-origin: top; transition: opacity .2s ease, transform .26s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.tbar { position: relative; display: flex; align-items: center; gap: 14px; height: 50px; }
+.tbar .brand { border: 0; background: transparent; padding: 0; cursor: pointer; flex: none; }
+.tbar .path { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 14px; align-items: center; }
+.tbar .stage-g { position: relative; flex: none; }
+.tbar .stage-g + .stage-g { padding-inline-start: 14px; border-inline-start: 2px dotted var(--line); }
+.tbar .stage-g .label { position: absolute; top: calc(100% + 6px); left: 50%; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--muted); opacity: 0; transform: translate(-50%, -4px); transition: opacity .18s ease, transform .22s ease; pointer-events: none; }
+.tbar .stage-g + .stage-g .label { margin-right: -7px; }
+.tbar .dots { flex-wrap: nowrap; }
+.tbar .dot { width: 32px; height: 32px; font-size: 14px; flex: none; }
+.tbar .xp { flex: none; }
+.xpof { color: var(--muted); }
+.tmore { position: absolute; top: 88px; inset-inline: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .18s ease, transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .24s; }
+.tmore .tname { font-family: var(--font-display); font-size: 18px; margin-inline-end: 6px; }
+.topbar:is(:hover, .open, :has(:focus-visible)) .tbg { opacity: 1; transform: none; transition-delay: .06s; pointer-events: auto; } /* the card itself keeps the hover alive between the row and the menu */
+.topbar:is(:hover, .open, :has(:focus-visible)) .stage-g .label { opacity: 1; transform: translate(-50%, 0); transition-delay: .1s; }
+.topbar:is(:hover, .open, :has(:focus-visible)) .tmore { opacity: 1; visibility: visible; transform: none; transition: opacity .18s ease .12s, transform .24s cubic-bezier(.2, .8, .2, 1) .12s, visibility 0s; }
+@media (max-width: 700px) { .tbar .path { overflow-x: auto; scrollbar-width: none; padding: 28px 18px; margin: -28px -18px; align-self: stretch; } .tbar .xp .bar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tbg, .tmore, .tbar .stage-g .label { transition: none !important; transform: none !important; } }
+.brand { font-family: var(--font-display); font-size: 22px; display: flex; align-items: center; gap: 8px; }
+.logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--cyan), var(--accent) 55%, var(--pink)); display: grid; place-items: center; color: #fff; }
+.courses { display: flex; gap: 6px; flex-wrap: wrap; }
+.course { border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 14px; font-size: 14px; }
+.course[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.xp { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.xp .bar { width: 110px; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.xp .bar i { display: block; height: 100%; width: 0; background: linear-gradient(270deg, var(--mint), var(--cyan)); transition: width .4s; }
+
+/* journey stepper */
+.path { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+.stage-g { display: flex; flex-direction: column; gap: 4px; }
+.stage-g .label { font-size: 12px; color: var(--muted); letter-spacing: .03em; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); font-weight: 700; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.dot.done { background: var(--mint); border-color: var(--mint); color: #fff; }
+.dot[aria-current="step"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* shell: in RTL the first column sits on the right */
+.shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 410px) minmax(0, 1fr) 300px; gap: 12px; }
+.leftcol { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+.leftcol .guide { margin: 0; }
+.toolbox { user-select: none; -webkit-user-select: none; }
+.leftcol .toolbox { flex: 1; min-height: 160px; }
+.leftcol .gpanel { padding: 8px 10px; }
+.leftcol .goalcard { padding: 10px 12px; }
+.leftcol .goalcard .reqs { margin: 4px 0 0; font-size: 14px; }
+.leftcol .hbot { width: 42px; height: 42px; padding: 3px; }
+.leftcol .gtop h2 { font-size: 16px; }
+.leftcol .gtabs { margin: 5px 0; gap: 4px; }
+.leftcol .gtab { padding: 2px 9px; font-size: 12px; }
+.leftcol .gbody { font-size: 13.5px; line-height: 1.55; max-height: 7.8em; overflow: auto; }
+.leftcol .grow { margin-top: 2px; }
+.leftcol .grow .ghost-btn { padding: 2px 8px; font-size: 12px; }
+.leftcol .grow .codesw { font-size: 11.5px; }
+.leftcol .toolbox { flex: 1 1 0; min-height: 260px; overflow: auto; }
+.tbx-h { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 17px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; min-width: 0; }
+.side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; }
+.label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+.guide { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.gpanel { flex: 1; min-width: 0; background: var(--panel); border: 2px solid var(--accent); border-radius: 16px; border-start-start-radius: 4px; padding: 10px 14px; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 15%, transparent); }
+.gtop h2 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 0; text-wrap: balance; }
+.gtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.gtab { border: 1px solid var(--line); background: var(--ws); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+.gtab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.gbody { font-size: 15px; line-height: 1.65; }
+.gbody p { margin: 0 0 6px; max-width: 70ch; }
+.cword code { font-family: ui-monospace, Menlo, Consolas, monospace; direction: ltr; unicode-bidi: isolate; background: var(--ws); border-radius: 6px; padding: 0 6px; font-size: 13px; }
+.grow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.grow .ghost-btn { padding: 3px 10px; font-size: 13px; }
+.goalcard .reqs { font-size: 15px; }
+.stage { min-height: 300px; }
+.goal { display: inline-flex; gap: 6px; align-items: center; background: var(--ws); border: 1px dashed var(--accent); border-radius: 10px; padding: 4px 10px; font-size: 13px; }
+.hint { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.hint summary { cursor: pointer; color: var(--accent); }
+
+.output { display: flex; flex-direction: column; gap: 10px; }
+.out-head { display: flex; align-items: center; gap: 8px; }
+.out-head .label { margin-inline-end: auto; }
+.run { background: var(--mint); color: #fff; border: 0; border-radius: 12px; padding: 8px 18px; font-weight: 700; box-shadow: 0 3px 0 color-mix(in srgb, var(--mint) 55%, #000); }
+.run:active { transform: translateY(2px); box-shadow: none; }
+.ghost-btn { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; }
+.stage { position: relative; display: grid; place-items: center; min-height: 220px; }
+.status { font-size: 14px; display: flex; gap: 14px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.stage { align-content: center; gap: 8px; }
+.gtitle { text-align: center; font-family: var(--font-display); font-size: 17px; }
+.gtitle:empty { display: none; }
+.gtitle small { display: block; color: var(--muted); font-family: var(--font-body); font-size: 12px; }
+canvas.board { width: 100%; max-width: 360px; aspect-ratio: 1; border-radius: 12px; background: var(--board); }
+.pad { display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 34px); gap: 4px; justify-content: center; direction: ltr; }
+.pad button { border: 2px solid var(--line); background: var(--ws); border-radius: 10px; font-size: 18px; }
+.pad .u { grid-column: 2; }
+.pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+.stage .banner { position: absolute; inset-inline: 8px; bottom: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.banner { border-radius: 12px; padding: 10px 12px; font-weight: 500; text-align: center; color: #fff; }
+.banner.ok { background: var(--good); } .banner.fail { background: var(--bad); }
+.next { margin-inline-start: 8px; background: #fff; color: var(--good); border: 0; border-radius: 8px; padding: 3px 10px; font-weight: 700; }
+
+.prompt-out { width: 100%; display: flex; flex-direction: column; gap: 8px; align-self: start; }
+.chip { border-radius: 10px; padding: 8px 10px; line-height: 1.45; border-inline-start: 5px solid; background: var(--ws); }
+.chip small { display: block; color: var(--muted); font-size: 11px; }
+.sent { background: var(--board); color: #e9e6ff; border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.sent .tag { color: #9fe8f2; font-size: 11px; display: block; margin-bottom: 4px; }
+.empty { color: var(--muted); text-align: center; padding: 16px; line-height: 1.6; }
+
+/* toolbox */
+.toolbox { overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.group { display: flex; flex-direction: column; gap: 6px; }
+.group-h { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.group-h i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.tool { position: relative; }
+.tool .new { position: absolute; inset-block-start: -7px; inset-inline-end: -4px; background: var(--pink); color: #fff; font-size: 10px; border-radius: 99px; padding: 1px 6px; font-weight: 700; }
+
+/* build area */
+.build { position: relative; border-radius: 16px; border: 1px solid var(--line); background-color: var(--ws); background-image: radial-gradient(var(--dot) 1.4px, transparent 1.4px); background-size: 18px 18px; overflow: auto; padding: 16px; min-height: 0; }
+.build-h { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.build-h .label { margin-inline-end: auto; }
+.scripts { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; align-items: start; }
+.drop-new { border: 2px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+body.dragging-hat .drop-new { border-color: var(--accent); color: var(--accent); }
+body.dragging-hat .drop-new.hot { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+
+/* blocks: tinted cards with an icon badge; event blocks are solid "tabs" */
+.blk { --c: #888; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative;
+  background: color-mix(in srgb, var(--c) 13%, var(--panel)); border: 2px solid color-mix(in srgb, var(--c) 60%, transparent);
+  border-radius: 14px; padding: 6px 8px; font-weight: 500; font-size: 14px; line-height: 1.3;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 40%, transparent); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.blk .ic { width: 26px; height: 26px; border-radius: 9px; background: var(--c); color: #fff; display: grid; place-items: center; font-size: 14px; flex: none; }
+.blk.hat { background: var(--c); color: #fff; border-color: var(--c); border-radius: 16px 16px 6px 6px; box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 60%, #000); }
+.blk.hat .ic { background: rgba(255,255,255,.25); }
+.blk.wrap { flex-direction: column; align-items: stretch; }
+.blk .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.blk.lit { outline: 3px solid var(--flash); outline-offset: 1px; }
+.pill { font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 3px 8px; background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); max-width: 100%; }
+input.pill { width: 150px; }
+.blk.hat .pill { background: rgba(255,255,255,.92); color: #1d1b3a; }
+.x { margin-inline-start: auto; border: 0; background: transparent; width: 22px; height: 22px; border-radius: 50%; opacity: .4; font-size: 13px; }
+.x:hover, .x:focus-visible { opacity: 1; background: rgba(0,0,0,.1); }
+.script { display: flex; flex-direction: column; gap: 0; }
+.lane { display: flex; flex-direction: column; gap: 0; padding: 6px 0 4px; }
+.script > .lane { background: var(--panel); border: 2px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; padding: 6px 10px 8px; }
+.blk.wrap > .lane { margin-inline-start: 12px; padding-inline-start: 8px; border-inline-start: 4px solid var(--c); }
+.blk .else { font-size: 13px; opacity: .85; }
+.slot { height: 6px; border-radius: 8px; transition: height .12s, background .12s; }
+.slot.only { min-height: 30px; border: 2px dashed var(--line); display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+.slot.only::after { content: "גרור לכאן"; }
+body.dragging-stmt .slot { height: 14px; }
+body.dragging-stmt .slot.hot { height: 34px; background: color-mix(in srgb, var(--accent) 25%, transparent); }
+/* flow map + step log */
+.kw { font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.kw code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; direction: ltr; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--c) 22%, var(--panel)); color: var(--ink); }
+.blk.hat .kw code { background: rgba(255,255,255,.9); color: #1d1b3a; }
+body.nocode .kw code { display: none; }
+.codesw { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.when { font-size: 11px; font-weight: 500; background: rgba(255,255,255,.25); border-radius: 99px; padding: 1px 8px; }
+.blk[data-res] > .row::after { content: "✓ כן"; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; background: var(--good); color: #fff; }
+.blk[data-res="0"] > .row::after { content: "✗ לא"; background: var(--muted); }
+.reqs { list-style: none; padding: 0; margin: 4px 0 6px; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.reqs li::before { content: "☐"; margin-inline-end: 6px; color: var(--muted); }
+.reqs li.ok { color: var(--good); font-weight: 500; }
+.reqs li.ok::before { content: "✅"; }
+.concept { margin-top: 8px; background: color-mix(in srgb, var(--accent) 9%, var(--panel)); border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 1.6; }
+.concept summary { cursor: pointer; }
+.concept code, .var code { font-family: ui-monospace, Menlo, Consolas, monospace; direction: ltr; unicode-bidi: isolate; background: var(--panel); border-radius: 6px; padding: 0 5px; font-size: 12px; }
+.concept p { margin: 6px 0 0; }
+.mem { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.mem > .label { width: 100%; }
+.var { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--line); background: var(--ws); border-radius: 10px; padding: 3px 9px; min-width: 52px; transition: background .2s; }
+.var small { font-size: 11px; color: var(--muted); }
+.var b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; direction: ltr; unicode-bidi: isolate; }
+.var.chg { background: color-mix(in srgb, var(--flash) 45%, var(--panel)); }
+.split { display: block; }
+.build.with-code .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 14px; align-items: start; }
+.codepane { position: sticky; top: 0; background: var(--board); color: #e9e6ff; border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.codepane .label { color: #b9b4ee; }
+.codepane pre { margin: 6px 0 0; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; text-align: left; }
+.codepane .k { color: #ff8fc4; font-weight: 700; } .codepane .s { color: #9fe8a8; } .codepane .n { color: #ffd84d; } .codepane .c { color: #8c88b8; }
+@media (max-width: 980px) { .build.with-code .split { grid-template-columns: 1fr; } }
+.vpill { --vc: #888; font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 8px; padding: 3px 9px; background: var(--vc); color: #fff; box-shadow: 0 2px 0 color-mix(in srgb, var(--vc) 55%, #000); }
+.vpill i { font-style: normal; font-size: 10px; opacity: .85; }
+.vpill.num { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-family: ui-monospace, Menlo, Consolas, monospace; }
+button.vpill { cursor: pointer; }
+.vpop { position: fixed; z-index: 60; width: 280px; max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 4px; }
+.vopt { display: flex; align-items: center; gap: 8px; text-align: start; border: 0; background: transparent; border-radius: 10px; padding: 6px; }
+.vopt small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.vopt:hover, .vopt:focus-visible, .vopt.sel { background: var(--ws); }
+.libchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.libchips .vpill { cursor: pointer; font-size: 12px; padding: 2px 8px; }
+.lib-intro { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.vcard { border: 1px solid var(--line); border-inline-start: 4px solid var(--vc); border-radius: 10px; padding: 6px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vcard code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); direction: ltr; }
+.vcard p { margin: 0; width: 100%; font-size: 12px; line-height: 1.45; }
+.var { border-top: 3px solid var(--vc, var(--line)); }
+.var small { color: var(--vc, var(--muted)); font-weight: 700; }
+[hidden] { display: none !important; }
+.group-h small { font-weight: 400; color: var(--muted); font-size: 11px; margin-inline-start: 4px; }
+.hbot { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--panel); background: var(--ws); padding: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+.hbot svg { width: 100%; height: 100%; }
+.hbot.hop { animation: hop .6s ease; }
+@keyframes hop { 30% { transform: translateY(-12px) rotate(-6deg); } 60% { transform: translateY(0) rotate(4deg); } }
+.hbubble { width: min(300px, calc(100vw - 32px)); background: var(--panel); border: 2px solid var(--accent); border-radius: 16px 16px 16px 4px; padding: 10px 12px; box-shadow: 0 10px 26px rgba(0,0,0,.2); font-size: 14px; line-height: 1.55; }
+.hbubble p { margin: 0 0 8px; }
+.hrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hrow button { border: 1px solid var(--line); background: var(--ws); border-radius: 8px; padding: 3px 8px; font-size: 12px; }
+.hrow .codesw { font-size: 12px; }
+#hclose { margin-inline-start: auto; }
+@media (prefers-reduced-motion: reduce) { .hbot.hop { animation: none; } }
+.script.main { grid-column: 1 / -1; padding: 8px 10px 10px; border-radius: 20px; background: color-mix(in srgb, #f2a33a 10%, transparent); border: 3px dashed color-mix(in srgb, #f2a33a 70%, transparent); }
+.mainlabel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 4px 8px; font-family: var(--font-display); font-size: 17px; color: #c26a00; }
+.mainlabel small { font-family: var(--font-body); font-size: 12px; color: var(--muted); }
+.lcount { margin-inline-start: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; background: #f2a33a; color: #fff; border-radius: 99px; padding: 2px 10px; }
+.loopback { font-size: 12px; font-weight: 700; color: #c26a00; text-align: center; padding: 6px 0 0; }
+body.running .script.main { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, #f2a33a 25%, transparent); } }
+body.running .loopback { animation: spin 1.2s linear infinite; }
+@keyframes spin { 50% { opacity: .45; } }
+.fold { border: 0; background: rgba(255,255,255,.3); width: 24px; height: 24px; border-radius: 7px; font-size: 13px; line-height: 1; }
+.blk:not(.hat) .fold { background: color-mix(in srgb, var(--c) 18%, var(--panel)); }
+.blk .fold + .x { margin-inline-start: 0; }
+.blk .fold { margin-inline-start: auto; }
+.folded { display: block; width: 100%; text-align: start; font: inherit; font-size: 13px; color: var(--muted); background: var(--panel); border: 2px dashed var(--line); border-top: 0; border-radius: 0 0 14px 14px; padding: 8px 12px; cursor: pointer; }
+.blk.wrap > .folded { border-top: 2px dashed var(--line); border-radius: 10px; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { body.running .script.main, body.running .loopback { animation: none; } }
+.btop { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.btop .guide { margin: 0; }
+.blk.hat .hnum { background: #fff; color: #1d1b3a; border-color: transparent; }
+.flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 10px 10px; margin-bottom: 10px; }
+.fnode { --c: #888; display: flex; align-items: center; gap: 8px; border: 2px solid var(--c); border-radius: 12px; padding: 6px 10px; background: color-mix(in srgb, var(--c) 12%, var(--panel)); font-size: 12px; transition: box-shadow .15s, transform .15s; }
+.fnode .fi { font-size: 18px; }
+.fnode b { display: block; font-size: 14px; font-weight: 700; }
+.fnode small { color: var(--muted); }
+.fnode.missing { border-style: dashed; opacity: .6; }
+.fnode.on { box-shadow: 0 0 0 4px var(--flash); transform: scale(1.05); }
+.arrow { color: var(--muted); font-size: 18px; }
+.loop { position: relative; display: flex; align-items: center; gap: 8px; border: 2px dashed var(--accent); border-radius: 16px; padding: 14px 10px 8px; }
+.loop-l { position: absolute; top: -11px; inset-inline-start: 12px; background: var(--panel); padding: 0 6px; font-size: 12px; color: var(--accent); font-weight: 700; }
+.any { display: flex; align-items: center; gap: 8px; padding-inline-start: 12px; border-inline-start: 2px dotted var(--line); }
+.any .label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.flow { background: var(--panel); }
+.fnode { position: relative; }
+.fnum, .hnum { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--panel); font-size: 12px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--panel); flex: none; font-variant-numeric: tabular-nums; }
+.fnum { position: absolute; top: -10px; inset-inline-start: -10px; z-index: 1; }
+.blk.hat .hnum { background: #fff; color: #1d1b3a; border-color: transparent; }
+.arrow { font-size: 26px !important; font-weight: 700; color: var(--accent) !important; line-height: 1; }
+.fstart { font-size: 12px; font-weight: 700; color: var(--accent); text-align: center; line-height: 1.25; padding: 4px 8px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.flow > .label { width: 100%; margin-top: -6px; }
+.axwrap { display: grid; grid-template-columns: 26px minmax(0, 1fr); width: 100%; max-width: 386px; column-gap: 4px; row-gap: 3px; direction: ltr; }
+.axtitle { grid-row: 1; grid-column: 2; text-align: center; font-size: 13px; font-weight: 700; color: #e8590c; direction: rtl; }
+.axtitle b, .axcorner b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+.axcorner { grid-row: 2; grid-column: 1; display: flex; flex-direction: column; align-items: center; line-height: 1; color: #1c7ed6; font-weight: 700; font-size: 12px; }
+.axx { grid-row: 2; grid-column: 2; display: grid; align-self: end; }
+.axy { grid-row: 3; grid-column: 1; display: grid; }
+.axwrap canvas { grid-row: 3; grid-column: 2; max-width: 100%; }
+.axx span, .axy span { display: grid; place-items: center; font: 700 12px/1.6 ui-monospace, Menlo, Consolas, monospace; border-radius: 6px; transition: background .12s, color .12s; }
+.axx span { color: #e8590c; } .axy span { color: #1c7ed6; }
+.axx span.on { background: #e8590c; color: #fff; } .axy span.on { background: #1c7ed6; color: #fff; }
+.stepnote { font-size: 13px; color: var(--muted); background: var(--ws); border-radius: 10px; padding: 5px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+.gpanel { padding: 8px 12px; }
+.gtop h2 { font-size: 17px; }
+.gtabs { margin: 6px 0; }
+.gbody { font-size: 14px; }
+.hbot { width: 52px; height: 52px; }
+/* landing */
+.landing { position: fixed; inset: 0; z-index: 80; overflow: auto; background: radial-gradient(circle at 80% 0%, color-mix(in srgb, var(--pink) 22%, transparent), transparent 45%), radial-gradient(circle at 10% 100%, color-mix(in srgb, var(--cyan) 22%, transparent), transparent 45%), var(--bg); padding-block: calc(24px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.lwrap { max-width: 920px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.lhero { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.lbot { width: 130px; height: 130px; flex: none; animation: wave 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.lbot svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 16px rgba(0,0,0,.2)); }
+@keyframes wave { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-8deg) translateY(-6px); } 40% { transform: rotate(6deg); } 60% { transform: rotate(0) translateY(-3px); } }
+.lbubble { position: relative; max-width: 470px; background: var(--panel); border: 3px solid var(--accent); border-radius: 22px; border-start-start-radius: 6px; padding: 14px 18px; font-size: 17px; line-height: 1.6; box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 22%, transparent); }
+.lbubble p { margin: 0 0 6px; opacity: 0; animation: fadein .5s ease forwards; }
+.lbubble .l2 { animation-delay: .7s; } .lbubble .l3 { animation-delay: 1.4s; margin: 0; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ltitle { font-family: var(--font-display); font-weight: 400; font-size: clamp(24px, 4vw, 34px); margin: 4px 0 0; text-align: center; text-wrap: balance; }
+.lmid { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; justify-content: center; width: 100%; }
+.ldemo { width: 240px; max-width: 100%; aspect-ratio: 1; border-radius: 18px; background: var(--board); box-shadow: 0 14px 34px rgba(0,0,0,.25); }
+.ljourney { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 12px; }
+.ljourney li { position: relative; background: var(--panel); border: 2px solid var(--c); border-radius: 16px; padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 45%, transparent); }
+.ljourney b { font-size: 16px; } .ljourney small { color: var(--muted); font-size: 13px; }
+.lji { font-size: 26px; }
+.ljn { position: absolute; top: -10px; inset-inline-start: -10px; width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--panel); }
+.lskills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; color: var(--muted); font-size: 14px; }
+.lskills b { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; color: var(--ink); font-weight: 500; }
+.lcta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.lgo { border: 0; border-radius: 18px; padding: 14px 34px; font-size: 22px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--mint), var(--cyan)); box-shadow: 0 6px 0 color-mix(in srgb, var(--mint) 55%, #000), 0 14px 30px color-mix(in srgb, var(--mint) 35%, transparent); animation: bob 1.8s ease-in-out infinite; }
+.lgo:active { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--mint) 55%, #000); }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+.course.home { border-style: dashed; }
+@media (max-width: 520px) { .ljourney { grid-template-columns: 1fr 1fr; } .lbubble { font-size: 15px; } .lbot { width: 96px; height: 96px; } }
+@media (prefers-reduced-motion: reduce) { .lbot, .lgo { animation: none; } .lbubble p { animation: none; opacity: 1; } }
+/* simpler build area: less chrome, controls appear on hover */
+.build-t { margin: 0 0 0 auto; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
+.build-h .label { display: none; }
+.blk .when, .hnum, .mainlabel small, .loopback { display: none !important; }
+.drop-new { display: none; }
+body.dragging-hat .drop-new { display: block; }
+.mainlabel { font-size: 15px; padding-bottom: 6px; }
+@media (hover: hover) {
+  .blk .x, .blk .fold { opacity: 0; transition: opacity .12s; }
+  .blk:hover > .x, .blk:hover > .fold, .blk:hover > .row > .x, .blk:hover > .row > .fold, .blk .x:focus-visible, .blk .fold:focus-visible { opacity: .7; }
+  .blk[aria-expanded] .fold, .blk .fold[aria-expanded="false"] { opacity: .7; }
+}
+.blk.wrap .fold[aria-expanded="false"] { display: none; }
+.pair { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.foldchip { margin-inline-start: auto; font: inherit; font-size: 12px; color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.foldchip:hover { color: var(--ink); border-color: var(--c); }
+.folded-wrap .row .x { margin-inline-start: 0; }
+.tbx-more { align-self: stretch; font-size: 13px; }
+.script.single .blk.hat { border-radius: 16px; }
+.ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .92; transform: rotate(-2deg); max-width: 300px; }
+
+@media (max-width: 980px) {
+  body { height: auto; }
+  .shell { grid-template-columns: 1fr; }
+  .side { order: 1; } .leftcol { order: 2; } .build { order: 3; }
+  .toolbox { flex-direction: row; overflow-x: auto; }
+  .group { flex: none; max-width: 240px; }
+  .build { min-height: 460px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ===== v2: fewer words, tooltips, predict, device frame ===== */
+.shell { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr) 300px; }
+.run { background: var(--go); box-shadow: 0 3px 0 color-mix(in srgb, var(--go) 60%, #000); display: inline-flex; align-items: center; gap: 6px; }
+.run svg { width: 14px; height: 14px; }
+.dot.done { background: var(--go); border-color: var(--go); }
+.lgo { background: linear-gradient(135deg, #157a55, #0b6e7c); box-shadow: 0 6px 0 #0e4f3a, 0 14px 30px color-mix(in srgb, #157a55 35%, transparent); }
+.lgo:active { box-shadow: 0 2px 0 #0e4f3a; }
+.lcount { background: #b05a00; }
+.mainlabel, .loopback { color: var(--start-ink); }
+.blk .ic svg { width: 16px; height: 16px; }
+.blk.hat .ic svg { width: 16px; height: 16px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* icon buttons: the words live in the tooltip */
+.ibtn { flex: none; width: 40px; height: 40px; display: inline-grid; place-items: center; border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 12px; padding: 0; cursor: pointer; }
+.ibtn svg { width: 20px; height: 20px; }
+.ibtn:hover { border-color: var(--accent); }
+.ibtn[aria-pressed="true"], .ibtn:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ibtn.sm { width: 34px; height: 34px; border-radius: 10px; }
+.ibtn.sm svg { width: 17px; height: 17px; }
+.ibtn:has(input:focus-visible) { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* the one tooltip */
+.tipbox { position: fixed; z-index: 90; max-width: 280px; background: #1d1b3a; color: #fff; font-size: 13.5px; line-height: 1.5; padding: 8px 11px; border-radius: 10px; box-shadow: 0 8px 22px rgba(20, 18, 60, .28); pointer-events: none; white-space: pre-line; text-align: start; }
+:root[data-theme="dark"] .tipbox { background: #f1efff; color: #1d1b3a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tipbox { background: #f1efff; color: #1d1b3a; } }
+
+/* guide: one line of mission, explanations behind buttons */
+.gbody .mission { font-size: 15.5px; font-weight: 500; line-height: 1.5; margin: 0; }
+.gbody .gtip { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--ws); font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+.gbtns { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.gbtns .sp { flex: 1; }
+.leftcol .gbody { max-height: 11em; }
+.goalcard .label { font-weight: 700; }
+
+/* predict before run */
+.predict { border: 2px solid var(--accent); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+.predict .pq { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.predict .pq svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.popts { display: flex; gap: 6px; flex-wrap: wrap; }
+.popt { flex: 1 1 0; min-width: 90px; min-height: 40px; border: 2px solid var(--line); background: var(--panel); border-radius: 12px; padding: 6px 8px; font-size: 13.5px; font-weight: 500; }
+.popt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.popt.right { border-color: var(--good); }
+.pres { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; border-radius: 10px; padding: 6px 10px; }
+.pres.ok { background: color-mix(in srgb, var(--good) 16%, var(--panel)); }
+.pres.no { background: color-mix(in srgb, var(--flash) 30%, var(--panel)); }
+.pres button { margin-inline-start: auto; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 2px 10px; font-size: 13px; }
+body.needpredict .run { opacity: .55; }
+.predict.nudge { animation: nudge .45s ease; }
+@keyframes nudge { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .predict.nudge { animation: none; } }
+
+/* device frame: the real 800x480 screen, scaled. Game directions never mirror. */
+.stage { min-height: 0; }
+.device { container-type: inline-size; width: 100%; aspect-ratio: 800 / 480; background: #1f1b45; border: 6px solid #2a2560; border-radius: 22px; display: flex; flex-direction: column; overflow: hidden; direction: ltr; box-shadow: 0 10px 26px rgba(20, 18, 60, .25); }
+.dtop { height: 5cqw; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 2cqw; background: #2a2560; color: #fff; font-size: 2.6cqw; direction: rtl; }
+.dtop .dtitle { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dtop .dscore { display: inline-flex; align-items: center; gap: .8cqw; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dtop .dscore svg { width: 2.8cqw; height: 2.8cqw; }
+.dbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 20% 60% 20%; align-items: center; }
+.dpad { display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
+.dpad.lr { flex-direction: column; }
+.dpad button { width: 15cqw; height: 15cqw; border: 0; border-radius: 2.6cqw; background: #6a4cff; color: #fff; display: grid; place-items: center; padding: 0; }
+.dpad button.alt { background: #ff5fa2; }
+.dpad button svg { width: 6cqw; height: 6cqw; }
+.dpad button:active { background: #12b5cb; }
+.dpad button:disabled { opacity: .35; cursor: default; }
+.dscreen { display: grid; place-items: center; min-width: 0; }
+canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radius: 0; display: block; }
+.dscreen .axwrap { max-width: none; grid-template-columns: 3cqw minmax(0, 1fr); column-gap: .5cqw; row-gap: .3cqw; margin-inline-start: -3.5cqw; }
+.dscreen .axx span, .dscreen .axy span { font-size: 2.2cqw; line-height: 1.4; }
+.dscreen .axx span { color: #ffb37a; } .dscreen .axy span { color: #8cc4ff; }
+.dscreen .axx span.on { background: #c2410c; color: #fff; } .dscreen .axy span.on { background: #1666b0; color: #fff; }
+.dscreen .axcorner { display: none; }
+.dcap { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.dcap svg { width: 14px; height: 14px; }
+.stage .banner { position: static; width: 100%; box-shadow: none; }
+.ldemo { width: 300px; aspect-ratio: 12 / 10; }
+.dscreen .axx { grid-row: 1; grid-column: 2; }
+.dscreen .axy { grid-row: 2; grid-column: 1; }
+.dscreen .axwrap canvas { grid-row: 2; grid-column: 2; }
+.vv { display: inline-flex; align-items: baseline; gap: 5px; direction: ltr; }
+.vv s { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+</style>
+
+<div class="topbar" id="topbar">
+  <div class="tbg" id="tbg" aria-hidden="true"></div>
+  <div class="tbar">
+    <button type="button" class="brand" id="brandBtn" aria-expanded="false" aria-controls="tmore" title="סדנת הבונים: תפריט"><span class="logo" aria-hidden="true">✦</span></button>
+    <nav class="path" id="path" aria-label="המסלול"></nav>
+    <div class="xp" title="שלבים שהושלמו"><span>✓</span><span dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span><span class="bar"><i id="xpbar"></i></span></div>
+  </div>
+  <div class="tmore" id="tmore"><span class="tname">סדנת הבונים</span><div class="courses" id="courses"></div></div>
+</div>
+<section class="landing" id="landing" aria-label="מסך פתיחה">
+  <div class="lwrap">
+    <div class="lhero">
+      <div class="lbot" aria-hidden="true"></div>
+      <div class="lbubble">
+        <p class="l1">היי! אני <b>ביטי</b> 👋 הרובוט העוזר שלך.</p>
+        <p class="l2">היום אתה הופך למתכנת של משחק אמיתי: <b>נבנה ביחד משחק סנייק, מאפס!</b></p>
+        <p class="l3">אני אהיה לידך כל הדרך, עם טיפים כשצריך.</p>
+      </div>
+    </div>
+    <h1 class="ltitle">המשחק שאתה עומד לבנות 🐍</h1>
+    <div class="lmid">
+      <canvas class="ldemo" id="ldemo" width="400" height="400" aria-label="נחש לדוגמה שמשחק לבד"></canvas>
+      <ol class="ljourney">
+        <li style="--c:#0fa3a3"><span class="ljn">1</span><span class="lji">🎨</span><b>מעצבים</b><small>צבעים, אוכל ושם למשחק</small></li>
+        <li style="--c:#e0811a"><span class="ljn">2</span><span class="lji">🔧</span><b>בונים את המנוע</b><small>משתנים, תנאים ורשימות</small></li>
+        <li style="--c:#ff7a59"><span class="ljn">3</span><span class="lji">🧠</span><b>מלמדים את הנחש</b><small>הנחש משחק לבד</small></li>
+        <li style="--c:#ff5fa2"><span class="ljn">4</span><span class="lji">✨</span><b>מוסיפים AI</b><small>מבקשים עיצוב מבינה מלאכותית</small></li>
+      </ol>
+    </div>
+    <div class="lskills"><span>תלמד:</span><b>משתנים</b><b>תנאים</b><b>לולאות</b><b>רשימות</b><b>AI</b></div>
+    <div class="lcta"><button type="button" class="lgo" id="lgo">🚀 בוא נתחיל!</button><button type="button" class="ghost-btn" id="lcont" hidden></button></div>
+  </div>
+</section>
+<main class="shell">
+  <aside class="side">
+    <div class="card output">
+      <div class="out-head">
+        <span class="label">המשחק שלך</span>
+        <button class="ibtn" id="stopBtn" type="button" aria-label="עצור" data-tip="עוצר את המשחק"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+        <button class="ibtn" id="stepBtn" type="button" aria-label="צעד אחד" data-tip="מריץ צעד אחד. הבלוק שרץ נדלק בצהוב"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg></button>
+        <button class="run" id="runBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z" fill="currentColor"/></svg>הרץ</button>
+      </div>
+      <div class="stepnote" id="stepnote" aria-live="polite"></div>
+      <div class="stage" id="stage"></div>
+      <div id="extra"></div>
+      <div class="status" id="status"></div>
+      <div class="predict" id="predict" hidden></div>
+    </div>
+  </aside>
+  <section class="build" aria-label="אזור הבנייה">
+    <div class="build-h"><h3 class="build-t">אזור הבנייה</h3><label class="ibtn" data-tip="מצב מתכנת: מציג את מילות הקוד ואת הקוד האמיתי"><input type="checkbox" id="codeMode" class="vh" aria-label="מצב מתכנת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></label><button class="ibtn" id="resetBtn" type="button" aria-label="התחל מחדש" data-tip="מחזיר את השלב להתחלה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button></div>
+    <div class="split"><div class="scripts" id="scripts"></div><div class="codepane" id="codePane" hidden><span class="label">הקוד שכתבת (JavaScript)</span><pre dir="ltr" id="codeText"></pre></div></div>
+  </section>
+  <aside class="leftcol" aria-label="המשימות, הרובוט וארגז הכלים">
+    <div class="card goalcard" id="goalcard"></div>
+    <div class="guide" id="guide">
+      <button type="button" class="hbot" id="hbot" aria-label="הרובוט העוזר: לחץ לטיפ"></button>
+      <div class="gpanel">
+        <div class="gtop"><span class="label" id="gstage"></span><h2 id="gname"></h2></div>
+        <div class="gbody" id="gbody" aria-live="polite"></div>
+        <div class="gbtns">
+          <button type="button" class="ibtn sm" id="gConcept" aria-label="מה זה אומר?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17h.01"/></svg></button>
+          <button type="button" class="ibtn sm" id="gHint" aria-label="רמז"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
+          <button type="button" class="ibtn sm" id="gMore" aria-label="עוד על המשימה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+          <span class="sp"></span>
+          <button type="button" class="ibtn sm" id="hauto" aria-pressed="true" aria-label="טיפים קופצים לבד"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <section class="card toolbox" id="toolbox" aria-label="ארגז הכלים"></section>
+  </aside>
+</main>
+
+<script>
+document.documentElement.lang = "he"; document.documentElement.dir = "rtl";
+/* =====================================================================
+   1. BLOCK LIBRARY (shared by every course)
+   ===================================================================== */
+// one stroke icon set instead of emoji (emoji can't be drawn on the device either)
+const ICON_PATHS = {
+  flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  keys: '<rect x="9" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="9" y="11" width="6" height="6" rx="1.5"/><rect x="15" y="11" width="6" height="6" rx="1.5"/>',
+  rules: '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 9v4M12 16h.01"/>',
+  box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  game: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',
+  brain: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+  brush: '<path d="M14 4l6 6-9 9H5v-6z"/><path d="M11 7l6 6"/>',
+  spark: '<path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/>',
+  cards: '<rect x="3" y="6" width="12" height="15" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v13"/>',
+  send: '<path d="M21 3L3 10.5l7 3 3 7z"/><path d="M10 13.5L21 3"/>',
+  boxin: '<path d="M3 10l9 5 9-5M3 10v7l9 5 9-5v-7"/><path d="M12 2v8M9 7l3 3 3-3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  screen: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+};
+const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
+// darker category shades so white text and icons pass 4.5:1
+const CAT = {
+  start: ["התחלה", "#b05a00", "flag"], move: ["תנועה", "#1666b0", "move"], keys: ["מקשים", "#0b6e7c", "keys"],
+  rules: ["חוקי המשחק", "#157a55", "rules"], vars: ["משתנים", "#a34f00", "box"], list: ["רשימות", "#c2410c", "list"], game: ["משחק", "#8a4fd6", "game"], brain: ["המוח", "#c0392b", "brain"],
+  design: ["עיצוב", "#0b7a7a", "brush"], ai: ["AI", "#b4245b", "spark"], prompt: ["קלפי פרומפט", "#5b3fe6", "cards"], send: ["שליחה", "#0b6e7c", "send"],
+};
+const COLS = 12, ROWS = 10; // the device grid: 12 x 10 tiles of 40px, with buttons on both sides
+const DIRS = [["למעלה ⬆", "up"], ["למטה ⬇", "down"], ["ימינה ➡", "right"], ["שמאלה ⬅", "left"]];
+const DIRNAME = { up: "למעלה", down: "למטה", right: "ימינה", left: "שמאלה" };
+const VAR_SET = [["x", "x"], ["y", "y"], ["נקודות", "score"], ["אורך", "len"]];
+const VAR_ALL = [["x", "x"], ["y", "y"], ["x של האוכל", "fx"], ["y של האוכל", "fy"], ["נקודות", "score"], ["אורך", "len"], ["אורך הגוף", "blen"], ["גבול x", "ex"], ["גבול y", "ey"]];
+const NUMS = ["0", "1", "2", "3", "4", "5", "6", "7"].map(n => [n, n]);
+const VARINFO = {
+  x: { he: "x", c: "#c2410c", tip: "באיזה טור הראש נמצא. 0 הוא הטור הכי שמאלי." },
+  y: { he: "y", c: "#1666b0", tip: "באיזו שורה הראש נמצא. 0 היא השורה הכי עליונה." },
+  dir: { he: "כיוון", c: "#7048e8", tip: "לאן הנחש הולך: למעלה, למטה, ימינה או שמאלה. זוכר מילה, לא מספר." },
+  fx: { he: "x של האוכל", c: "#2b7a3b", tip: "באיזה טור נמצא האוכל." },
+  fy: { he: "y של האוכל", c: "#0b6e7c", tip: "באיזו שורה נמצא האוכל." },
+  score: { he: "נקודות", c: "#a34f00", tip: "כמה נקודות צברת. מספר חדש מחליף את הישן." },
+  len: { he: "אורך", c: "#b4245b", tip: "כמה ארוך הנחש צריך להיות." },
+  blen: { he: "אורך הגוף", c: "#8a4fd6", tip: "כמה חוליות יש עכשיו ברשימת הגוף." },
+  ex: { he: "גבול x", c: "#5c677d", tip: "הטור האחרון בלוח (11). הוא לא משתנה בזמן המשחק, ולכן קוראים לו 'קבוע'." },
+  ey: { he: "גבול y", c: "#4a5468", tip: "השורה האחרונה בלוח (9). גם הוא קבוע." },
+  body: { he: "גוף", c: "#c2410c", tip: "רשימה של כל המשבצות שהנחש תופס, מהראש ועד הזנב." },
+};
+const VNAME = Object.fromEntries(VAR_ALL.map(([he, k]) => [k, he]));
+const VCODE = { x: "x", y: "y", fx: "food.x", fy: "food.y", score: "score", len: "length", blen: "body.length", ex: "edgeX", ey: "edgeY" };
+const GRIDX = Array.from({ length: COLS }, (_, i) => [String(i), String(i)]);
+const GRIDY = Array.from({ length: ROWS }, (_, i) => [String(i), String(i)]);
+const SENSE = [["האוכל למעלה", "food_up"], ["האוכל למטה", "food_down"], ["האוכל מימין", "food_right"], ["האוכל משמאל", "food_left"], ["יש סכנה לפניי", "danger"], ["יש קיר לפניי", "wall"], ["הזנב לפניי", "tail"]];
+// kind: hat (starts a script) | stmt | wrap (has a body) | wrap2 (body + else)
+const DEF = {
+  on_start: { cat: "start", kind: "hat", parts: [{ k: "כאשר", code: "when" }, "המשחק מתחיל"] },
+  on_tick: { cat: "start", kind: "hat", parts: [{ k: "בכל צעד", code: "loop" }, "של המשחק"] },
+  on_key: { cat: "keys", kind: "hat", parts: [{ k: "כאשר", code: "when" }, "לוחצים על", { f: "KEY", o: DIRS }] },
+  brain: { cat: "brain", kind: "hat", parts: ["המוח של הנחש ·", { k: "לפני כל צעד", code: "loop" }] },
+  make_snake: { cat: "game", kind: "stmt", parts: ["צור נחש באורך", { f: "LEN", o: [["3", "3"], ["4", "4"], ["5", "5"]] }] },
+  place_food: { cat: "game", kind: "stmt", parts: ["שים תפוח במקום אקראי"] },
+  place_food_at: { cat: "game", kind: "stmt", parts: ["שים תפוח ב", { pv: "fx", f: "X", o: GRIDX }, { pv: "fy", f: "Y", o: GRIDY }] },
+  move_fwd: { cat: "move", kind: "stmt", parts: ["זוז צעד קדימה"] },
+  turn: { cat: "move", kind: "stmt", parts: ["פנה", { f: "DIR", o: DIRS }] },
+  if_touch: { cat: "rules", kind: "wrap", parts: [{ k: "אם", code: "if" }, "הנחש נגע ב", { f: "WHAT", o: [["תפוח", "food"], ["קיר", "wall"], ["זנב שלו", "tail"]] }] },
+  grow: { cat: "game", kind: "stmt", parts: [{ k: "הנחש גדל", code: "length + 1" }] },
+  add_point: { cat: "game", kind: "stmt", parts: [{ k: "קבל נקודה", code: "score + 1" }] },
+  game_over: { cat: "game", kind: "stmt", parts: ["סוף המשחק"] },
+  if_sense: { cat: "brain", kind: "wrap", parts: [{ k: "אם", code: "if" }, { f: "COND", o: SENSE }] },
+  ifelse_sense: { cat: "brain", kind: "wrap2", parts: [{ k: "אם", code: "if" }, { f: "COND", o: SENSE }] },
+  turn_safe: { cat: "brain", kind: "stmt", parts: ["פנה לכיוון בטוח"] },
+  speed: { cat: "game", kind: "stmt", parts: ["מהירות", { f: "V", o: [["רגילה", "160"], ["איטית", "250"], ["מהירה", "110"]] }] },
+  ai_skin: { cat: "ai", kind: "stmt", parts: ["בקש מה-AI עיצוב לנחש:", { t: "TXT", d: "דרקון ירוק" }] },
+  design: { cat: "design", kind: "hat", parts: ["העיצוב של המשחק שלי"] },
+  d_name: { cat: "design", kind: "stmt", parts: [{ k: "שם המשחק", code: "title" }, { t: "T", d: "הנחש המהיר" }] },
+  d_story: { cat: "design", kind: "stmt", parts: ["הסיפור:", { t: "T", d: "נחש רעב מחפש אוכל בעיר" }] },
+  d_snake: { cat: "design", kind: "stmt", parts: [{ k: "צבע הנחש", code: "color" }, { f: "V", o: [["טורקיז", "turq"], ["ירוק", "green"], ["סגול", "purple"], ["כתום", "orange"], ["ורוד", "pink"], ["צהוב", "yellow"]] }] },
+  d_board: { cat: "design", kind: "stmt", parts: [{ k: "צבע הלוח", code: "background" }, { f: "V", o: [["לילה", "night"], ["יער", "forest"], ["ים", "sea"], ["חלל", "space"], ["ממתקים", "candy"]] }] },
+  d_food: { cat: "design", kind: "stmt", parts: ["האוכל:", { f: "V", o: [["תפוח", "apple"], ["דובדבן", "cherry"], ["כוכב", "star"], ["יהלום", "diamond"], ["מטבע", "coin"], ["לב", "heart"]] }] },
+  d_size: { cat: "design", kind: "stmt", parts: [{ k: "גודל הלוח", code: "size" }, { f: "V", o: [["רגיל", "14"], ["קטן", "10"], ["גדול", "18"]] }] },
+  d_shape: { cat: "design", kind: "stmt", parts: ["צורת הנחש:", { f: "V", o: [["עגול", "round"], ["מרובע", "square"], ["פיקסלים", "pixel"]] }] },
+  set_var: { cat: "vars", kind: "stmt", icon: "boxin", parts: [{ k: "הכנס ל", code: "=" }, { f: "V", o: VAR_SET, v: 1 }, "את המספר", { f: "N", o: NUMS }] },
+  change_var: { cat: "vars", kind: "stmt", icon: "plus", parts: [{ k: "שנה", code: "+=" }, { f: "V", o: VAR_SET, v: 1 }, "ב-", { f: "N", o: [["\u200E+1", "1"], ["\u200E-1", "-1"], ["\u200E+2", "2"], ["\u200E-2", "-2"]] }] },
+  if_dir: { cat: "rules", kind: "wrap", parts: [{ k: "אם", code: "if" }, { sv: "dir" }, "=", { f: "DIR", o: DIRS }] },
+  set_dir: { cat: "keys", kind: "stmt", parts: [{ k: "הכנס ל", code: "=" }, { sv: "dir" }, "את", { f: "DIR", o: DIRS }] },
+  if_cmp: { cat: "rules", kind: "wrap", parts: [{ k: "אם", code: "if" }, { f: "L", o: VAR_ALL, v: 1 }, { f: "OP", o: [["=", "=="], [">", ">"], ["<", "<"]] }, { f: "R", o: [...VAR_ALL, ["0", "0"], ["1", "1"], ["3", "3"], ["5", "5"]], v: 1 }] },
+  push_head: { cat: "list", kind: "stmt", parts: [{ k: "הוסף את הראש", code: "body.unshift" }, "(x, y) לתחילת הגוף"] },
+  pop_tail: { cat: "list", kind: "stmt", parts: [{ k: "מחק את סוף הגוף", code: "body.pop" }] },
+  if_hit_body: { cat: "list", kind: "wrap", parts: [{ k: "אם", code: "if" }, "הראש נוגע בגוף"] },
+  start_pos: { cat: "vars", kind: "stmt", icon: "pin", parts: [{ k: "הנחש מתחיל ב", code: "x, y" }, { pv: "x", f: "X", o: GRIDX }, { pv: "y", f: "Y", o: GRIDY }] },
+  on_arrows: { cat: "keys", kind: "hat", nobody: true, parts: [{ k: "כאשר", code: "when" }, "לוחצים על חץ,", { sv: "dir" }, "משתנה לכיוון החץ"] },
+  if_on_food: { cat: "rules", kind: "wrap", parts: [{ k: "אם", code: "if" }, "הראש על האוכל"] },
+  p_start: { cat: "prompt", kind: "hat", parts: ["הפרומפט שלי"] },
+  p_role: { cat: "prompt", kind: "stmt", parts: ["תפקיד: אתה", { t: "T", d: "מספר סיפורים" }] },
+  p_task: { cat: "prompt", kind: "stmt", parts: ["משימה:", { t: "T", d: "כתוב סיפור על רובוט" }] },
+  p_context: { cat: "prompt", kind: "stmt", parts: ["הקשר:", { t: "T", d: "הרובוט גר בעיר מרחפת" }] },
+  p_example: { cat: "prompt", kind: "stmt", parts: ["דוגמה:", { t: "T", d: "פעם אחת, בעיר של עננים..." }] },
+  p_style: { cat: "prompt", kind: "stmt", parts: ["סגנון:", { f: "T", o: [["מצחיק", "מצחיק"], ["מרגש", "מרגש"], ["מסתורי", "מסתורי"], ["רגוע", "רגוע"]] }] },
+  p_format: { cat: "prompt", kind: "stmt", parts: ["פורמט:", { f: "T", o: [["3 משפטים", "3 משפטים"], ["שיר קצר", "שיר קצר"], ["רשימה", "רשימה"], ["סיפור קצר", "סיפור קצר"]] }] },
+  p_send: { cat: "send", kind: "stmt", parts: ["שלח ל-AI"] },
+};
+const HELP = {
+  on_start: "רץ פעם אחת, כשלוחצים ▶. כאן מכינים את המשחק: איפה הראש מתחיל ואיפה האוכל.",
+  on_tick: "רץ שוב ושוב, בכל צעד של המשחק. כאן שמים את מה שקורה כל הזמן, כמו תנועה.",
+  on_key: "רץ ברגע שלוחצים על החץ שבחרת. מתאים לשליטה בנחש.",
+  brain: "רץ לפני כל צעד, ומחליט לאן הנחש יפנה. ככה הנחש משחק לבד.",
+  start_pos: "קובע איפה הנחש מתחיל: הטור (x) והשורה (y) של המשבצת. הסתכל על הלוח: הראש יופיע שם, עם 📍.",
+  set_var: "שם ערך חדש בתוך משתנה. מה שהיה בו קודם נמחק. למשל: הכנס ל-x את 2.",
+  change_var: "מוסיף מספר לערך שכבר יש במשתנה. +1 מגדיל באחד, ו-1- מקטין באחד.",
+  if_dir: "בודק לאן הנחש הולך. רק אם התשובה היא כן, הבלוקים שבפנים רצים.",
+  set_dir: "משנה את הכיוון של הנחש. בדרך כלל שמים אותו בתוך 'כאשר לוחצים על'.",
+  on_arrows: "כשלוחצים על חץ במקלדת או על המסך, המשתנה 'כיוון' מקבל את הכיוון של החץ.",
+  if_on_food: "בודק אם הראש והאוכל באותה משבצת: x שווה ל-x של האוכל, וגם y שווה ל-y של האוכל.",
+  if_cmp: "משווה בין שני ערכים: שווה (=), גדול מ (>) או קטן מ (<). אם זה נכון, הבלוקים שבפנים רצים.",
+  push_head: "מוסיף את המשבצת של הראש לתחילת רשימת הגוף.",
+  pop_tail: "מוחק את המשבצת האחרונה ברשימת הגוף, שהיא הזנב.",
+  if_hit_body: "בודק אם הראש נמצא על אחת המשבצות של הגוף.",
+  place_food: "מניח את האוכל במשבצת אקראית שבה אין נחש.",
+  place_food_at: "מניח את האוכל בדיוק במשבצת שבחרת לפי x ו-y.",
+  game_over: "עוצר את המשחק. שמים אותו בתוך תנאי, למשל כשנוגעים בקיר.",
+  make_snake: "יוצר נחש מוכן באורך שבחרת.",
+  move_fwd: "פונקציה: מזיזה את הנחש משבצת אחת לכיוון שלו.",
+  turn: "מסובב את הנחש. אם מבקשים לחזור אחורה, הוא מסתובב בפרסה.",
+  if_touch: "בודק במה הנחש נגע עכשיו: אוכל, קיר או הזנב שלו.",
+  grow: "הנחש יגדל במשבצת אחת בצעד הבא.",
+  add_point: "מוסיף נקודה אחת לניקוד.",
+  if_sense: "המוח מסתכל מסביב: איפה האוכל? יש סכנה לפניי?",
+  ifelse_sense: "כמו 'אם', אבל עם 'אחרת': מה עושים כשהתשובה היא לא.",
+  turn_safe: "בוחר כיוון שאין בו קיר או זנב, ושיש בו מספיק מקום.",
+  speed: "קובע כמה מהר המשחק רץ.",
+  ai_skin: "שולח בקשה ל-AI ומקבל עיצוב לנחש.",
+  design: "כאן שמים את כל הבחירות של העיצוב. הן נשמרות לכל השלבים.",
+  d_name: "השם של המשחק שלך.", d_story: "משפט קצר על מה המשחק.", d_snake: "באיזה צבע יהיה הנחש.", d_board: "איך ייראה הלוח.", d_food: "מה הנחש אוכל.", d_size: "כמה משבצות יש בלוח.", d_shape: "איך ייראו החוליות של הנחש.",
+  p_start: "כאן בונים את הפרומפט, קלף אחרי קלף.", p_role: "מי ה-AI צריך להיות.", p_task: "מה ה-AI צריך לעשות.", p_context: "מידע שעוזר ל-AI להבין.", p_example: "דוגמה למה שאתה רוצה לקבל.", p_style: "איך התשובה צריכה להרגיש.", p_format: "באיזו צורה תגיע התשובה.", p_send: "שולח את כל הקלפים ל-AI.",
+};
+const CATDESC = { start: "מתי הקוד רץ", vars: "משנים את מה שהמשחק זוכר", rules: "שאלות של כן או לא", keys: "שליטה עם החצים", list: "עבודה עם רשימת הגוף", game: "פעולות במשחק", move: "תזוזה", brain: "ההחלטות של הנחש", design: "איך המשחק נראה", ai: "בקשות מה-AI", prompt: "חלקי הפרומפט", send: "שליחה ל-AI" };
+const PROMPT_NAMES = { p_role: "תפקיד", p_task: "משימה", p_context: "הקשר", p_example: "דוגמה", p_style: "סגנון", p_format: "פורמט" };
+
+let uid = 0;
+const nid = () => "n" + (++uid) + Math.random().toString(36).slice(2, 6);
+function B(type, fields = {}, body = [], els = []) {
+  const d = DEF[type], f = {};
+  d.parts.forEach(p => { if (p.f) f[p.f] = p.o[0][1]; if (p.t) f[p.t] = p.d; });
+  return { id: nid(), type, fields: { ...f, ...fields }, body, else: els };
+}
+
+/* =====================================================================
+   2. COURSES: pure data. A level = mission text + new blocks + starter + goal
+   ===================================================================== */
+const has = (prog, type) => JSON.stringify(prog).includes(`"type":"${type}"`);
+const keyHat = d => B("on_key", { KEY: d }, [B("turn", { DIR: d })]);
+const foodRule = () => B("if_touch", { WHAT: "food" }, [B("grow"), B("add_point"), B("place_food")]);
+const crash = w => B("if_touch", { WHAT: w }, [B("game_over")]);
+const greedy = () => ["up", "down", "right", "left"].map(d => B("if_sense", { COND: "food_" + d }, [B("turn", { DIR: d })]));
+const dirRule = d => B("if_dir", { DIR: d }, [B("change_var", { V: d === "up" || d === "down" ? "y" : "x", N: d === "up" || d === "left" ? "-1" : "1" })]);
+const allDirRules = () => ["right", "left", "up", "down"].map(dirRule);
+const allKeys = () => ["up", "down", "right", "left"].map(d => B("on_key", { KEY: d }, [B("set_dir", { DIR: d })]));
+const rawStart = (extra = []) => B("on_start", {}, [B("start_pos", { X: "2", Y: "5" }), ...extra, B("place_food")]);
+const eatRule = grow => B("if_on_food", {}, [B("change_var", { V: "score", N: "1" }), ...(grow ? [B("change_var", { V: "len", N: "1" })] : []), B("place_food")]);
+const folded = n => { n.collapsed = true; return n; };
+const startS = (extra = []) => B("on_start", {}, [B("make_snake"), B("place_food"), ...extra]);
+
+const COURSES = [
+  {
+    id: "snake", name: "🐍 משחק הסנייק", output: "snake",
+    flow: {
+      seq: [{ type: "design", icon: "🎨", name: "עיצוב", when: "לפני הכל" }, { type: "on_start", icon: "🚩", name: "התחלה", when: "פעם אחת" }],
+      loop: [{ type: "brain", icon: "🧠", name: "המוח חושב", when: "לפני כל צעד" }, { type: "on_tick", icon: "🔁", name: "צעד במשחק", when: "זז ובודק חוקים" }],
+      any: [{ type: "on_arrows", icon: "⌨", name: "חצים", when: "בכל רגע שלוחצים" }, { type: "on_key", icon: "⌨", name: "מקשים", when: "בכל רגע שלוחצים" }],
+    },
+    stages: [
+      { name: "הכנה · מעצבים", short: "מעצבים", levels: [
+        { id: "s0", title: "המשחק שלי", short: "תן שם למשחק ובחר איך הוא ייראה.",  designOnly: true, local: true, concept: { w: "הגדרות", c: "settings", t: "לפני שמתכנתים, מחליטים איך המשחק ייראה. ההחלטות נשמרות בהגדרות, והמשחק משתמש בהן בכל פעם שהוא רץ." }, text: "לפני שבונים משחק, מחליטים איך הוא ייראה. תן שם למשחק, ובחר צבעים, אוכל וצורה לנחש. העיצוב שלך יישאר בכל השלבים הבאים!", goalText: "שם למשחק ועוד 3 בחירות", hint: "גרור בלוקים מקבוצת 'עיצוב' לתוך 'העיצוב של המשחק שלי'. כל שינוי מופיע מיד במסך.",
+          add: ["design", "d_name", "d_story", "d_snake", "d_food", "d_shape"],
+          starter: () => [B("design", {}, [B("d_name")])],
+          goal: (g, prog) => { const d = prog.find(s => s.type === "design"); if (!d) return false; const t = new Set(d.body.map(n => n.type)); return t.has("d_name") && t.size >= 4; } },
+      ]},
+      { name: "שלב א׳ · בונים את המנוע", short: "בונים את המנוע", fresh: true, levels: [
+        { id: "a1", engine: "raw", title: "ראש שזז", short: "הראש עומד במקום. גרום לו לזוז ימינה.", predict: { q: "מה יקרה לראש כשתלחץ הרץ?", opts: [{ t: "יזוז ימינה", test: g => g.movedDir.right > 0 }, { t: "יעמוד במקום", test: g => g.moved === 0 }, { t: "יזוז למטה", test: g => g.movedDir.down > 0 }] },  vars: ["x", "y", "ex"],
+          concept: { w: "משתנה", c: "variable", t: "משתנה הוא קופסה עם שם, שזוכרת ערך. למשחק יש שתי קופסאות: x זוכר באיזה טור הראש נמצא (סופרים משמאל לימין, כמו בסרגל), ו-y זוכר באיזו שורה (סופרים מלמעלה למטה). כשמשנים את x, הראש זז!" },
+          text: "בוא נבנה את המשחק מאפס. הבלוק 📍 שם את ראש הנחש בנקודת ההתחלה, אבל הראש עומד במקום. גרום לו לזוז ימינה.",
+          hint: "גרור 'שנה x ב-1' לתוך 'בכל צעד של המשחק'. בכל צעד x יגדל ב-1, והראש יזוז טור אחד ימינה.",
+          add: ["on_start", "on_tick", "start_pos", "change_var", "place_food", "place_food_at"],
+          starter: () => [B("on_start", {}, [B("start_pos", { X: "2", Y: "5" })]), B("on_tick")],
+          reqs: [{ t: "הראש זז על הלוח", test: g => g.moved >= 3 }, { t: "הראש הגיע לקצה הימני (x = גבול x)", test: g => g.x === g.edgeX }],
+          win: "הראש זז! שינית משתנה, והמחשב צייר אותו במקום חדש." },
+        { id: "a2", engine: "raw", title: "כיוון וחצים", short: "שלוט בראש עם החצים, לכל הכיוונים.", predict: { q: "לאן יזוז הראש אם לא תיגע בחצים?", opts: [{ t: "ימינה", test: g => g.movedDir.right > 0 }, { t: "למעלה", test: g => g.movedDir.up > 0 }, { t: "לא יזוז", test: g => g.moved === 0 }] },  vars: ["x", "y", "dir"],
+          concept: { w: "תנאי", c: "if", t: "תנאי שואל שאלה שהתשובה עליה היא כן או לא. רק אם התשובה היא 'כן', הבלוקים שבתוכו רצים. 'כיוון' הוא משתנה שזוכר מילה. כשלוחצים על חץ משנים את הכיוון, ובכל צעד התנאים בודקים לאן לזוז." },
+          text: "עכשיו נשלוט בראש עם החצים. הוסף את הבלוק 'כאשר לוחצים על חץ', ואז חוקים לשאר הכיוונים. כבר יש חוק לימינה.",
+          hint: "למעלה זה y פחות 1 (שנה y ב-1-), למטה זה y ועוד 1, שמאלה זה x פחות 1. בלי הבלוק 'כאשר לוחצים על חץ' הכיוון לא ישתנה.",
+          add: ["if_dir", "on_arrows"], uses: ["change_var"],
+          starter: () => [B("on_start", {}, [B("start_pos", { X: "2", Y: "5" })]), B("on_tick", {}, [dirRule("right")])],
+          reqs: ["right", "up", "down", "left"].map(d => ({ t: `הראש זז ${DIRNAME[d]}`, test: g => g.movedDir[d] > 0 })),
+          win: "שליטה מלאה! התנאים בודקים את הכיוון ומשנים את x ו-y." },
+        { id: "a3", engine: "raw", title: "אוכלים", short: "הראש עובר על האוכל ולא קורה כלום. תקן.", predict: { q: "מה יקרה כשהראש יעבור על האוכל?", opts: [{ t: "אקבל נקודה", test: g => g.score > 0 }, { t: "לא יקרה כלום", test: g => g.overFood > 0 && g.score === 0 }, { t: "האוכל יקפוץ למקום אחר", test: g => g.placed > 1 }] },  vars: ["x", "y", "dir", "fx", "fy", "score"],
+          concept: { w: "השוואה", c: "x == food.x && y == food.y", t: "המחשב לא 'רואה' אוכל. הבלוק 'אם הראש על האוכל' משווה מספרים: x של הראש שווה ל-x של האוכל, וגם y שווה ל-y של האוכל. רק אם שניהם נכונים, התשובה היא כן." },
+          text: "יש אוכל על הלוח, אבל כשהראש עובר עליו לא קורה כלום. כבר יש בדיקה 'אם הראש על האוכל'. תחליט מה קורה בפנים: נקודה? אוכל חדש?",
+          hint: "בתוך 'אם הראש על האוכל' שים: 'שנה נקודות ב-1' ו'שים תפוח במקום אקראי'.",
+          add: ["if_on_food"], uses: ["change_var", "place_food"],
+          starter: () => [folded(rawStart()), B("on_tick", {}, [...allDirRules().map(folded), B("if_on_food")]), B("on_arrows")],
+          reqs: [{ t: "קיבלת נקודה ראשונה", test: g => g.score >= 1 }, { t: "3 נקודות", test: g => g.score >= 3 }],
+          win: "המחשב משווה מספרים, ואתה לימדת אותו מתי אוכלים!" },
+        { id: "a4", engine: "raw", title: "גוף לנחש", short: "הגוף גדל בלי סוף. שיגדל רק כשאוכלים.", predict: { q: "מה יקרה לגוף של הנחש?", opts: [{ t: "יגדל בלי סוף", test: g => g.body.length > g.len + 2 }, { t: "יישאר קצר", test: g => g.steps > 8 && g.body.length <= g.len }, { t: "לא יהיה גוף", test: g => g.steps > 3 && g.body.length === 0 }] },  vars: ["x", "y", "score", "len", "blen", "body"],
+          concept: { w: "רשימה", c: "list", t: "רשימה זוכרת הרבה ערכים לפי הסדר. הגוף של הנחש הוא רשימה של משבצות. בכל צעד מוסיפים את הראש להתחלה ומוחקים מהסוף, וככה הנחש 'זוחל'. כשלא מוחקים, הוא גדל!" },
+          text: "עכשיו יש לנחש גוף: בכל צעד הראש נכנס לרשימה 'גוף'. אבל שום דבר לא נמחק, אז הגוף גדל בלי סוף. תקן את זה, ותגרום לנחש לגדול רק כשהוא אוכל.",
+          hint: "בסוף 'בכל צעד' הוסף: אם אורך הגוף > אורך, מחק את סוף הגוף. ובתוך חוק האכילה הוסף 'שנה אורך ב-1'.",
+          add: ["push_head", "pop_tail", "if_cmp", "set_var"], uses: ["change_var"],
+          starter: () => [folded(rawStart([B("set_var", { V: "len", N: "3" })])), B("on_tick", {}, [...allDirRules().map(folded), B("push_head"), eatRule()]), B("on_arrows")],
+          reqs: [{ t: "לנחש יש גוף", test: g => g.body.length >= 3 }, { t: "הגוף לא גדל בלי סוף", test: g => g.steps > 8 && g.body.length <= g.len }, { t: "הנחש גדל כשהוא אוכל", test: g => g.len >= 5 && g.body.length >= 5 && g.body.length <= g.len }],
+          win: "הנחש זוחל וגדל! בנית את זה עם רשימה." },
+        { id: "a5", engine: "raw", title: "סוף המשחק", short: "הנחש בורח מהלוח. עצור אותו בקירות ובגוף.", predict: { q: "מה יקרה כשהראש יגיע לקיר הימני?", opts: [{ t: "המשחק ייגמר", test: g => g.over && g.overBy === "wall" }, { t: "הראש יברח מהלוח", test: g => g.escaped }] },  vars: ["x", "y", "ex", "ey", "len", "blen"],
+          concept: { w: "גבולות", c: "x < 0 || x > edgeX", t: "הלוח מתחיל ב-0. לרוחב הוא נגמר ב'גבול x' ולגובה ב'גבול y'. אם הראש עובר אחד מהם, הוא יצא מהלוח. 'הראש נוגע בגוף' בודק את כל החוליות ברשימה, אחת אחת." },
+          text: "כרגע הנחש יכול לברוח מהלוח ולעבור דרך עצמו. כבר יש חוק לקיר הימני. הוסף חוקים לשאר הקירות ולגוף.",
+          hint: "4 קירות: x > גבול x, x < 0, y > גבול y, y < 0. ועוד חוק: אם הראש נוגע בגוף, סוף המשחק. כדי לבדוק את הגוף, נסה לחזור אחורה עם החצים.",
+          add: ["game_over", "if_hit_body"], uses: ["if_cmp"],
+          starter: () => [folded(rawStart([B("set_var", { V: "len", N: "5" })])), B("on_tick", {}, [...allDirRules().map(folded), B("if_cmp", { L: "x", OP: ">", R: "ex" }, [B("game_over")]), B("push_head"), folded(eatRule(true)), B("if_cmp", { L: "blen", OP: ">", R: "len" }, [B("pop_tail")])]), B("on_arrows")],
+          reqs: [{ t: "נגיעה בקיר מסיימת את המשחק", test: g => g.over && g.overBy === "wall" }, { t: "נגיעה בגוף מסיימת את המשחק", test: g => g.over && g.overBy === "body" }, { t: "הנחש אף פעם לא יוצא מהלוח", test: g => g.over && g.overBy === "wall" && !g.escaped }],
+          win: "בנית משחק סנייק שלם מאפס! 🎉" },
+      ]},
+      { name: "שלב ב׳ · מלמדים את הנחש", short: "מלמדים", fresh: true, levels: [
+        { id: "s5", title: "הנחש מקבל מוח", short: "למד את הנחש למצוא את התפוח לבד.", predict: { q: "מה יעשה הנחש לבד?", opts: [{ t: "ימצא תפוחים מכל כיוון", test: g => g.score >= 3 }, { t: "יתנגש בקיר", test: g => g.over && g.overBy === "wall" }] },  autoplay: true, isNew: ["brain", "if_sense"], uses: ["turn"],
+          concept: { w: "פונקציה", c: "function", t: "פונקציה היא שם לקבוצה של בלוקים. את המנוע שבנית בשלב א׳ ארזנו לבלוקים קצרים: 'זוז צעד קדימה' מסתיר בתוכו את כל החוקים של x, y והגוף. ככה הקוד קצר וקל לקריאה." },
+          text: "בנית משחק! עכשיו הנחש ישחק לבד, בלי חצים. במוח שלו יש חוק אחד. תלמד אותו למצוא את התפוח מכל כיוון.", goalText: "3 נקודות בלי לגעת בחצים", hint: "המוח בודק לפני כל צעד: איפה האוכל? הוסף חוק לכל כיוון: למעלה, למטה, ימינה ושמאלה.",
+          add: ["on_start", "on_tick", "make_snake", "place_food", "place_food_at", "move_fwd", "if_touch", "grow", "add_point", "game_over", "turn", "brain", "if_sense"],
+          starter: () => [folded(startS()), B("on_tick", {}, [B("move_fwd"), foodRule(), crash("wall")]), B("brain", {}, [B("if_sense", { COND: "food_right" }, [B("turn", { DIR: "right" })])])], goal: g => g.score >= 3 },
+        { id: "s6", title: "נחש זהיר", short: "למד את הנחש להיזהר מקירות ומהזנב.", predict: { q: "בלי חוק זהירות, מה יקרה?", opts: [{ t: "יגיע ל-10 נקודות", test: g => g.score >= 10 }, { t: "ייתקע בקיר או בזנב", test: g => g.over }] },  autoplay: true, concept: { w: "סדר ביצוע", c: "order", t: "המחשב קורא את החוקים מלמעלה למטה. אם שני חוקים אומרים לפנות, האחרון קובע. לכן חוקי בטיחות שמים בסוף, כדי שיהיו חזקים יותר מחוקי האוכל." }, text: "הנחש רודף אחרי האוכל אבל לפעמים נתקע בקיר או בזנב. תלמד אותו להיזהר.", goalText: "10 נקודות לבד", hint: "סדר חשוב: החוק האחרון קובע. בסוף המוח הוסף: אם יש סכנה לפניי, פנה לכיוון בטוח.",
+          add: ["ifelse_sense", "turn_safe"], uses: ["if_sense", "turn"],
+          starter: () => [folded(startS()), B("on_tick", {}, [B("move_fwd"), foodRule(), crash("wall"), crash("tail")]), B("brain", {}, greedy())], goal: g => g.score >= 10 },
+      ]},
+      { name: "שלב ג׳ · AI", short: "AI", levels: [
+        { id: "s7", title: "עיצוב עם AI", short: "בקש מה-AI עיצוב והגע ל-15 נקודות.", predict: { q: "מה ישנה ה-AI במשחק?", opts: [{ t: "את הצבע של הנחש", test: g => !!g.skinNote }, { t: "את המהירות", test: g => false }, { t: "את החוקים", test: g => false }] },  autoplay: true, concept: { w: "בקשה ל-AI", c: "await askAI()", t: "התוכנה שולחת ל-AI טקסט (פרומפט) ומחכה לתשובה. במשחק אמיתי ה-AI מחזיר עיצוב שהתוכנה משתמשת בו, כמו צבעים." }, text: "בקש מה-AI לעצב את הנחש שלך, בחר מהירות, ונסה להגיע ל-15 נקודות.", goalText: "15 נקודות עם עיצוב AI", hint: "נסה מילים כמו: דרקון, אש, קרח, ים, חלל, ממתק, זהב.",
+          add: ["speed", "ai_skin"],
+          starter: () => [startS([B("ai_skin")]), folded(B("on_tick", {}, [B("move_fwd"), foodRule(), crash("wall"), crash("tail")])), B("brain", {}, [...greedy(), B("if_sense", { COND: "danger" }, [B("turn_safe")])])],
+          goal: (g, prog) => g.score >= 15 && has(prog, "ai_skin") },
+      ]},
+    ],
+  },
+  {
+    id: "prompt", name: "📝 בונה פרומפטים", output: "prompt",
+    flow: {
+      seq: [{ type: "p_start", icon: "📝", name: "בונים פרומפט", when: "קלף אחרי קלף, מלמעלה למטה" }, { type: "p_send", icon: "🚀", name: "שולחים ל-AI", when: "בסוף" }, { type: "answer", icon: "💬", name: "תשובה", when: "מופיעה במסך" }],
+      loop: [], any: [],
+    },
+    stages: [{ name: "המתכון לפרומפט", levels: [
+      { id: "p1", title: "המתכון לפרומפט טוב", short: "בנה פרומפט מהקלפים ושלח ל-AI.",  concept: { w: "פרומפט", c: "prompt", t: "פרומפט הוא ההוראות שנותנים ל-AI. ככל שההוראות ברורות יותר (מי אתה, מה לעשות, באיזה סגנון ובאיזו צורה), התשובה טובה יותר." }, text: "בנה פרומפט לסיפור מהקלפים: תפקיד, משימה, סגנון ופורמט. בסוף הוסף 'שלח ל-AI'.", goalText: "4 קלפים ושליחה", hint: "כל קלף נוסף נותן ל-AI עוד מידע, וככה התשובה יוצאת קרובה יותר למה שרצית.",
+        add: ["p_start", "p_role", "p_task", "p_context", "p_example", "p_style", "p_format", "p_send"],
+        starter: () => [B("p_start", {}, [B("p_task", { T: "כתוב סיפור" })])], need: ["p_role", "p_task", "p_style", "p_format"] },
+    ]}],
+  },
+];
+const WHEN = {}, ORDER = {};
+COURSES.forEach(c => [...c.flow.seq, ...c.flow.loop, ...c.flow.any].forEach((n, i) => { WHEN[n.type] = n.when; ORDER[n.type] = i; }));
+COURSES.forEach(c => { const seen = []; c.levels = []; c.stages.forEach(s => { if (s.fresh) seen.length = 0; s.levels.forEach(l => { l.stage = s.name; l.palette = [...seen, ...l.add]; if (!l.local) seen.push(...l.add); c.levels.push(l); }); }); });
+const ALL_LEVELS = COURSES.flatMap(c => c.levels);
+
+/* =====================================================================
+   3. INTERPRETER: walks a program; the output supplies the hooks
+   ===================================================================== */
+const optLabel = (n, key) => DEF[n.type].parts.find(p => p.f === key).o.find(o => o[1] === n.fields[key])[0];
+// every block also "says" what it did, so the log can narrate the run
+function exec(list, ctx, depth = 0) {
+  for (const n of list) {
+    ctx.ran?.add(n.id);
+    const g = ctx.g, say = (t, skip) => ctx.log?.push({ t, depth, cat: DEF[n.type].cat, skip });
+    switch (n.type) {
+      case "make_snake": g.makeSnake(+n.fields.LEN); say(`יצרתי נחש באורך ${n.fields.LEN}`); break;
+      case "place_food": g.placeFood(); say("שמתי תפוח במקום אקראי"); break;
+      case "place_food_at": { g.food = { x: Math.max(0, Math.min(g.W - 1, +n.fields.X)), y: Math.max(0, Math.min(g.H - 1, +n.fields.Y)) }; g.placed = (g.placed || 0) + 1; say(`שמתי תפוח ב-(${g.food.x}, ${g.food.y})${+n.fields.X !== g.food.x || +n.fields.Y !== g.food.y ? " (המספר היה מחוץ ללוח, אז הזזתי אותו לקצה)" : ""}`); break; }
+      case "move_fwd": g.move(); say(`הנחש זז צעד ${DIRNAME[g.dir]}`); break;
+      case "turn": {
+        const r = g.turn(n.fields.DIR), w = DIRNAME[n.fields.DIR];
+        say(r === "ok" ? `הנחש יפנה ${w}` : r === "uturn" ? `נחש לא חוזר ישר אחורה, אז הוא מסתובב בפרסה: קודם ${DIRNAME[g.next]}, ואז ${w}` : `רציתי לפנות ${w}, אבל אין לאן להסתובב`, r === "stuck");
+        break;
+      }
+      case "turn_safe": g.turnSafe(); say(`בחרתי כיוון בטוח: ${DIRNAME[g.next]}`); break;
+      case "grow": g.growPending++; say("הנחש יגדל בצעד הבא"); break;
+      case "add_point": g.score++; say(`קיבלתי נקודה! יש ${g.score} ⭐`); break;
+      case "game_over": g.gameOver(); say("סוף המשחק!"); return "stop";
+      case "speed": g.speed = +n.fields.V; say(`מהירות: ${optLabel(n, "V")}`); break;
+      case "d_name": g.title = n.fields.T; say(`שם המשחק: ${n.fields.T}`); break;
+      case "d_story": g.story = n.fields.T; say(`הסיפור: ${n.fields.T}`); break;
+      case "d_snake": g.colors = SNAKE_COL[n.fields.V]; say(`הנחש יהיה ${optLabel(n, "V")}`); break;
+      case "d_board": g.board = BOARD_COL[n.fields.V]; say(`הלוח: ${optLabel(n, "V")}`); break;
+      case "d_food": g.foodIcon = n.fields.V; say(`הנחש יאכל ${optLabel(n, "V")}`); break;
+      case "d_size": say(`גודל הלוח קבוע: ${COLS} על ${ROWS}, כמו במסך`); break;
+      case "d_shape": g.shape = n.fields.V; say(`צורת הנחש: ${optLabel(n, "V")}`); break;
+      case "ai_skin": g.skin(n.fields.TXT); say(`ביקשתי מה-AI עיצוב: "${n.fields.TXT}"`); break;
+      case "start_pos": g.set("x", +n.fields.X); g.set("y", +n.fields.Y); say(`הנחש מתחיל במשבצת (${n.fields.X}, ${n.fields.Y}): הכנסתי ל-x את ${n.fields.X} ול-y את ${n.fields.Y}`); break;
+      case "set_var": g.set(n.fields.V, +n.fields.N); say(`הכנסתי ל${VNAME[n.fields.V]} את ${n.fields.N}`); break;
+      case "change_var": { const b = g.val(n.fields.V); g.set(n.fields.V, b + +n.fields.N); say(`${VNAME[n.fields.V]} היה ${b}, ועכשיו ${g.val(n.fields.V)}`); break; }
+      case "set_dir": g.dir = n.fields.DIR; say(`הכנסתי לכיוון את ${DIRNAME[n.fields.DIR]}`); break;
+      case "push_head": g.body.unshift({ x: g.x, y: g.y }); say(`הוספתי את (${g.x}, ${g.y}) לתחילת הגוף. בגוף יש ${g.body.length} חוליות`); break;
+      case "pop_tail": { const t = g.body.pop(); say(t ? `מחקתי את (${t.x}, ${t.y}) מסוף הגוף` : "הגוף ריק, אין מה למחוק", !t); break; }
+      case "if_touch": case "if_sense": case "ifelse_sense": case "if_dir": case "if_cmp": case "if_hit_body": case "if_on_food": {
+        let yes, q;
+        if (n.type === "if_dir") { yes = g.dir === n.fields.DIR; q = `האם הכיוון (${DIRNAME[g.dir]}) = ${DIRNAME[n.fields.DIR]}?`; }
+        else if (n.type === "if_cmp") {
+          const a = g.val(n.fields.L), b = g.val(n.fields.R), op = n.fields.OP;
+          yes = a !== undefined && b !== undefined && (op === "==" ? a === b : op === ">" ? a > b : a < b);
+          const nm = k => VNAME[k] ? `${VNAME[k]} (${g.val(k) ?? "אין"})` : k;
+          q = `האם ${nm(n.fields.L)} ${op === "==" ? "=" : op} ${nm(n.fields.R)}?`;
+        }
+        else if (n.type === "if_on_food") { yes = !!g.food && g.x === g.food.x && g.y === g.food.y; q = `האם הראש (${g.x}, ${g.y}) על האוכל (${g.food ? g.food.x + ", " + g.food.y : "אין"})?`; }
+        else if (n.type === "if_hit_body") { yes = g.hitsBody(); if (yes) g.lastHit = "body"; q = `האם הראש (${g.x}, ${g.y}) נוגע באחת מ-${g.body.length} החוליות?`; }
+        else { yes = n.type === "if_touch" ? !!g.touch[n.fields.WHAT] : g.sense(n.fields.COND); q = n.type === "if_touch" ? `האם הנחש נגע ב${optLabel(n, "WHAT")}?` : `האם ${optLabel(n, "COND")}?`; }
+        ctx.res?.set(n.id, yes);
+        say(`בדקתי: ${q} ${yes ? "כן ✓" : n.type === "ifelse_sense" ? "לא ✗, עובר ל'אחרת'" : "לא ✗, מדלג"}`, !yes && n.type !== "ifelse_sense");
+        const branch = yes ? n.body : n.type === "ifelse_sense" ? n.else : [];
+        if (exec(branch, ctx, depth + 1) === "stop") return "stop";
+        break;
+      }
+      default: ctx.part?.(n);
+    }
+  }
+}
+function showLog(title, entries) {
+  const real = entries.filter(e => !e.head && !e.skip), isCheck = e => e.t.startsWith("בדקתי");
+  const acts = [...real.filter(e => !isCheck(e)), ...real.filter(isCheck)].map(e => e.t);
+  const el = $("stepnote");
+  el.textContent = `${title}: ${acts.length ? acts.slice(0, 2).join(" · ") + (acts.length > 2 ? ` (ועוד ${acts.length - 2})` : "") : "לא קרה כלום"}`;
+  el.title = entries.map(e => (e.head ? "" : "   ".repeat((e.depth || 0) + 1)) + e.t).join("\n");
+}
+function setPhase(types) { document.querySelectorAll(".fnode").forEach(n => n.classList.toggle("on", types.includes(n.dataset.type))); }
+let FLOWNUM = {};
+function renderFlow() {
+  const f = current.course.flow, pal = current.level.palette, json = JSON.stringify(Editor.prog);
+  FLOWNUM = {}; let k = 0;
+  [...f.seq, ...f.loop].forEach(n => { if (n.type === "answer" || pal.includes(n.type)) FLOWNUM[n.type] = ++k; });
+  const node = n => {
+    if (n.type !== "answer" && !pal.includes(n.type)) return "";
+    const miss = n.type !== "answer" && !json.includes(`"type":"${n.type}"`);
+    const c = CAT[DEF[n.type]?.cat]?.[1] || "#12b5cb";
+    return `<div class="fnode${miss ? " missing" : ""}" data-type="${n.type}" style="--c:${c}">${FLOWNUM[n.type] ? `<b class="fnum">${FLOWNUM[n.type]}</b>` : ""}<span class="fi">${n.icon}</span><span><b>${n.name}</b><small>${miss ? "חסר בלוק" : n.when}</small></span></div>`;
+  };
+  const join = list => list.map(node).filter(Boolean).join('<span class="arrow" aria-hidden="true">←</span>');
+  const seq = join(f.seq), loop = join(f.loop), any = current.level.autoplay ? "" : f.any.map(node).join("");
+  if (!$("flow")) return;
+  $("flow").innerHTML = `<span class="label">סדר הריצה: המחשב קורא מימין לשמאל, לפי המספרים</span><span class="fstart">מתחילים<br>כאן</span>${seq}${seq && loop ? '<span class="arrow" aria-hidden="true">←</span>' : ""}${loop ? `<div class="loop"><span class="loop-l">↻ חוזר שוב ושוב</span>${loop}</div>` : ""}${any ? `<div class="any"><span class="label">ובכל רגע:</span>${any}</div>` : ""}`;
+}
+
+/* =====================================================================
+   4. OUTPUTS: built once, reused by any course
+   ===================================================================== */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const V = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const OPP = { up: "down", down: "up", left: "right", right: "left" };
+// device palette only (03-DESIGN-SYSTEM 4.4): one solid color per snake, no gradients
+const SNAKE_COL = { turq: ["#12b5cb"], green: ["#2bc48a"], purple: ["#6a4cff"], orange: ["#f2a33a"], pink: ["#ff5fa2"], yellow: ["#ffd84d"] };
+const BOARD_COL = { night: ["#1f1b45", "#2a2560"], forest: ["#163b2c", "#1e4b38"], sea: ["#0f2f4f", "#164068"], space: ["#0b0a1a", "#1a1736"], candy: ["#4a1f45", "#5c2856"] };
+// the kid's design from the first level is applied to every level of the course
+function applyDesign(ctx) {
+  const prog = current.level.designOnly ? Editor.prog : loadProg("s0");
+  (prog || []).filter(s => s.type === "design").forEach(s => { ctx.ran?.add(s.id); ctx.log?.push({ head: true, t: "🎨 העיצוב שלך (לפני הכל)" }); exec(s.body, ctx); });
+}
+const SKINS = [[["דרקון", "ירוק"], ["#2bc48a"]], [["אש", "אדום", "לבה"], ["#e0435b"]], [["קרח", "שלג"], ["#d9dbf0"]], [["ים", "מים", "דג", "כחול"], ["#1c7ed6"]], [["חלל", "כוכב", "גלקסיה"], ["#6a4cff"]], [["ממתק", "סוכריה", "ורוד"], ["#ff5fa2"]], [["זהב", "מלך", "צהוב"], ["#ffd84d"]]];
+
+class SnakeGame {
+  constructor() { this.W = COLS; this.H = ROWS; this.reset(); }
+  reset() { this.snake = []; this.food = null; this.dir = "right"; this.next = "right"; this.score = 0; this.steps = 0; this.growPending = 0; this.foodTouches = 0; this.keysPressed = 0; this.idle = 0; this.over = false; this.overBy = null; this.touch = {}; this.speed = 0; this.colors = null; this.skinNote = ""; this.title = ""; this.story = ""; this.board = null; this.foodIcon = "apple"; this.shape = "round"; }
+  makeSnake(len) { const y = Math.floor(this.H / 2); this.snake = Array.from({ length: len }, (_, i) => ({ x: 2 + len - 1 - i, y })); this.dir = this.next = "right"; }
+  placeFood() { const free = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (!this.snake.some(s => s.x === x && s.y === y)) free.push({ x, y }); this.food = free[Math.floor(Math.random() * free.length)]; }
+  // asking to go straight back starts a U-turn: first step sideways, toward the food, never into a wall or the tail
+  turn(d) {
+    if (this.snake.length < 2 || d !== OPP[this.dir]) { this.next = d; return "ok"; }
+    if (this.next !== this.dir && this.next !== OPP[this.dir]) return "uturn";
+    const f = this.food || this.snake[0];
+    const side = (this.dir === "up" || this.dir === "down" ? ["left", "right"] : ["up", "down"])
+      .map(s => ({ s, c: this.cell(s) })).filter(o => !this.isWall(o.c) && !this.isTail(o.c))
+      .sort((a, b) => (Math.abs(a.c.x - f.x) + Math.abs(a.c.y - f.y)) - (Math.abs(b.c.x - f.x) + Math.abs(b.c.y - f.y)));
+    if (!side.length) return "stuck";
+    this.next = side[0].s; return "uturn";
+  }
+  cell(d) { const h = this.snake[0], v = V[d]; return { x: h.x + v[0], y: h.y + v[1] }; }
+  isWall(c) { return c.x < 0 || c.y < 0 || c.x >= this.W || c.y >= this.H; }
+  isTail(c) { return this.snake.slice(0, -1).some(s => s.x === c.x && s.y === c.y); }
+  sense(c) {
+    if (!this.snake.length) return false;
+    const h = this.snake[0], f = this.food || h, a = this.cell(this.next);
+    return { food_up: f.y < h.y, food_down: f.y > h.y, food_left: f.x < h.x, food_right: f.x > h.x, wall: this.isWall(a), tail: this.isTail(a), danger: this.isWall(a) || this.isTail(a) }[c];
+  }
+  turnSafe() {
+    const h = this.snake[0], f = this.food || h;
+    const ok = Object.keys(V).filter(d => d !== OPP[this.dir]).map(d => ({ d, c: this.cell(d) })).filter(o => !this.isWall(o.c) && !this.isTail(o.c));
+    // prefer directions with enough room to keep going (no dead-end pockets), then the one closest to the food
+    ok.forEach(o => { o.room = Math.min(this.room(o.c), this.snake.length + 2); o.dist = Math.abs(o.c.x - f.x) + Math.abs(o.c.y - f.y); });
+    if (ok.length) { ok.sort((a, b) => (b.room - a.room) || (a.dist - b.dist)); this.next = ok[0].d; }
+  }
+  room(start) {
+    const seen = new Set(this.snake.slice(0, -1).map(s => s.x + "," + s.y)), q = [start]; let n = 0;
+    seen.add(start.x + "," + start.y);
+    while (q.length && n < 200) {
+      const c = q.shift(); n++;
+      for (const v of Object.values(V)) { const m = { x: c.x + v[0], y: c.y + v[1] }, k = m.x + "," + m.y; if (!this.isWall(m) && !seen.has(k)) { seen.add(k); q.push(m); } }
+    }
+    return n;
+  }
+  move() {
+    if (!this.snake.length) return;
+    this.dir = this.next;
+    let n = this.cell(this.dir);
+    this.touch = { wall: this.isWall(n) };
+    n = { x: (n.x + this.W) % this.W, y: (n.y + this.H) % this.H };
+    this.touch.tail = this.isTail(n);
+    this.touch.food = !!this.food && n.x === this.food.x && n.y === this.food.y;
+    if (this.touch.food) this.foodTouches++;
+    this.snake.unshift(n);
+    if (this.growPending > 0) this.growPending--; else this.snake.pop();
+    this.steps++;
+  }
+  gameOver() { this.over = true; this.overBy = this.touch.wall ? "wall" : this.touch.tail ? "tail" : "rule"; }
+  skin(txt) { const hit = SKINS.find(([w]) => w.some(x => txt.includes(x))); this.colors = hit ? hit[1] : ["#6a4cff"]; this.skinNote = "עיצוב: " + txt; }
+}
+
+// "raw" engine: nothing happens by itself. The kid's blocks move x/y and manage the body list.
+class RawGame {
+  constructor() { this.W = COLS; this.H = ROWS; this.keysPressed = 0; this.overFood = 0; this.placed = 0; this.x = 0; this.y = 0; this.dir = "right"; this.score = 0; this.len = 1; this.body = []; this.food = null; this.over = false; this.overBy = null; this.lastHit = null; this.steps = 0; this.moved = 0; this.movedDir = { up: 0, down: 0, left: 0, right: 0 }; this.escaped = false; this.isRaw = true; this.colors = null; this.skinNote = ""; this.title = ""; this.story = ""; this.board = null; this.foodIcon = "apple"; this.shape = "round"; this.speed = 0; }
+  get edgeX() { return this.W - 1; }
+  get edgeY() { return this.H - 1; }
+  val(k) { if (/^-?\d+$/.test(k)) return +k; return { x: this.x, y: this.y, score: this.score, len: this.len, blen: this.body.length, fx: this.food?.x, fy: this.food?.y, ex: this.edgeX, ey: this.edgeY }[k]; }
+  set(k, v) { if (["x", "y", "score", "len"].includes(k)) this[k] = v; }
+  out() { return this.x < 0 || this.y < 0 || this.x > this.edgeX || this.y > this.edgeY; }
+  hitsBody() { return this.body.some((s, i) => !(i === 0 && s.x === this.x && s.y === this.y) && s.x === this.x && s.y === this.y); }
+  placeFood() { this.placed++; const free = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (!(x === this.x && y === this.y) && !this.body.some(s => s.x === x && s.y === y)) free.push({ x, y }); this.food = free[Math.floor(Math.random() * free.length)]; }
+  gameOver() { this.over = true; this.overBy = this.out() ? "wall" : this.lastHit || "rule"; }
+  get snake() { const head = { x: this.x, y: this.y }; return [head, ...this.body.filter((s, i) => !(i === 0 && s.x === head.x && s.y === head.y))]; }
+  makeSnake() {} skin(t) { SnakeGame.prototype.skin.call(this, t); }
+}
+
+const Outputs = {
+  snake: {
+    mount(level) {
+      this.level = level; this.g = this.newGame(); this.stop(); this.live = false;
+      const cvs = `<canvas class="board" width="${COLS * 40}" height="${ROWS * 40}" aria-label="לוח המשחק"></canvas>`;
+      const screen = level.engine === "raw"
+        ? `<div class="axwrap"><div class="axx" id="axx" data-tip="${esc(VARINFO.x.tip)}"></div><div class="axy" id="axy" data-tip="${esc(VARINFO.y.tip)}"></div>${cvs}</div>`
+        : cvs;
+      const live = !(level.autoplay || level.designOnly);
+      const b = (d, alt, label, path) => `<button type="button" data-key="${d}" class="${alt ? "alt" : ""}" aria-label="${label}"${live ? "" : " disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
+      // layout A: up/down on the left, left/right on the right (01-DEVICE-CONSTRAINTS, dpad_split)
+      const padUD = `<div class="dpad">${b("up", 0, "למעלה", "M12 19V5M6 11l6-6 6 6")}${b("down", 1, "למטה", "M12 5v14M6 13l6 6 6-6")}</div>`;
+      const padLR = `<div class="dpad">${b("right", 0, "ימינה", "M5 12h14M13 6l6 6-6 6")}${b("left", 1, "שמאלה", "M19 12H5M11 6l-6 6 6 6")}</div>`;
+      $("stage").innerHTML = `<div class="device"><div class="dtop"><span class="dtitle" id="gtitle"></span><span class="dscore" id="dscore"></span></div><div class="dbody">${padUD}<div class="dscreen">${screen}</div>${padLR}</div></div><div class="dcap">${icon("screen")}כך זה ייראה על המסך</div>`;
+      $("extra").innerHTML = "";
+      this.cv = $("stage").querySelector("canvas"); this.ctx = this.cv.getContext("2d");
+      if (level.designOnly) return this.preview(false);
+      const prog = Editor.prog; const g = this.g; const st = prog.find(s => s.type === "on_start");
+      applyDesign({ g }); if (st) exec(st.body, { g }); this.draw(); this.status();
+    },
+    newGame() { return this.level?.engine === "raw" ? new RawGame() : new SnakeGame(); },
+    // design level: show the kid's look on a sample snake (live while they edit)
+    preview(check) {
+      if (!this.ctx || !this.level?.designOnly) return;
+      const g = this.g = new SnakeGame(), ran = new Set(), log = [];
+      applyDesign({ g, ran, log }); g.makeSnake(4); g.placeFood(); this.draw(); this.status();
+      if (!check) return;
+      flash(ran); setPhase(["design"]); showLog("העיצוב", log.length ? log : [{ head: true, t: "אין עדיין בלוק 'העיצוב של המשחק שלי'" }]);
+      const ok = this.level.goal(g, Editor.prog);
+      banner(ok, ok ? "המשחק שלך מעוצב! עכשיו נבנה אותו." : "כמעט! תן שם למשחק ובחר עוד לפחות 3 דברים בעיצוב.");
+    },
+    // ▶ run: start a new game, or continue one paused by ⏭
+    run() { if (this.level.designOnly) return this.preview(true); if (!this.live) this.begin(); if (this.live) this.loop(); },
+    // ⏭ step: start paused, or advance exactly one step and explain it
+    stepOnce() { if (this.level.designOnly) return this.preview(true); if (!this.live) return this.begin(); this.stop(); this.tick(); },
+    begin() {
+      this.stop(); $("banner")?.remove();
+      const g = this.g = this.newGame(); const ran = new Set(), log = [];
+      applyDesign({ g, ran, log }); log.push({ head: true, t: "🚩 התחלה (פעם אחת)" });
+      Editor.prog.filter(s => s.type === "on_start").forEach(s => { ran.add(s.id); exec(s.body, { g, ran, log }); });
+      flash(ran); setPhase(["on_start"]); showLog("התחלת המשחק", log);
+      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.setRounds();
+      if (!g.isRaw && !g.snake.length) { this.live = false; return banner(false, "אין נחש! הוסף 'צור נחש' לתוך 'כשהמשחק מתחיל'."); }
+      this.live = true;
+    },
+    setRounds() { document.querySelectorAll(".lcount").forEach(e => { e.textContent = `סיבוב ${this.rounds || 0}`; }); },
+    loop() { document.body.classList.add("running"); this.timer = setTimeout(() => { if (this.tick()) this.loop(); }, this.g.speed || (this.level.autoplay ? 140 : 260)); },
+    tick() {
+      const g = this.g, lvl = this.level, prog = Editor.prog;
+      const ran = new Set(), res = new Map(), log = [...this.keyLog], ctx = { g, ran, res, log }, phases = [];
+      this.rounds = (this.rounds || 0) + 1; this.setRounds();
+      this.keyLog = [];
+      prog.filter(s => s.type === "brain").forEach(s => { ran.add(s.id); phases.push("brain"); log.push({ head: true, t: "🧠 המוח חושב" }); exec(s.body, ctx); });
+      const before = g.steps, px = g.x, py = g.y;
+      prog.filter(s => s.type === "on_tick").forEach(s => { ran.add(s.id); phases.push("on_tick"); log.push({ head: true, t: "🔁 צעד במשחק" }); if (!g.over) exec(s.body, ctx); });
+      if (!phases.includes("on_tick")) log.push({ head: true, t: "🔁 אין בלוק 'בכל צעד של המשחק', אז כלום לא קורה" });
+      if (g.isRaw) {
+        g.steps++;
+        if (g.food && g.x === g.food.x && g.y === g.food.y) g.overFood++;
+        if (g.x !== px || g.y !== py) { g.moved++; const d = g.x > px ? "right" : g.x < px ? "left" : g.y > py ? "down" : "up"; g.movedDir[d]++; }
+        if (g.out() && !g.over) g.escaped = true;
+      }
+      flash(ran, res); setPhase(phases); showLog(`צעד ${g.steps}`, log); this.draw(); this.status();
+      if (lvl.reqs ? checkReqs(g) : lvl.goal(g, prog)) { this.finish(true, lvl.win || winText(lvl, g)); return false; }
+      if (g.isRaw && g.out() && !g.over) { this.finish(false, lvl.id === "a5" ? "הנחש ברח מהלוח! איזה קיר חסר לו?" : "הראש יצא מהלוח! (בשלב 'סוף המשחק' נלמד לעצור אותו.) לחץ ▶ כדי לנסות שוב."); return false; }
+      if (g.over) { this.finish(false, g.overBy === "wall" ? "המשחק נגמר: הנחש נגע בקיר." + (lvl.autoplay ? " איזה חוק חסר במוח?" : "") : g.overBy === "tail" || g.overBy === "body" ? "המשחק נגמר: הנחש נגס בזנב." : "המשחק נגמר."); return false; }
+      this.still = (g.isRaw ? g.x === px && g.y === py : g.steps === before) ? this.still + 1 : 0;
+      if (this.still > 12) {
+        const tickEmpty = !prog.some(s => s.type === "on_tick" && s.body.length);
+        this.finish(false, g.isRaw && tickEmpty ? "הראש עומד במקום. 'בכל צעד של המשחק' ריק! מה שנמצא ב'כאשר המשחק מתחיל' רץ רק פעם אחת." : "הראש עומד במקום. מה הוא צריך לעשות בכל צעד?"); return false;
+      }
+      g.idle = g.touch?.food ? 0 : (g.idle || 0) + 1;
+      if (lvl.autoplay && g.idle > 180) { this.finish(false, "הנחש מסתובב ולא מגיע לתפוח. נסה לשנות את החוקים."); return false; }
+      return true;
+    },
+    key(d) {
+      if (!this.live || this.level.autoplay) return;
+      const ran = new Set(), log = [{ head: true, t: `⌨ לחצת ${DIRNAME[d]}` }]; this.g.keysPressed++;
+      Editor.prog.filter(s => s.type === "on_key" && s.fields.KEY === d).forEach(s => { ran.add(s.id); exec(s.body, { g: this.g, ran, log }); });
+      Editor.prog.filter(s => s.type === "on_arrows").forEach(s => { ran.add(s.id); if (this.g.isRaw) this.g.dir = d; else this.g.turn(d); log.push({ depth: 0, cat: "keys", t: `הכנסתי לכיוון את ${DIRNAME[d]}` }); });
+      if (log.length === 1) log.push({ depth: 0, cat: "keys", t: "אין חוק לחץ הזה, אז לא קרה כלום", skip: true });
+      this.keyLog.push(...log);
+      flash(ran); setPhase(["on_key"]);
+      if (!this.timer) showLog("לחיצה", log);
+    },
+    finish(ok, msg) { this.stop(); this.live = false; judgePredict(this.g); banner(ok, msg); },
+    stop() { clearTimeout(this.timer); this.timer = null; document.body.classList.remove("running"); },
+    end() { if (this.live && this.g?.steps > 0) judgePredict(this.g); this.stop(); this.live = false; setPhase([]); },
+    status() {
+      const g = this.g;
+      if (g.isRaw) return this.memory();
+      $("status").innerHTML = `<span>נקודות <b>${g.score}</b></span><span>צעדים <b>${g.steps}</b></span><span>אורך <b>${g.snake.length}</b></span>${g.skinNote ? `<span>${esc(g.skinNote)}</span>` : ""}`;
+    },
+    // "game memory": the variables the kid is working with, live
+    memory() {
+      const g = this.g, vars = this.level.vars || [], prev = this.prev || {}, now = {};
+      const show = { x: ["x", g.x], y: ["y", g.y], dir: ["כיוון", DIRNAME[g.dir], "direction"], fx: ["x של האוכל", g.food?.x ?? "-"], fy: ["y של האוכל", g.food?.y ?? "-"], score: ["נקודות", g.score], len: ["אורך", g.len], blen: ["אורך הגוף", g.body.length], ex: ["גבול x", g.edgeX], ey: ["גבול y", g.edgeY],
+        body: ["גוף", "[" + g.body.slice(0, 5).map(s => `(${s.x},${s.y})`).join(" ") + (g.body.length > 5 ? " …" : "") + "]", "body"] };
+      $("status").innerHTML = `<div class="mem"><span class="label" data-tip="משתנה זוכר ערך אחד. ערך חדש מחליף את הישן.">זיכרון המשחק</span>${vars.map(k => { const [he, v] = show[k]; now[k] = v; const chg = prev[k] !== undefined && prev[k] !== v && k !== "body"; return `<span class="var${chg ? " chg" : ""}" style="--vc:${VARINFO[k].c}" data-tip="${esc(VARINFO[k].tip)}"><small>${he}</small><span class="vv">${chg ? `<s>${esc(prev[k])}</s>` : ""}<b>${esc(v)}</b></span></span>`; }).join("")}</div>`;
+      this.prev = now;
+    },
+    draw() {
+      if (!this.ctx) return;
+      const { ctx, g } = this, W = g.W, H = g.H, S = this.cv.width / W;
+      const gt = $("gtitle"); if (gt && !this.mini) gt.textContent = g.title || this.level?.title || "";
+      const ds = $("dscore"); if (ds && !this.mini) ds.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" fill="#ffd84d"/></svg>${g.score || 0}`;
+      // device palette: Night / Night light checkerboard
+      ctx.fillStyle = "#1f1b45"; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+      ctx.fillStyle = "#2a2560";
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x + y) % 2) ctx.fillRect(x * S, y * S, S, S);
+      if (g.food) drawFood(ctx, g.foodIcon, g.food.x * S + S / 2, g.food.y * S + S / 2, S);
+      const col = (g.colors || ["#12b5cb"])[0];
+      g.snake.forEach(s => {
+        const pad = g.shape === "pixel" ? 1 : S * 0.07, r = { round: S * 0.3, square: S * 0.1, pixel: 0.01 }[g.shape] ?? S * 0.3;
+        ctx.fillStyle = col; round(ctx, s.x * S + pad, s.y * S + pad, S - pad * 2, S - pad * 2, r); ctx.fill();
+      });
+      if (g.isRaw) {
+        const ax = $("axx"), ay = $("axy");
+        if (ax && !this.mini) {
+          if (ax.childElementCount !== W) {
+            ax.innerHTML = Array.from({ length: W }, (_, i) => `<span>${i}</span>`).join("");
+            ay.innerHTML = Array.from({ length: H }, (_, i) => `<span>${i}</span>`).join("");
+            ax.style.gridTemplateColumns = `repeat(${W}, 1fr)`; ay.style.gridTemplateRows = `repeat(${H}, 1fr)`;
+          }
+          [...ax.children].forEach((e, i) => e.classList.toggle("on", i === g.x));
+          [...ay.children].forEach((e, i) => e.classList.toggle("on", i === g.y));
+          // faint guide lines along the head's column and row (platform-only learning aid)
+          if (!g.out()) { ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(g.x * S, 0, S, H * S); ctx.fillRect(0, g.y * S, W * S, S); }
+        }
+        if (!g.out()) { ctx.font = `bold ${S * 0.36}px Rubik, ui-monospace, monospace`; ctx.fillStyle = "#ffd84d"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(g.steps === 0 ? `מתחילים כאן (${g.x},${g.y})` : `(${g.x},${g.y})`, Math.min(Math.max(g.x * S + S / 2, S * 2), W * S - S * 2), g.y ? g.y * S - 1 : S * 2 - 2); }
+      }
+      if (g.snake.length && !(g.isRaw && g.out())) {
+        const h = g.snake[0], e = V[g.dir];
+        [-1, 1].forEach(k => {
+          const cx = h.x * S + S / 2 + e[0] * S * 0.15 + (e[1] ? k * S * 0.18 : 0), cy = h.y * S + S / 2 + e[1] * S * 0.15 + (e[0] ? k * S * 0.18 : 0);
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, S * 0.13, 0, 7); ctx.fill();
+          ctx.fillStyle = "#1d1b3a"; ctx.beginPath(); ctx.arc(cx + e[0] * 2, cy + e[1] * 2, S * 0.06, 0, 7); ctx.fill();
+        });
+      }
+    },
+  },
+
+  prompt: {
+    mount(level) { this.level = level; $("extra").innerHTML = ""; $("stage").innerHTML = '<div class="empty">חבר קלפים לבלוק "הפרומפט שלי"<br>ולחץ ▶ הרץ כדי לראות מה יישלח ל-AI.</div>'; this.status(0); },
+    status(n) { $("status").innerHTML = `<span>קלפים: <b>${n}</b> / 6</span><span>${"★".repeat(Math.min(5, n))}${"☆".repeat(Math.max(0, 5 - n))}</span>`; },
+    run() {
+      $("banner")?.remove();
+      const start = Editor.prog.find(s => s.type === "p_start");
+      if (!start) { $("stage").innerHTML = '<div class="empty">חסר הבלוק "הפרומפט שלי". גרור אותו מקבוצת "קלפי פרומפט".</div>'; return; }
+      const parts = []; let sent = false; const ran = new Set([start.id]), log = [{ head: true, t: "📝 בונים את הפרומפט, קלף אחרי קלף" }];
+      exec(start.body, { ran, part: n => {
+        if (n.type === "p_send") { sent = true; log.push({ head: true, t: "🚀 שולחים ל-AI" }); log.push({ depth: 0, cat: "send", t: "כל הקלפים מתחברים להודעה אחת ונשלחים" }); }
+        else { parts.push(n); log.push({ depth: 0, cat: "prompt", t: `הוספתי ${PROMPT_NAMES[n.type]}: ${n.fields.T}` }); }
+      } });
+      if (!sent) log.push({ head: true, t: "⏸ עוד לא נשלח. חסר הבלוק 'שלח ל-AI'" });
+      else log.push({ head: true, t: "💬 בגרסה המלאה כאן מגיעה התשובה של ה-AI" });
+      flash(ran); setPhase(sent ? ["p_start", "p_send", "answer"] : ["p_start"]); showLog("הרצה", log);
+      const kinds = new Set(parts.map(p => p.type));
+      const lines = parts.map(p => ({ name: PROMPT_NAMES[p.type], color: CAT.prompt[1], v: p.fields.T, text: p.type === "p_role" ? `אתה ${p.fields.T}.` : `${PROMPT_NAMES[p.type]}: ${p.fields.T}` }));
+      $("stage").innerHTML = '<div class="prompt-out">' + lines.map(l => `<div class="chip" style="border-color:${l.color}"><small>${l.name}</small>${esc(l.v)}</div>`).join("") +
+        (sent ? `<div class="sent"><span class="tag">זה מה שיישלח ל-AI:</span>${esc(lines.map(l => l.text).join("\n"))}</div>` : "") + "</div>";
+      this.status(kinds.size);
+      const missing = this.level.need.filter(k => !kinds.has(k)).map(k => PROMPT_NAMES[k]);
+      if (!missing.length && sent) banner(true, "פרומפט מעולה! בגרסה המלאה עכשיו ה-AI כותב את הסיפור.");
+      else banner(false, missing.length ? "חסרים קלפים: " + missing.join(", ") : "כמעט! הוסף בסוף 'שלח ל-AI'.");
+    },
+    stop() {}, end() {}, key() {}, draw() {}, stepOnce() { this.run(); },
+  },
+};
+
+function checkReqs(g) {
+  const reqs = current.level.reqs;
+  reqs.forEach((r, i) => { if (!current.reqDone.has(i) && r.test(g)) current.reqDone.add(i); });
+  renderReqs(); return current.reqDone.size === reqs.length;
+}
+function renderReqs() {
+  const el = $("reqs"); if (!el) return;
+  el.innerHTML = current.level.reqs.map((r, i) => `<li class="${current.reqDone.has(i) ? "ok" : ""}">${r.t}</li>`).join("");
+}
+function winText(l, g) { return { s1: "הנחש זז! עכשיו יש משחק שרץ.", s2: "הגעת לתפוח עם החצים!", s3: `הנחש אוכל וגדל! ${g.score} נקודות.`, s4: "יש לך משחק שלם עם סוף!", s5: "הנחש מצא את התפוחים לבד!", s6: "נחש זהיר וחכם: 10 נקודות לבד!", s7: "נחש מעוצב ב-AI שהגיע ל-15!" }[l.id] || "כל הכבוד!"; }
+function banner(ok, msg) {
+  if (!ok) setTimeout(() => Helper.say("🤔 לא נורא! רמז: " + current.level.hint, true), 600);
+  else Helper.say(["🎉 מעולה!", "🚀 איזה יופי!", "⭐ כל הכבוד!"][Math.floor(Math.random() * 3)] + " אפשר לעבור לשלב הבא.", true);
+  $("banner")?.remove();
+  const b = document.createElement("div"); b.id = "banner"; b.className = "banner " + (ok ? "ok" : "fail"); b.textContent = (ok ? "🎉 " : "") + msg;
+  if (ok) {
+    Progress.done(current.level.id);
+    const i = current.course.levels.indexOf(current.level), nx = current.course.levels[i + 1];
+    if (nx) { const btn = document.createElement("button"); btn.className = "next"; btn.type = "button"; btn.textContent = "לשלב הבא ←"; btn.onclick = () => openLevel(current.course, nx); b.appendChild(btn); }
+  }
+  if (current.course.output === "snake") $("stage").appendChild(b); else $("status").before(b);
+}
+function flash(ids, res = new Map()) {
+  document.querySelectorAll(".blk.lit").forEach(e => e.classList.remove("lit"));
+  document.querySelectorAll(".blk[data-res]").forEach(e => e.removeAttribute("data-res"));
+  ids.forEach(id => document.querySelector(`.blk[data-id="${id}"]`)?.classList.add("lit"));
+  res.forEach((v, id) => document.querySelector(`.blk[data-id="${id}"]`)?.setAttribute("data-res", v ? "1" : "0"));
+}
+// food icons: simple shapes in device-palette colors (no emoji on the device)
+const FOOD_LEGACY = { "🍎": "apple", "🍌": "star", "🍕": "coin", "🍩": "coin", "⭐": "star", "💎": "diamond" };
+function drawFood(c, name, x, y, S) {
+  name = FOOD_LEGACY[name] || name; const r = S * 0.32;
+  c.save(); c.lineJoin = "round"; c.lineCap = "round";
+  if (name === "cherry") {
+    c.strokeStyle = "#2f9e44"; c.lineWidth = S * 0.07; c.beginPath(); c.moveTo(x - r * 0.5, y + r * 0.2); c.quadraticCurveTo(x, y - r * 1.2, x + r * 0.2, y - r * 1.1); c.moveTo(x + r * 0.55, y + r * 0.3); c.quadraticCurveTo(x + r * 0.3, y - r * 0.6, x + r * 0.2, y - r * 1.1); c.stroke();
+    c.fillStyle = "#e0435b"; [[-0.5, 0.45], [0.55, 0.55]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx * r, y + dy * r, r * 0.55, 0, 7); c.fill(); });
+  } else if (name === "star") {
+    c.fillStyle = "#ffd84d"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r * 1.1; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill();
+  } else if (name === "diamond") {
+    c.fillStyle = "#12b5cb"; c.beginPath(); c.moveTo(x, y - r * 1.05); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r * 1.05); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
+    c.fillStyle = "#ffffff"; c.globalAlpha = .55; c.beginPath(); c.moveTo(x, y - r * 1.05); c.lineTo(x + r * 0.3, y); c.lineTo(x, y); c.closePath(); c.fill();
+  } else if (name === "coin") {
+    c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = "#f2a33a"; c.lineWidth = S * 0.06; c.beginPath(); c.arc(x, y, r * 0.62, 0, 7); c.stroke();
+  } else if (name === "heart") {
+    c.fillStyle = "#ff5fa2"; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.6, y - r * 0.1, x - r * 0.6, y - r * 1.3, x, y - r * 0.35); c.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.1, x, y + r); c.fill();
+  } else {
+    c.fillStyle = "#e0435b"; c.beginPath(); c.arc(x - r * 0.35, y + r * 0.1, r * 0.75, 0, 7); c.arc(x + r * 0.35, y + r * 0.1, r * 0.75, 0, 7); c.fill();
+    c.strokeStyle = "#8b5a2b"; c.lineWidth = S * 0.06; c.beginPath(); c.moveTo(x, y - r * 0.5); c.lineTo(x + r * 0.15, y - r * 1.05); c.stroke();
+    c.fillStyle = "#2f9e44"; c.beginPath(); c.ellipse(x + r * 0.45, y - r * 0.9, r * 0.35, r * 0.16, -0.5, 0, 7); c.fill();
+  }
+  c.restore();
+}
+function round(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function mix(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), Bv = p(b); return "rgb(" + A.map((v, i) => Math.round(v + (Bv[i] - v) * t)).join(",") + ")"; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+const $ = id => document.getElementById(id);
+
+/* =====================================================================
+   5. EDITOR: our own block builder (drag or tap to add)
+   ===================================================================== */
+const Editor = {
+  prog: [], activeLane: null,
+  blockHTML(n, live) {
+    const d = DEF[n.type], [, color, catIcon] = CAT[d.cat], ico = icon(d.icon || catIcon);
+    const parts = d.parts.map(p => {
+      if (typeof p === "string") return `<span>${p}</span>`;
+      if (p.k) return `<b class="kw" data-tip="בשפת קוד: ${esc(p.code)}">${p.k}<code>${p.code}</code></b>`;
+      if (p.sv) return vpill(p.sv);
+      if (p.pv) { const val = live ? `<select class="pill" data-id="${n.id}" data-f="${p.f}" aria-label="${VARINFO[p.pv].he}">${p.o.map(([l, v]) => `<option value="${v}"${n.fields[p.f] === v ? " selected" : ""}>${l}</option>`).join("")}</select>` : `<span class="pill">${esc(n.fields[p.f])}</span>`; return `<span class="pair">${vpill(p.pv)}<span>=</span>${val}</span>`; }
+      if (p.v) return vpill(n.fields[p.f], live ? `data-id="${n.id}" data-f="${p.f}"` : null);
+      if (!live) return `<span class="pill">${esc(p.f ? p.o.find(o => o[1] === n.fields[p.f])[0] : n.fields[p.t])}</span>`;
+      if (p.f) return `<select class="pill" data-id="${n.id}" data-f="${p.f}" aria-label="בחירה">${p.o.map(([l, v]) => `<option value="${v}"${n.fields[p.f] === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+      return `<input class="pill" data-id="${n.id}" data-f="${p.t}" value="${esc(n.fields[p.t])}" aria-label="טקסט">`;
+    }).join("");
+    const canFold = live && d.kind !== "stmt" && !d.nobody;
+    const fold = canFold ? `<button class="fold" type="button" data-fold="${n.id}" aria-expanded="${!n.collapsed}" aria-label="${n.collapsed ? "פתח" : "כווץ"}" title="${n.collapsed ? "פתח" : "כווץ"}">${n.collapsed ? "◂" : "▾"}</button>` : "";
+    const x = live ? `${fold}<button class="x" type="button" data-del="${n.id}" aria-label="מחק בלוק">✕</button>` : "";
+    const when = live && d.kind === "hat" && WHEN[n.type] ? `<span class="when">${WHEN[n.type]}</span>` : "";
+    const num = live && d.kind === "hat" && FLOWNUM[n.type] ? `<b class="hnum" title="שלב ${FLOWNUM[n.type]} בסדר הריצה">${FLOWNUM[n.type]}</b>` : "";
+    const head = `${num}<span class="ic" aria-hidden="true">${ico}</span>${parts}${when}${x}`;
+    const attrs = live ? `data-id="${n.id}" data-drag="${n.id}"` : `data-new="${n.type}"`;
+    const isLoop = n.type === "on_tick" || n.type === "brain";
+    const mainHead = n.type === "on_tick" ? `<div class="mainlabel"><span>🔁 הלולאה הראשית</span><small>כל המשחק קורה כאן, שוב ושוב</small><span class="lcount">סיבוב 0</span></div>` : "";
+    const back = isLoop && !n.collapsed ? `<div class="loopback" aria-hidden="true">↻ חוזרים להתחלה של הלולאה</div>` : "";
+    if (d.kind === "hat") return live ? `<div class="script${n.type === "on_tick" ? " main" : ""}${isLoop ? " loopish" : ""}${d.nobody ? " single" : ""}">${mainHead}<div class="blk hat" style="--c:${color}" ${attrs}>${head}</div>${d.nobody ? "" : n.collapsed ? this.folded(n) : this.lane(n, "body")}${back}</div>` : `<div class="blk hat" style="--c:${color}" ${attrs} tabindex="0" role="button">${head}</div>`;
+    if (d.kind === "stmt" || !live) return `<div class="blk" style="--c:${color}" ${attrs} ${live ? "" : 'tabindex="0" role="button"'}>${head}</div>`;
+    if (n.collapsed) { const k = this.count(n); return `<div class="blk wrap folded-wrap" style="--c:${color}" ${attrs}><div class="row">${head}<button type="button" class="foldchip" data-fold="${n.id}" title="לחץ כדי לפתוח">${k === 1 ? "בלוק אחד בפנים" : `${k} בלוקים בפנים`} ▾</button></div></div>`; }
+    return `<div class="blk wrap" style="--c:${color}" ${attrs}><div class="row">${head}</div>${this.lane(n, "body")}${d.kind === "wrap2" ? `<div class="row else"><b class="kw" title="בשפת קוד: else">אחרת<code>else</code></b></div>${this.lane(n, "else")}` : ""}</div>`;
+  },
+  count(n) { const cnt = l => l.reduce((a, c) => a + 1 + cnt(c.body) + cnt(c.else), 0); return cnt(n.body) + cnt(n.else || []); },
+  folded(n) {
+    const k = this.count(n);
+    return `<button type="button" class="folded" data-fold="${n.id}">📦 ${k === 1 ? "בלוק אחד מכווץ" : `${k} בלוקים מכווצים`} · לחץ לפתיחה</button>`;
+  },
+  lane(n, key) {
+    const list = n[key], ref = `${n.id}:${key}`;
+    if (!list.length) return `<div class="lane" data-lane="${ref}"><div class="slot only" data-lane="${ref}" data-i="0"></div></div>`;
+    return `<div class="lane" data-lane="${ref}">${list.map((c, i) => `<div class="slot" data-lane="${ref}" data-i="${i}"></div>${this.blockHTML(c, true)}`).join("")}<div class="slot" data-lane="${ref}" data-i="${list.length}"></div></div>`;
+  },
+  render() {
+    this.prog.sort((a, b) => (ORDER[a.type] ?? 99) - (ORDER[b.type] ?? 99));
+    if (current) renderFlow();
+    $("scripts").innerHTML = this.prog.map(n => this.blockHTML(n, true)).join("") + '<div class="drop-new" id="dropNew">שחרר כאן כדי לפתוח תסריט חדש</div>';
+    Progress.save(); Outputs[current.course.output].draw?.(); designPreview(); renderCode();
+  },
+  renderToolbox(level) {
+    const groups = {};
+    level.palette.forEach(t => (groups[DEF[t].cat] ||= []).push(t));
+    const nw = (level.isNew || level.add).filter(t => level.palette.includes(t)), uses = (level.uses || []).filter(t => level.palette.includes(t) && !nw.includes(t));
+    const card = t => `<div class="tool" data-help="${t}" data-tip="${esc(HELP[t] || "")}">${this.blockHTML(B(t), false)}</div>`;
+    const focus = `<div class="group"><div class="group-h" style="--c:var(--pink)"><i></i>חדש בשלב</div>${nw.map(card).join("")}</div>` + (uses.length ? `<div class="group"><div class="group-h" style="--c:var(--accent)"><i></i>תצטרך גם</div>${uses.map(card).join("")}</div>` : "");
+    const extra = level.palette.length > nw.length + uses.length;
+    const more = extra ? `<button type="button" class="ghost-btn tbx-more" id="tbxMore">${this.showAll ? "רק מה שצריך לשלב" : `כל הבלוקים (${level.palette.length})`}</button>` : "";
+    const lib = level.vars ? `<div class="group lib"><div class="group-h" style="--c:${CAT.vars[1]}"><i></i><span data-tip="משתנה הוא שם שזוכר ערך אחד. ערך חדש מחליף את הישן.">המשתנים</span></div><div class="libchips">${level.vars.map(k => `<button type="button" class="vpill" data-varhelp="${k}" style="--vc:${VARINFO[k].c}" data-tip="${esc(VARINFO[k].tip)}">${VARINFO[k].he}</button>`).join("")}</div></div>` : "";
+    const all = Object.entries(groups).map(([cat, types]) => `<div class="group"><div class="group-h" style="--c:${CAT[cat][1]}"><i></i>${CAT[cat][0]}${CATDESC[cat] ? `<small>${CATDESC[cat]}</small>` : ""}</div>${types.map(card).join("")}</div>`).join("");
+    $("toolbox").innerHTML = '<h3 class="tbx-h">ארגז הכלים</h3>' + (this.showAll || !extra ? all : focus) + more + lib;
+  },
+  find(id, list = this.prog, parent = null) {
+    for (let i = 0; i < list.length; i++) {
+      const n = list[i]; if (n.id === id) return { list, i, n };
+      for (const k of ["body", "else"]) { const r = this.find(id, n[k], n); if (r) return r; }
+    }
+    return null;
+  },
+  laneList(ref) { const [id, key] = ref.split(":"); return this.find(id)?.n[key]; },
+  insert(node, ref, i) {
+    if (DEF[node.type].kind === "hat") { this.prog.push(node); return; }
+    const list = ref ? this.laneList(ref) : null;
+    if (list) list.splice(i ?? list.length, 0, node);
+  },
+  defaultLane() {
+    if (this.activeLane && this.laneList(this.activeLane)) return this.activeLane;
+    const open = this.prog.filter(h => !DEF[h.type].nobody), last = open.find(h => h.type === "on_tick") || open[open.length - 1]; return last ? `${last.id}:body` : null;
+  },
+};
+
+/* drag & drop with pointer events (mouse + touch) */
+let drag = null;
+document.addEventListener("pointerdown", e => {
+  if (e.target.closest("select, input, button")) return;
+  const src = e.target.closest("[data-new], [data-drag]"); if (!src) return;
+  const lane = e.target.closest("[data-lane]"); if (lane) Editor.activeLane = lane.dataset.lane;
+  drag = { src, sx: e.clientX, sy: e.clientY, started: false, type: src.dataset.new || Editor.find(src.dataset.drag)?.n.type, moveId: src.dataset.drag };
+});
+document.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.started) {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    drag.started = true;
+    drag.ghost = drag.src.cloneNode(true); drag.ghost.classList.add("ghost"); document.body.appendChild(drag.ghost);
+    if (drag.moveId) drag.src.style.opacity = ".35";
+    document.body.classList.add(DEF[drag.type].kind === "hat" ? "dragging-hat" : "dragging-stmt");
+  }
+  e.preventDefault();
+  drag.ghost.style.left = e.clientX - 20 + "px"; drag.ghost.style.top = e.clientY - 16 + "px";
+  document.querySelectorAll(".hot").forEach(h => h.classList.remove("hot"));
+  drag.target = null;
+  if (DEF[drag.type].kind === "hat") {
+    const b = document.querySelector(".build").getBoundingClientRect();
+    if (e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom) { drag.target = { hat: true }; $("dropNew").classList.add("hot"); }
+  } else {
+    let best = null, bd = 70;
+    document.querySelectorAll(".slot").forEach(s => {
+      if (drag.moveId && drag.src.contains(s)) return;
+      const r = s.getBoundingClientRect(); const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.abs(e.clientY - (r.top + r.height / 2));
+      const dist = Math.hypot(dx, dy); if (dist < bd) { bd = dist; best = s; }
+    });
+    if (best) { best.classList.add("hot"); drag.target = { ref: best.dataset.lane, i: +best.dataset.i }; }
+  }
+}, { passive: false });
+document.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  document.body.classList.remove("dragging-hat", "dragging-stmt"); d.ghost?.remove(); d.src.style.opacity = "";
+  if (!d.started) { if (d.src.dataset.new) addByTap(d.src.dataset.new); return; }
+  const overToolbox = $("toolbox").contains(document.elementFromPoint(e.clientX, e.clientY));
+  if (d.moveId) {
+    const f = Editor.find(d.moveId);
+    if (overToolbox) { f.list.splice(f.i, 1); Editor.render(); return; }
+    if (!d.target) return Editor.render();
+    if (d.target.hat) return Editor.render();
+    const dest = Editor.laneList(d.target.ref); let i = d.target.i;
+    f.list.splice(f.i, 1); if (dest === f.list && f.i < i) i--;
+    dest.splice(i, 0, f.n); Editor.activeLane = d.target.ref; Editor.render();
+  } else if (d.target) {
+    Editor.insert(B(d.type), d.target.ref, d.target.i); if (d.target.ref) Editor.activeLane = d.target.ref; Editor.render();
+  }
+});
+function addByTap(type) {
+  const node = B(type);
+  if (DEF[type].kind === "hat") Editor.insert(node);
+  else { const ref = Editor.defaultLane(); if (!ref) return banner(false, "קודם צריך בלוק התחלה, כמו 🚩."); Editor.insert(node, ref); const host = Editor.find(ref.split(":")[0]); if (host) host.n.collapsed = false; }
+  Editor.render();
+  const el = document.querySelector(`.blk[data-id="${node.id}"]`); el?.scrollIntoView({ block: "nearest", behavior: "smooth" }); flash([node.id]); setTimeout(() => flash([]), 500);
+}
+$("toolbox").addEventListener("keydown", e => { const t = e.target.closest("[data-new]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); addByTap(t.dataset.new); } });
+$("scripts").addEventListener("click", e => {
+  const fb = e.target.closest("[data-fold]");
+  if (fb) { const n = Editor.find(fb.dataset.fold).n; n.collapsed = !n.collapsed; Editor.render(); return; }
+  const del = e.target.closest("[data-del]"); if (!del) return;
+  const f = Editor.find(del.dataset.del); f.list.splice(f.i, 1); Editor.render();
+});
+$("scripts").addEventListener("change", e => { const t = e.target.closest("[data-f]"); if (!t) return; Editor.find(t.dataset.id).n.fields[t.dataset.f] = t.value; Progress.save(); designPreview(); });
+$("scripts").addEventListener("input", e => { const t = e.target.closest("input[data-f]"); if (!t) return; Editor.find(t.dataset.id).n.fields[t.dataset.f] = t.value; Progress.save(); designPreview(); });
+function renderCode() { if (!$("codePane").hidden) $("codeText").innerHTML = hl(genJS(Editor.prog)); }
+function setCodeMode(on) {
+  $("codeMode").checked = on; document.body.classList.toggle("nocode", !on);
+  $("codePane").hidden = !on; document.querySelector(".build").classList.toggle("with-code", on); renderCode();
+}
+$("codeMode").addEventListener("change", e => { setCodeMode(e.target.checked); store.set("kl3-codemode", e.target.checked); });
+$("scripts").addEventListener("change", () => renderCode());
+$("scripts").addEventListener("input", () => renderCode());
+const JS = {
+  design: "function design() {", on_start: "function onStart() {", on_tick: "function everyStep() {", brain: "function brain() {",
+  on_key: n => `onKey("${n.fields.KEY}", function () {`, p_start: "let prompt = [];",
+  start_pos: n => `x = ${n.fields.X}; y = ${n.fields.Y}; // the snake starts here`,
+  set_var: n => `${VCODE[n.fields.V]} = ${n.fields.N};`, change_var: n => `${VCODE[n.fields.V]} = ${VCODE[n.fields.V]} ${n.fields.N.startsWith("-") ? "- " + n.fields.N.slice(1) : "+ " + n.fields.N};`,
+  set_dir: n => `direction = "${n.fields.DIR}";`, if_dir: n => `if (direction == "${n.fields.DIR}") {`,
+  if_cmp: n => `if (${VCODE[n.fields.L] || n.fields.L} ${n.fields.OP} ${VCODE[n.fields.R] || n.fields.R}) {`,
+  push_head: "body.unshift([x, y]);", if_on_food: "if (x == food.x && y == food.y) {", on_arrows: "onArrowKey(key => { direction = key; });", pop_tail: "body.pop();", if_hit_body: "if (bodyContains(x, y)) {",
+  place_food: "food = randomPlace();", place_food_at: n => `food = { x: ${n.fields.X}, y: ${n.fields.Y} };`, game_over: "gameOver();", make_snake: n => `snake = createSnake(${n.fields.LEN});`,
+  move_fwd: "moveForward();", turn: n => `turn("${n.fields.DIR}");`, turn_safe: "turnSafe();", grow: "length = length + 1;", add_point: "score = score + 1;",
+  if_touch: n => `if (touching("${n.fields.WHAT}")) {`, if_sense: n => `if (sees("${n.fields.COND}")) {`, ifelse_sense: n => `if (sees("${n.fields.COND}")) {`,
+  speed: n => `speed = ${n.fields.V};`, ai_skin: n => `skin = await askAI("${n.fields.TXT}");`,
+  d_name: n => `title = "${n.fields.T}";`, d_story: n => `story = "${n.fields.T}";`, d_snake: n => `snakeColor = "${n.fields.V}";`, d_board: n => `boardColor = "${n.fields.V}";`, d_food: n => `food.icon = "${n.fields.V}";`, d_size: n => `boardSize = ${n.fields.V};`, d_shape: n => `snakeShape = "${n.fields.V}";`,
+  p_send: "let answer = await askAI(prompt);",
+};
+function genJS(prog) {
+  const out = [], line = (d, t) => out.push("  ".repeat(d) + t);
+  const walk = (list, d) => list.forEach(n => {
+    if (n.type.startsWith("p_") && n.type !== "p_send" && PROMPT_NAMES[n.type]) return line(d, `prompt.push("${PROMPT_NAMES[n.type]}: ${n.fields.T}");`);
+    const t = JS[n.type]; line(d, typeof t === "function" ? t(n) : t || `// ${n.type}`);
+    if (DEF[n.type].kind === "wrap" || DEF[n.type].kind === "wrap2") { walk(n.body, d + 1); if (DEF[n.type].kind === "wrap2") { line(d, "} else {"); walk(n.else, d + 1); } line(d, "}"); }
+  });
+  prog.forEach(h => { line(0, typeof JS[h.type] === "function" ? JS[h.type](h) : JS[h.type]); if (DEF[h.type].nobody) { out.push(""); return; } walk(h.body, h.type === "p_start" ? 0 : 1); if (h.type !== "p_start") line(0, h.type === "on_key" ? "});" : "}"); out.push(""); });
+  return out.join("\n").trim() || "// עוד אין קוד. גרור בלוקים!";
+}
+function hl(code) {
+  return esc(code).replace(/(&quot;.*?&quot;)|(\/\/.*)|\b(function|if|else|let|await)\b|\b(-?\d+)\b/g, (m, str, com, kw, num) => str ? `<span class="s">${str}</span>` : com ? `<span class="c">${com}</span>` : kw ? `<span class="k">${kw}</span>` : `<span class="n">${num}</span>`);
+}
+// a variable shown as its own colored chip; in the build area it opens the variable picker
+function vpill(k, attrs) {
+  const info = VARINFO[k], tag = attrs ? "button" : "span";
+  const style = info ? `style="--vc:${info.c}"` : "", tip = info ? `${info.he}: ${info.tip}` : `המספר ${k}`;
+  return `<${tag} ${tag === "button" ? 'type="button" ' : ""}class="vpill${info ? "" : " num"}" ${style} ${attrs || ""} data-tip="${esc(tip)}">${info ? info.he : esc(k)}${attrs ? '<i aria-hidden="true">▾</i>' : ""}</${tag}>`;
+}
+const vpop = document.createElement("div"); vpop.className = "vpop"; vpop.hidden = true; vpop.setAttribute("role", "listbox"); document.body.appendChild(vpop);
+let vpopFor = null;
+document.addEventListener("click", e => {
+  const pick = e.target.closest(".vpop [data-val]");
+  if (pick && vpopFor) { Editor.find(vpopFor.id).n.fields[vpopFor.f] = pick.dataset.val; vpop.hidden = true; vpopFor = null; Editor.render(); return; }
+  const b = e.target.closest("button.vpill[data-f]");
+  if (!b) { if (!e.target.closest(".vpop")) vpop.hidden = true; return; }
+  const n = Editor.find(b.dataset.id).n, part = DEF[n.type].parts.find(p => p.f === b.dataset.f);
+  const avail = new Set(current.level.vars || Object.keys(VARINFO));
+  const opts = part.o.filter(([, v]) => !VARINFO[v] || avail.has(v) || (v === "blen" && avail.has("body")));
+  vpop.innerHTML = '<div class="label">בחר משתנה</div>' + opts.map(([, v]) => { const i = VARINFO[v]; return `<button type="button" role="option" data-val="${v}" class="vopt${n.fields[b.dataset.f] === v ? " sel" : ""}">${vpill(v)}<small>${i ? i.tip : "מספר קבוע"}</small></button>`; }).join("");
+  const r = b.getBoundingClientRect(); vpop.hidden = false;
+  vpop.style.top = Math.min(r.bottom + 6, innerHeight - vpop.offsetHeight - 8) + "px";
+  vpop.style.left = Math.max(8, Math.min(r.right - vpop.offsetWidth, innerWidth - vpop.offsetWidth - 8)) + "px";
+  vpopFor = { id: b.dataset.id, f: b.dataset.f }; vpop.querySelector(".sel, [data-val]")?.focus();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") vpop.hidden = true; });
+function designPreview() { if (current?.level.designOnly && Outputs.snake.level === current.level) Outputs.snake.preview(false); }
+$("scripts").addEventListener("focusin", e => { const l = e.target.closest("[data-lane]"); if (l) Editor.activeLane = l.dataset.lane; });
+
+/* =====================================================================
+   6. SHELL: courses, journey, progress
+   ===================================================================== */
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const Progress = {
+  doneSet: new Set(store.get("kl3-done") || []),
+  done(id) { this.doneSet.add(id); store.set("kl3-done", [...this.doneSet]); renderChrome(); },
+  mem: {},
+  save() { if (current) { this.mem[current.level.id] = Editor.prog; store.set("kl3-prog-" + current.level.id, Editor.prog); } },
+};
+let current = null;
+function loadProg(id) { return Progress.mem[id] || store.get("kl3-prog-" + id); }
+const BOT_FACE = `<svg viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="var(--accent)"/><rect x="14" y="19" width="24" height="14" rx="7" fill="var(--board)"/><circle cx="21" cy="26" r="3" fill="#9fe8f2"/><circle cx="31" cy="26" r="3" fill="#9fe8f2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="var(--pink)"/></svg>`;
+const BOT = `<svg class="bot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="var(--accent)"/><rect x="14" y="19" width="24" height="14" rx="7" fill="var(--board)"/><circle cx="21" cy="26" r="3" fill="#9fe8f2"/><circle cx="31" cy="26" r="3" fill="#9fe8f2"/><line x1="26" y1="12" x2="26" y2="5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="var(--pink)"/></svg>`;
+
+function renderChrome() {
+  $("courses").innerHTML = COURSES.map(c => `<button class="course" type="button" data-course="${c.id}" aria-pressed="${current.course === c}">${c.name}</button>`).join("") + '<button class="course home" type="button" id="homeBtn">🏠 מסך הפתיחה</button>';
+  let n = 0;
+  $("path").innerHTML = current.course.stages.map(s => `<div class="stage-g" title="${s.name}"><span class="label">${s.short || s.name}</span><div class="dots">${s.levels.map(l => { n++; const dn = Progress.doneSet.has(l.id); return `<button class="dot${dn ? " done" : ""}" type="button" data-level="${l.id}" ${l === current.level ? 'aria-current="step"' : ""} aria-label="שלב ${n}: ${l.title}" title="${l.title}">${dn ? "✓" : n}</button>`; }).join("")}</div></div>`).join("");
+  const doneN = ALL_LEVELS.filter(l => Progress.doneSet.has(l.id)).length;
+  const cl = current.course.levels; $("xpn").textContent = cl.filter(l => Progress.doneSet.has(l.id)).length; $("xpof").textContent = "/" + cl.length;
+  $("xpbar").style.width = cl.filter(l => Progress.doneSet.has(l.id)).length / cl.length * 100 + "%";
+  if (typeof fitTopbar === "function") fitTopbar();
+}
+function openLevel(course, level) {
+  if (current) Outputs[current.course.output].end();
+  current = { course, level };
+  $("stepnote").textContent = "⏭ צעד מריץ את הקוד צעד אחד, וכאן כתוב מה קרה."; $("stepnote").title = "";
+  store.set("kl3-last", level.id);
+  Editor.prog = loadProg(level.id) || level.starter(); Editor.activeLane = null;
+  const i = course.levels.indexOf(level) + 1;
+  Guide.tip = ""; Guide.render();
+  $("goalcard").innerHTML = `<div class="label">המטרה</div>${level.reqs ? '<ul class="reqs" id="reqs"></ul>' : `<span class="goal">${level.goalText}</span>`}`;
+  $("banner")?.remove();
+  current.reqDone = new Set(); Outputs.snake.prev = null; current.pred = { pick: null, judged: false }; renderPredict();
+  Editor.showAll = false; Editor.renderToolbox(level); Editor.render(); renderChrome(); renderReqs();
+  Outputs[course.output].mount(level);
+}
+$("courses").addEventListener("click", e => { const b = e.target.closest("[data-course]"); if (!b) return; const c = COURSES.find(x => x.id === b.dataset.course); openLevel(c, c.levels.find(l => !Progress.doneSet.has(l.id)) || c.levels[0]); });
+$("path").addEventListener("click", e => { const b = e.target.closest("[data-level]"); if (b) openLevel(current.course, current.course.levels.find(l => l.id === b.dataset.level)); });
+$("runBtn").addEventListener("click", () => { if (needPredict()) return; Outputs[current.course.output].run(); });
+$("stopBtn").addEventListener("click", () => Outputs[current.course.output].end());
+setCodeMode(store.get("kl3-codemode") === true);
+$("stepBtn").addEventListener("click", () => { if (needPredict()) return; Outputs[current.course.output].stepOnce(); });
+$("resetBtn").addEventListener("click", () => { current.reqDone = new Set(); renderReqs(); current.pred = { pick: null, judged: false }; renderPredict(); Editor.prog = current.level.starter(); Editor.render(); Outputs[current.course.output].mount(current.level); $("banner")?.remove(); });
+$("stage").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (b && !b.disabled) Outputs.snake.key(b.dataset.key); });
+document.addEventListener("keydown", e => {
+  const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
+  if (!m || e.target.closest("input, select") || current.course.output !== "snake" || !$("landing").hidden) return;
+  e.preventDefault(); Outputs.snake.key(m);
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => Outputs[current.course.output].draw?.());
+
+/* helper robot: tips on idle, on mistakes, and explanations of blocks */
+const GENERIC_TIPS = ["לחץ על צעד כדי לראות את הקוד רץ לאט, בלוק אחרי בלוק.", "לחץ על בלוק בארגז הכלים כדי להוסיף אותו, או גרור אותו למקום מדויק.", "רוצה לראות קוד אמיתי? הפעל את מצב מתכנת.", "בלוק צהוב באזור הבנייה הוא בלוק שרץ עכשיו.", "תקוע? נסה להתחיל את השלב מחדש."];
+// Biti shows one line of mission. Longer text waits behind the buttons (tooltip on hover, tap to pin it here).
+const Guide = {
+  tip: "",
+  render() {
+    const l = current.level, i = current.course.levels.indexOf(l) + 1;
+    $("gstage").textContent = `${l.stage} · משימה ${i}`; $("gname").textContent = l.title;
+    $("gbody").innerHTML = `<p class="mission">${esc(l.short || l.text)}</p>${this.tip ? `<p class="gtip">${this.tip}</p>` : ""}`;
+    const c = $("gConcept"); c.hidden = !l.concept;
+    if (l.concept) c.dataset.tip = `${l.concept.w} (${l.concept.c})\n${l.concept.t}`;
+    $("gHint").dataset.tip = "רמז: " + (l.hint || "");
+    const m = $("gMore"); m.hidden = !l.short; m.dataset.tip = l.text || "";
+  },
+};
+$("gConcept").addEventListener("click", () => { const c = current.level.concept; if (c) Helper.say(`<b>${esc(c.w)}</b> <code dir="ltr">${esc(c.c)}</code><br>${esc(c.t)}`, false); });
+$("gHint").addEventListener("click", () => Helper.say("רמז: " + esc(current.level.hint || ""), false));
+$("gMore").addEventListener("click", () => Helper.say(esc(current.level.text), false));
+$("toolbox").addEventListener("click", e => { if (e.target.closest("#tbxMore")) { Editor.showAll = !Editor.showAll; Editor.renderToolbox(current.level); } });
+$("toolbox").addEventListener("click", e => { const v = e.target.closest("[data-varhelp]"); if (!v) return; const k = v.dataset.varhelp, i = VARINFO[k]; Helper.say(`המשתנה <b style="color:${i.c}">${i.he}</b> <code dir="ltr">${k === "body" ? "body" : k === "dir" ? "direction" : VCODE[k]}</code><br>${esc(i.tip)}`, false); });
+const Helper = {
+  auto: store.get("kl3-helper") !== false, last: Date.now(), i: 0,
+  tips() { const l = current.level; return [l.hint, ...GENERIC_TIPS]; },
+  say(text, auto) {
+    if (auto && !this.auto) return;
+    Guide.tip = text; Guide.render();
+    const b = $("hbot"); b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
+    this.last = Date.now();
+  },
+  next(auto) { const t = this.tips(); this.say(esc(t[this.i++ % t.length]), auto); },
+};
+$("hbot").innerHTML = BOT_FACE;
+function syncAuto() { const b = $("hauto"); b.setAttribute("aria-pressed", Helper.auto); b.dataset.tip = Helper.auto ? "טיפים קופצים לבד: פועל" : "טיפים קופצים לבד: כבוי"; }
+syncAuto();
+$("hauto").addEventListener("click", () => { Helper.auto = !Helper.auto; store.set("kl3-helper", Helper.auto); syncAuto(); });
+$("hbot").addEventListener("click", () => Helper.next(false));
+["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => { Helper.last = Date.now(); }, true));
+setInterval(() => { if (Date.now() - Helper.last > 25000 && !Outputs.snake.timer) Helper.next(true); }, 2000);
+
+/* one tooltip for the whole page: any element with data-tip */
+const tipEl = document.createElement("div"); tipEl.className = "tipbox"; tipEl.setAttribute("role", "tooltip"); tipEl.hidden = true; document.body.appendChild(tipEl);
+let tipFor = null;
+function showTip(el) {
+  const t = el.dataset.tip; if (!t || drag) return;
+  tipFor = el; tipEl.textContent = t; tipEl.hidden = false;
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let top = r.bottom + 8; if (top + h > innerHeight - 8) top = r.top - h - 8;
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+  tipEl.style.top = top + "px"; tipEl.style.left = left + "px";
+}
+function hideTip() { tipEl.hidden = true; tipFor = null; }
+document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const t = e.target.closest("[data-tip]"); if (t && t !== tipFor) showTip(t); else if (!t && tipFor) hideTip(); });
+document.addEventListener("focusin", e => { const t = e.target.closest("[data-tip]"); if (t) showTip(t); });
+document.addEventListener("focusout", hideTip);
+document.addEventListener("pointerdown", hideTip, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+addEventListener("scroll", hideTip, true);
+
+/* predict before run (PRIMM): the kid guesses, the run checks the guess against what really happened */
+function renderPredict() {
+  const el = $("predict"), p = current.level.predict, st = current.pred;
+  document.body.classList.toggle("needpredict", !!p && st.pick == null);
+  if (!p) { el.hidden = true; return; }
+  el.hidden = false;
+  const res = st.judged ? `<div class="pres ${st.ok ? "ok" : "no"}" role="status">${st.ok ? "✓ צדקת!" : `לא בדיוק. מה שקרה: ${esc(st.actual || "משהו אחר")}`}<button type="button" id="predAgain">נחש שוב</button></div>` : "";
+  el.innerHTML = `<div class="pq">${icon("eye")}<span>${esc(p.q)}</span></div><div class="popts">${p.opts.map((o, i) => `<button type="button" class="popt${st.judged && st.actualI === i ? " right" : ""}" data-pick="${i}" aria-pressed="${st.pick === i}"${st.judged ? " disabled" : ""}>${esc(o.t)}</button>`).join("")}</div>${res}`;
+}
+function judgePredict(g) {
+  const p = current?.level.predict, st = current?.pred;
+  if (!p || !st || st.pick == null || st.judged || !g) return;
+  const t = o => { try { return !!o.test(g); } catch (e) { return false; } };
+  const actualI = p.opts.findIndex(t);
+  if (actualI < 0) return; // none of the outcomes has happened yet: keep the guess for the next run
+  st.ok = t(p.opts[st.pick]); st.actualI = actualI; st.actual = p.opts[actualI].t; st.judged = true;
+  renderPredict();
+}
+function needPredict() {
+  if (!current.level.predict || current.pred.pick != null) return false;
+  const el = $("predict"); el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge");
+  Helper.say("קודם נחש מה יקרה, ואז נריץ ונבדוק.", false);
+  return true;
+}
+$("predict").addEventListener("click", e => {
+  const b = e.target.closest("[data-pick]");
+  if (b) { current.pred.pick = +b.dataset.pick; renderPredict(); Helper.say("יופי! עכשיו לחץ הרץ ובדוק אם צדקת.", true); return; }
+  if (e.target.closest("#predAgain")) { current.pred = { pick: null, judged: false }; renderPredict(); }
+});
+function fitTopbar() { const m = $("tmore"); $("tbg").style.height = m.offsetTop + m.offsetHeight + 18 + "px"; }
+addEventListener("resize", fitTopbar);
+$("brandBtn").addEventListener("click", () => { const o = $("topbar").classList.toggle("open"); $("brandBtn").setAttribute("aria-expanded", o); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("topbar").classList.remove("open"); $("brandBtn").setAttribute("aria-expanded", "false"); } });
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#topbar")) { $("topbar").classList.remove("open"); $("brandBtn").setAttribute("aria-expanded", "false"); } });
+const lastId = store.get("kl3-last");
+const lastCourse = COURSES.find(c => c.levels.some(l => l.id === lastId)) || COURSES[0];
+openLevel(lastCourse, lastCourse.levels.find(l => l.id === lastId) || lastCourse.levels[0]);
+
+/* landing: Biti introduces today's project, with a live demo snake */
+const Landing = {
+  open() {
+    $("landing").hidden = false; document.querySelector(".lbot").innerHTML = BOT_FACE;
+    const snake = COURSES[0], started = snake.levels.filter(l => Progress.doneSet.has(l.id)).length;
+    const nx = snake.levels.find(l => !Progress.doneSet.has(l.id));
+    $("lgo").textContent = started ? "🚀 בוא נמשיך!" : "🚀 בוא נתחיל!";
+    $("lcont").hidden = !started; if (started) $("lcont").textContent = "↺ להתחיל מההתחלה";
+    this.next = nx || snake.levels[0];
+    this.demo();
+  },
+  close(level) { $("landing").hidden = true; clearInterval(this.t); openLevel(COURSES[0], level); },
+  demo() {
+    const cv = $("ldemo"), view = { ctx: cv.getContext("2d"), cv, mini: true };
+    const fresh = () => { const g = new SnakeGame(); g.makeSnake(4); g.placeFood(); g.colors = ["#ff5fa2"]; return g; };
+    let g = view.g = fresh(); clearInterval(this.t);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = () => {
+      const h = g.snake[0], f = g.food;
+      ["up", "down", "right", "left"].forEach(d => { if (g.sense("food_" + d)) g.turn(d); });
+      if (g.sense("danger")) g.turnSafe();
+      g.move();
+      if (g.touch.food) { g.growPending++; g.placeFood(); }
+      if (g.touch.wall || g.touch.tail || g.snake.length > 30) g = view.g = fresh();
+      Outputs.snake.draw.call(view);
+    };
+    Outputs.snake.draw.call(view);
+    if (!still) this.t = setInterval(step, 150);
+  },
+};
+$("lgo").addEventListener("click", () => Landing.close(Landing.next));
+$("lcont").addEventListener("click", () => {
+  ALL_LEVELS.forEach(l => { Progress.mem[l.id] = null; try { localStorage.removeItem("kl3-prog-" + l.id); } catch (e) {} });
+  Progress.doneSet.clear(); store.set("kl3-done", []);
+  Landing.close(COURSES[0].levels[0]);
+});
+$("courses").addEventListener("click", e => { if (e.target.closest("#homeBtn")) { $("topbar").classList.remove("open"); Landing.open(); } });
+fitTopbar();
+Landing.open();
+</script>
