@@ -436,17 +436,20 @@ body.needpredict .run { opacity: .55; }
 .dtop .dtitle { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dtop .dscore { display: inline-flex; align-items: center; gap: .8cqw; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dtop .dscore svg { width: 2.8cqw; height: 2.8cqw; }
-.dbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 20% 60% 20%; align-items: center; }
-.dpad { display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
-.dpad.lr { flex-direction: column; }
-.dpad button { width: 15cqw; height: 15cqw; border: 0; border-radius: 2.6cqw; background: #6a4cff; color: #fff; display: grid; place-items: center; padding: 0; }
-.dpad button.alt { background: #ff5fa2; }
-.dpad button svg { width: 6cqw; height: 6cqw; }
-.dpad button:active { background: #12b5cb; }
+.dbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 60% 40%; align-items: center; }
+.dpad { justify-self: center; display: grid; grid-template-columns: repeat(3, 11.5cqw); grid-template-rows: repeat(3, 11.5cqw); gap: 1cqw; }
+.dpad [data-key="up"] { grid-column: 2; grid-row: 1; }
+.dpad [data-key="left"] { grid-column: 1; grid-row: 2; }
+.dpad [data-key="right"] { grid-column: 3; grid-row: 2; }
+.dpad [data-key="down"] { grid-column: 2; grid-row: 3; }
+.dpad button { width: 100%; height: 100%; border: 0; border-radius: 2.4cqw; background: #6a4cff; color: #fff; display: grid; place-items: center; padding: 0; box-shadow: 0 .8cqw 0 #3f27b8; }
+.dpad button svg { width: 5.5cqw; height: 5.5cqw; }
+.dpad button:active, .dpad button.pressed { transform: translateY(.6cqw); box-shadow: 0 .2cqw 0 #3f27b8; }
+.dpad button:active, .dpad button.pressed { background: #12b5cb; }
 .dpad button:disabled { opacity: .35; cursor: default; }
 .dscreen { display: grid; place-items: center; min-width: 0; }
 canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radius: 0; display: block; }
-.dscreen .axwrap { max-width: none; grid-template-columns: 3cqw minmax(0, 1fr); column-gap: .5cqw; row-gap: .3cqw; margin-inline-start: -3.5cqw; }
+.dscreen .axwrap { max-width: none; width: 100%; grid-template-columns: 3cqw minmax(0, 1fr); column-gap: .5cqw; row-gap: .3cqw; }
 .dscreen .axx span, .dscreen .axy span { font-size: 2.2cqw; line-height: 1.4; }
 .dscreen .axx span { color: #ffb37a; } .dscreen .axy span { color: #8cc4ff; }
 .dscreen .axx span.on { background: #c2410c; color: #fff; } .dscreen .axy span.on { background: #1666b0; color: #fff; }
@@ -459,11 +462,17 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
 .dscreen .axy { grid-row: 2; grid-column: 1; }
 .dscreen .axwrap canvas { grid-row: 2; grid-column: 2; }
 /* Biti sits under the game output, filling the space below it */
-.side .guide { margin: 0; }
-.side .gpanel { padding: 10px 12px; }
-.side .gtop h2 { font-size: 17px; }
+.side .guide { margin: 0; align-items: flex-start; gap: 12px; }
+.side .hbot { width: 76px; height: 76px; padding: 6px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 3px solid var(--accent); box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 35%, transparent); }
+.side .gpanel { position: relative; padding: 12px 14px; border-width: 3px; border-start-start-radius: 16px; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 22%, transparent); }
+.side .gpanel::before { content: ""; position: absolute; top: 26px; right: -11px; width: 16px; height: 16px; background: inherit; border: 3px solid var(--accent); border-left: 0; border-bottom: 0; transform: rotate(45deg); }
+.side .gtop h2 { font-size: 18px; }
 .side .gbody { max-height: 9em; overflow: auto; }
-.side .hbot { width: 52px; height: 52px; padding: 4px; }
+.side .gbody .mission { font-size: 17px; }
+.side .gbody .gtip { background: var(--panel); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.guide.fresh .gpanel { animation: glow 1.4s ease; }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+@media (prefers-reduced-motion: reduce) { .guide.fresh .gpanel { animation: none; } }
 .vv { display: inline-flex; align-items: baseline; gap: 5px; direction: ltr; }
 .vv s { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
 </style>
@@ -982,10 +991,9 @@ const Outputs = {
         : cvs;
       const live = !(level.autoplay || level.designOnly);
       const b = (d, alt, label, path) => `<button type="button" data-key="${d}" class="${alt ? "alt" : ""}" aria-label="${label}"${live ? "" : " disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
-      // layout A: up/down on the left, left/right on the right (01-DEVICE-CONSTRAINTS, dpad_split)
-      const padUD = `<div class="dpad">${b("up", 0, "למעלה", "M12 19V5M6 11l6-6 6 6")}${b("down", 1, "למטה", "M12 5v14M6 13l6 6 6-6")}</div>`;
-      const padLR = `<div class="dpad">${b("right", 0, "ימינה", "M5 12h14M13 6l6 6-6 6")}${b("left", 1, "שמאלה", "M19 12H5M11 6l-6 6 6 6")}</div>`;
-      $("stage").innerHTML = `<div class="device"><div class="dtop"><span class="dtitle" id="gtitle"></span><span class="dscore" id="dscore"></span></div><div class="dbody">${padUD}<div class="dscreen">${screen}</div>${padLR}</div></div><div class="dcap">${icon("screen")}כך זה ייראה על המסך</div>`;
+      // layout B: one D-pad cross beside the 12x10 board (01-DEVICE-CONSTRAINTS, dpad_single; 480px board + 320px pad = 800px)
+      const pad = `<div class="dpad" data-tip="אפשר גם עם החצים במקלדת">${b("up", 0, "למעלה", "M12 19V5M6 11l6-6 6 6")}${b("left", 0, "שמאלה", "M19 12H5M11 6l-6 6 6 6")}${b("right", 0, "ימינה", "M5 12h14M13 6l6 6-6 6")}${b("down", 0, "למטה", "M12 5v14M6 13l6 6 6-6")}</div>`;
+      $("stage").innerHTML = `<div class="device"><div class="dtop"><span class="dtitle" id="gtitle"></span><span class="dscore" id="dscore"></span></div><div class="dbody"><div class="dscreen">${screen}</div>${pad}</div></div><div class="dcap">${icon("screen")}כך זה ייראה על המסך · אפשר גם עם החצים במקלדת</div>`;
       $("extra").innerHTML = "";
       this.cv = $("stage").querySelector("canvas"); this.ctx = this.cv.getContext("2d");
       if (level.designOnly) return this.preview(false);
@@ -1458,6 +1466,7 @@ document.addEventListener("keydown", e => {
   const m = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
   if (!m || e.target.closest("input, select") || current.course.output !== "snake" || !$("landing").hidden) return;
   e.preventDefault(); Outputs.snake.key(m);
+  const pb = document.querySelector(`.dpad [data-key="${m}"]`); if (pb) { pb.classList.add("pressed"); setTimeout(() => pb.classList.remove("pressed"), 140); }
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => Outputs[current.course.output].draw?.());
 
@@ -1488,6 +1497,7 @@ const Helper = {
     if (auto && !this.auto) return;
     Guide.tip = text; Guide.render();
     const b = $("hbot"); b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
+    const gd = $("guide"); gd.classList.remove("fresh"); void gd.offsetWidth; gd.classList.add("fresh");
     this.last = Date.now();
   },
   next(auto) { const t = this.tips(); this.say(esc(t[this.i++ % t.length]), auto); },
