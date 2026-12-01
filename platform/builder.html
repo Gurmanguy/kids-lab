@@ -458,6 +458,12 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
 .dscreen .axx { grid-row: 1; grid-column: 2; }
 .dscreen .axy { grid-row: 2; grid-column: 1; }
 .dscreen .axwrap canvas { grid-row: 2; grid-column: 2; }
+/* Biti sits under the game output, filling the space below it */
+.side .guide { margin: 0; }
+.side .gpanel { padding: 10px 12px; }
+.side .gtop h2 { font-size: 17px; }
+.side .gbody { max-height: 9em; overflow: auto; }
+.side .hbot { width: 52px; height: 52px; padding: 4px; }
 .vv { display: inline-flex; align-items: baseline; gap: 5px; direction: ltr; }
 .vv s { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
 </style>
@@ -510,13 +516,6 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
       <div class="status" id="status"></div>
       <div class="predict" id="predict" hidden></div>
     </div>
-  </aside>
-  <section class="build" aria-label="אזור הבנייה">
-    <div class="build-h"><h3 class="build-t">אזור הבנייה</h3><label class="ibtn" data-tip="מצב מתכנת: מציג את מילות הקוד ואת הקוד האמיתי"><input type="checkbox" id="codeMode" class="vh" aria-label="מצב מתכנת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></label><button class="ibtn" id="resetBtn" type="button" aria-label="התחל מחדש" data-tip="מחזיר את השלב להתחלה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button></div>
-    <div class="split"><div class="scripts" id="scripts"></div><div class="codepane" id="codePane" hidden><span class="label">הקוד שכתבת (JavaScript)</span><pre dir="ltr" id="codeText"></pre></div></div>
-  </section>
-  <aside class="leftcol" aria-label="המשימות, הרובוט וארגז הכלים">
-    <div class="card goalcard" id="goalcard"></div>
     <div class="guide" id="guide">
       <button type="button" class="hbot" id="hbot" aria-label="הרובוט העוזר: לחץ לטיפ"></button>
       <div class="gpanel">
@@ -531,6 +530,13 @@ canvas.board { width: 100%; max-width: none; aspect-ratio: 12 / 10; border-radiu
         </div>
       </div>
     </div>
+  </aside>
+  <section class="build" aria-label="אזור הבנייה">
+    <div class="build-h"><h3 class="build-t">אזור הבנייה</h3><label class="ibtn" data-tip="מצב מתכנת: מציג את מילות הקוד ואת הקוד האמיתי"><input type="checkbox" id="codeMode" class="vh" aria-label="מצב מתכנת"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></label><button class="ibtn" id="resetBtn" type="button" aria-label="התחל מחדש" data-tip="מחזיר את השלב להתחלה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button></div>
+    <div class="split"><div class="scripts" id="scripts"></div><div class="codepane" id="codePane" hidden><span class="label">הקוד שכתבת (JavaScript)</span><pre dir="ltr" id="codeText"></pre></div></div>
+  </section>
+  <aside class="leftcol" aria-label="המטרה וארגז הכלים">
+    <div class="card goalcard" id="goalcard"></div>
     <section class="card toolbox" id="toolbox" aria-label="ארגז הכלים"></section>
   </aside>
 </main>
