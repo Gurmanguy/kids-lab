@@ -946,7 +946,7 @@ const COURSES = [
           hint: "בסוף 'בכל צעד' הוסף: אם אורך הגוף > אורך, מחק את סוף הגוף. ובתוך חוק האכילה הוסף 'שנה אורך ב-1'.",
           add: ["push_head", "pop_tail", "if_cmp", "set_var"], uses: ["change_var|V=len"],
           starter: () => [folded(rawStart([B("set_var", { V: "len", N: "3" })])), B("on_tick", {}, [...allDirRules().map(folded), B("push_head"), eatRule()]), B("on_arrows")],
-          reqs: [{ t: "לנחש יש גוף", test: g => g.body.length >= 3 }, { t: "הגוף לא גדל בלי סוף", test: g => g.steps > 8 && g.body.length <= g.len }, { t: "הנחש גדל כשהוא אוכל", test: g => g.len >= 5 && g.body.length >= 5 && g.body.length <= g.len }],
+          reqs: [{ t: "לנחש יש גוף", test: g => g.body.length >= 3 }, { t: "הגוף לא גדל בלי סוף", test: g => g.steps > 8 && g.body.length <= g.len }, { t: "הנחש גדל כשהוא אוכל", test: g => g.grewOnEat && g.body.length === g.len }],
           win: "הנחש זוחל וגדל! בנית את זה עם רשימה." },
         { id: "a5", engine: "raw", title: "סוף המשחק", short: "הנחש בורח מהלוח. עצור אותו בקירות ובגוף.", predict: { q: "מה יקרה כשהראש יגיע לקיר הימני?", opts: [{ t: "המשחק ייגמר", test: g => g.over && g.overBy === "wall" }, { t: "הראש יברח מהלוח", test: g => g.escaped }] },  vars: ["x", "y", "ex", "ey", "len", "blen"],
           concept: { w: "גבולות", c: "x < 0 || x > edgeX", t: "הלוח מתחיל ב-0. לרוחב הוא נגמר ב'גבול x' ולגובה ב'גבול y'. אם הראש עובר אחד מהם, הוא יצא מהלוח. 'הראש נוגע בגוף' בודק את כל החוליות ברשימה, אחת אחת." },
@@ -1212,7 +1212,7 @@ const Outputs = {
       applyDesign({ g, ran, log }); log.push({ head: true, t: "🚩 התחלה (פעם אחת)" });
       Editor.prog.filter(s => s.type === "on_start").forEach(s => { ran.add(s.id); exec(s.body, { g, ran, log }); });
       flash(ran); setPhase(["on_start"]); showLog("התחלת המשחק", log);
-      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.eatTold = false; this.setRounds();
+      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.eatTold = false; this.lenTold = false; this.setRounds();
       if (!g.isRaw && !g.snake.length) { this.live = false; return banner(false, "אין נחש! הוסף 'צור נחש' לתוך 'כשהמשחק מתחיל'."); }
       this.live = true;
     },
@@ -1224,12 +1224,14 @@ const Outputs = {
       this.rounds = (this.rounds || 0) + 1; this.setRounds();
       this.keyLog = [];
       prog.filter(s => s.type === "brain").forEach(s => { ran.add(s.id); phases.push("brain"); log.push({ head: true, t: "🧠 המוח חושב" }); exec(s.body, ctx); });
-      const before = g.steps, px = g.x, py = g.y;
+      const before = g.steps, px = g.x, py = g.y, s0 = g.score, l0 = g.len;
       prog.filter(s => s.type === "on_tick").forEach(s => { ran.add(s.id); phases.push("on_tick"); log.push({ head: true, t: "🔁 צעד במשחק" }); if (!g.over) exec(s.body, ctx); });
       if (!phases.includes("on_tick")) log.push({ head: true, t: "🔁 אין בלוק 'בכל צעד של המשחק', אז כלום לא קורה" });
       if (g.isRaw) {
         g.steps++;
         if (g.food && g.x === g.food.x && g.y === g.food.y) g.overFood++;
+        // level a4: ate this step. Did the length grow with it?
+        if (g.score > s0) { if (g.len > l0) g.grewOnEat = true; else if (lvl.id === "a4" && !this.lenTold) { this.lenTold = true; Helper.say("אכלת, אבל האורך לא השתנה, אז הנחש לא יגדל. מה צריך לקרות לאורך בתוך 'אם הראש על האוכל'?", false); } }
         if (lvl.id === "a3" && g.score > 0 && !this.eatTold) { this.eatTold = true; Helper.say("יופי, נקודה! הנחש עוד לא גדל כי אין לו גוף, רק ראש. בשלב הבא נבנה לו גוף שגדל כשהוא אוכל.", false); }
         if (g.x !== px || g.y !== py) {
           // a jump of more than one tile means the head wrapped around the board
