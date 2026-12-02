@@ -61,15 +61,40 @@ button { font: inherit; cursor: pointer; color: inherit; }
 
 /* side rail: icons only; on hover (or focus, or a tap) it slides wider over the page and shows names and progress */
 body { padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + 72px); }
-.rail { position: fixed; z-index: 60; top: 12px; bottom: 12px; right: max(12px, env(safe-area-inset-right, 0px)); width: 62px; display: flex; flex-direction: column; gap: 4px; padding: 10px 8px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 2px 10px rgba(20, 18, 60, .06); transition: width .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease; }
-.rail:hover, .rail:focus-within, .rail.open { width: 272px; box-shadow: 0 26px 60px rgba(20, 18, 60, .24), 0 2px 8px rgba(20, 18, 60, .08); }
+.rail { position: fixed; z-index: 60; top: 12px; bottom: 12px; right: max(12px, env(safe-area-inset-right, 0px)); width: 64px; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 4px; padding: 10px 8px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 2px 10px rgba(20, 18, 60, .06); transition: width .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease; }
+.rail:hover, .rail:focus-within, .rail.open { width: 292px; box-shadow: 0 26px 60px rgba(20, 18, 60, .24), 0 2px 8px rgba(20, 18, 60, .08); }
 .rail-top { display: flex; align-items: center; gap: 10px; padding: 2px 4px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .rail-top .logo { flex: none; }
 .rname { font-family: var(--font-display); font-size: 18px; }
 .rail-h { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 8px 4px; white-space: nowrap; }
 .rname, .rail-h, .rail .course > span:not(.ci) { opacity: 0; transform: translateX(8px); transition: opacity .14s ease, transform .2s ease; }
 .rail:hover :is(.rname, .rail-h, .course > span:not(.ci)), .rail:focus-within :is(.rname, .rail-h, .course > span:not(.ci)), .rail.open :is(.rname, .rail-h, .course > span:not(.ci)) { opacity: 1; transform: none; transition-delay: .08s; }
-.rail .courses { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.rail .courses { flex: none; display: flex; flex-direction: column; gap: 3px; }
+.rail-sp { flex: 1; min-height: 8px; }
+/* stages in the rail: a colored numbered badge; the name and level dots slide in when the rail opens */
+.rail .path { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0; overflow: visible; direction: rtl; }
+.rstage { --sc: #888; display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 12px; white-space: nowrap; }
+.rstage.now { background: color-mix(in srgb, var(--sc) 12%, var(--panel)); }
+.sbadge { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 12%, var(--panel)); color: var(--sc); font: 700 16px/1 var(--font-display); display: grid; place-items: center; }
+.sbadge svg { width: 17px; height: 17px; }
+.rstage.done .sbadge { background: var(--sc); color: #fff; }
+.rstage.now .sbadge { background: var(--sc); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 30%, transparent); }
+:root[data-theme="dark"] .sbadge:not(.rstage.now .sbadge, .rstage.done .sbadge) { color: color-mix(in srgb, var(--sc) 45%, #fff); }
+.sinfo { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sinfo .sl { font-size: 12.5px; font-weight: 700; color: var(--sc); }
+:root[data-theme="dark"] .sinfo .sl { color: color-mix(in srgb, var(--sc) 45%, #fff); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sinfo .sl { color: color-mix(in srgb, var(--sc) 45%, #fff); } }
+.rail .dots { gap: 3px; }
+.rail .dot { --sc: inherit; width: 24px; height: 24px; font-size: 12px; }
+.rail .dot svg { width: 13px; height: 13px; }
+.rail .dot[aria-current="step"] { width: 26px; height: 26px; }
+.rprog { display: flex; align-items: center; gap: 8px; padding: 8px 6px 2px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.rprog .rpn { flex: none; width: 34px; text-align: center; }
+.rprog b { color: var(--ink); }
+.rprog .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; direction: rtl; }
+.rprog .bar i { display: block; height: 100%; width: 0; background: var(--go); transition: width .4s; }
+.rail .sinfo, .rail .rprog .bar { opacity: 0; transform: translateX(8px); transition: opacity .14s ease, transform .2s ease; }
+.rail:is(:hover, :focus-within, .open) :is(.sinfo, .rprog .bar) { opacity: 1; transform: none; transition-delay: .08s; }
 .rail .course { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px; border: 0; background: transparent; border-radius: 11px; font-size: 14px; font-weight: 500; text-align: start; white-space: nowrap; }
 .rail .course:hover, .rail .course:focus-visible { background: var(--ws); }
 .rail .course[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
@@ -616,17 +641,15 @@ body.needpredict .run .lockq { display: grid; place-items: center; width: 20px; 
 @media (prefers-reduced-motion: reduce) { .mem .was { animation: none; } }
 </style>
 
-<nav class="rail" id="rail" aria-label="הפרויקטים שלי">
+<nav class="rail" id="rail" aria-label="המסלול והפרויקטים">
   <div class="rail-top"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></span><span class="rname">סדנת הבונים</span></div>
+  <div class="rail-h">השלבים</div>
+  <div class="path" id="path"></div>
+  <div class="rprog" data-tip="שלבים שהושלמו בפרויקט"><span class="rpn" dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span><span class="bar"><i id="xpbar"></i></span></div>
+  <div class="rail-sp"></div>
   <div class="rail-h">הפרויקטים שלי</div>
   <div class="courses" id="courses"></div>
 </nav>
-<header class="topbar" id="topbar">
-  <div class="tbar">
-    <nav class="path" id="path" aria-label="המסלול"></nav>
-    <div class="xp" data-tip="שלבים שהושלמו בפרויקט"><span dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span><span class="bar"><i id="xpbar"></i></span></div>
-  </div>
-</header>
 <section class="landing" id="landing" aria-label="מסך פתיחה">
   <div class="lwrap">
     <div class="lhero">
@@ -1610,7 +1633,12 @@ function renderChrome() {
   const cIcon = c => icon(c.id === "snake" ? "game" : "cards");
   $("courses").innerHTML = COURSES.map(c => `<button class="course" type="button" role="menuitem" data-course="${c.id}" aria-pressed="${current.course === c}"><span class="ci">${cIcon(c)}</span><span>${c.name}</span><span class="cp">${c.levels.filter(l => Progress.doneSet.has(l.id)).length}/${c.levels.length}</span></button>`).join("") + `<button class="course home" type="button" role="menuitem" id="homeBtn"><span class="ci">${icon("flag")}</span><span>מסך הפתיחה</span></button>`;
   let n = 0;
-  $("path").innerHTML = current.course.stages.map((s, si) => `<div class="stage-g${s.levels.includes(current.level) ? " now" : ""}" style="--sc:${STAGE_COL[si % STAGE_COL.length]}"><span class="sl">${s.short || s.name}</span><div class="dots">${s.levels.map(l => { n++; const dn = Progress.doneSet.has(l.id); return `<button class="dot${dn ? " done" : ""}" type="button" data-level="${l.id}" ${l === current.level ? 'aria-current="step"' : ""} aria-label="שלב ${n}: ${l.title}" data-tip="${esc(l.title)}">${dn ? icon("check") : n}</button>`; }).join("")}</div></div>`).join("");
+  $("path").innerHTML = current.course.stages.map((s, si) => {
+    const now = s.levels.includes(current.level), all = s.levels.every(l => Progress.doneSet.has(l.id));
+    const go = s.levels.find(l => !Progress.doneSet.has(l.id)) || s.levels[0];
+    const dots = s.levels.map(l => { n++; const dn = Progress.doneSet.has(l.id); return `<button class="dot${dn ? " done" : ""}" type="button" data-level="${l.id}" ${l === current.level ? 'aria-current="step"' : ""} aria-label="משימה ${n}: ${l.title}" data-tip="${esc(l.title)}">${dn ? icon("check") : n}</button>`; }).join("");
+    return `<div class="rstage${now ? " now" : ""}${all ? " done" : ""}" style="--sc:${STAGE_COL[si % STAGE_COL.length]}"><button class="sbadge" type="button" data-level="${go.id}" aria-label="שלב ${si + 1}: ${esc(s.short || s.name)}">${all ? icon("check") : si + 1}</button><div class="sinfo"><span class="sl">${s.short || s.name}</span><div class="dots">${dots}</div></div></div>`;
+  }).join("");
   const doneN = ALL_LEVELS.filter(l => Progress.doneSet.has(l.id)).length;
   const cl = current.course.levels; $("xpn").textContent = cl.filter(l => Progress.doneSet.has(l.id)).length; $("xpof").textContent = "/" + cl.length;
   $("xpbar").style.width = cl.filter(l => Progress.doneSet.has(l.id)).length / cl.length * 100 + "%";
@@ -1631,7 +1659,7 @@ function openLevel(course, level) {
   Outputs[course.output].mount(level);
 }
 $("courses").addEventListener("click", e => { const b = e.target.closest("[data-course]"); if (!b) return; const c = COURSES.find(x => x.id === b.dataset.course); openLevel(c, c.levels.find(l => !Progress.doneSet.has(l.id)) || c.levels[0]); });
-$("path").addEventListener("click", e => { const b = e.target.closest("[data-level]"); if (b) openLevel(current.course, current.course.levels.find(l => l.id === b.dataset.level)); });
+$("path").addEventListener("click", e => { const b = e.target.closest("[data-level]"); if (b) { openLevel(current.course, current.course.levels.find(l => l.id === b.dataset.level)); closeMenu(); } });
 $("runBtn").addEventListener("click", () => { if (needPredict()) return; Outputs[current.course.output].run(); });
 $("stopBtn").addEventListener("click", () => Outputs[current.course.output].end());
 setCodeMode(store.get("kl3-codemode") === true);
