@@ -528,6 +528,8 @@ body.needpredict .run .lockq { display: grid; place-items: center; width: 20px; 
 .ghead .gt { font-family: var(--font-display); font-size: 19px; }
 .gcount { margin-inline-start: auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; background: rgba(255, 255, 255, .14); border-radius: 999px; padding: 2px 10px; }
 .gcount:empty { display: none; }
+.goalcard.done { box-shadow: 0 0 0 3px #2bc48a, 0 10px 24px rgba(31, 27, 69, .3); }
+.goalcard.done .gcount { background: #2bc48a; color: #1f1b45; }
 .goalcard .reqs { margin: 0; gap: 6px; font-size: 15px; }
 .goalcard .reqs li { display: flex; align-items: center; gap: 10px; color: #e9e6ff; }
 .goalcard .reqs li::before { content: none; }
@@ -1037,7 +1039,12 @@ class RawGame {
   get edgeX() { return this.W - 1; }
   get edgeY() { return this.H - 1; }
   val(k) { if (/^-?\d+$/.test(k)) return +k; return { x: this.x, y: this.y, score: this.score, len: this.len, blen: this.body.length, fx: this.food?.x, fy: this.food?.y, ex: this.edgeX, ey: this.edgeY }[k]; }
-  set(k, v) { if (["x", "y", "score", "len"].includes(k)) this[k] = v; }
+  set(k, v) {
+    if (!["x", "y", "score", "len"].includes(k)) return;
+    if (this.wrap && k === "x") v = (v + this.W) % this.W;
+    if (this.wrap && k === "y") v = (v + this.H) % this.H;
+    this[k] = v;
+  }
   out() { return this.x < 0 || this.y < 0 || this.x > this.edgeX || this.y > this.edgeY; }
   hitsBody() { return this.body.some((s, i) => !(i === 0 && s.x === this.x && s.y === this.y) && s.x === this.x && s.y === this.y); }
   placeFood() { this.placed++; const free = []; for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (!(x === this.x && y === this.y) && !this.body.some(s => s.x === x && s.y === y)) free.push({ x, y }); this.food = free[Math.floor(Math.random() * free.length)]; }
@@ -1065,7 +1072,8 @@ const Outputs = {
       const prog = Editor.prog; const g = this.g; const st = prog.find(s => s.type === "on_start");
       applyDesign({ g }); if (st) exec(st.body, { g }); this.draw(); this.status();
     },
-    newGame() { return this.level?.engine === "raw" ? new RawGame() : new SnakeGame(); },
+    // before level a5 teaches walls, the head comes out the other side instead of the game ending
+    newGame() { if (this.level?.engine !== "raw") return new SnakeGame(); const g = new RawGame(); g.wrap = this.level.id !== "a5"; return g; },
     // design level: show the kid's look on a sample snake (live while they edit)
     preview(check) {
       if (!this.ctx || !this.level?.designOnly) return;
@@ -1086,7 +1094,7 @@ const Outputs = {
       applyDesign({ g, ran, log }); log.push({ head: true, t: "🚩 התחלה (פעם אחת)" });
       Editor.prog.filter(s => s.type === "on_start").forEach(s => { ran.add(s.id); exec(s.body, { g, ran, log }); });
       flash(ran); setPhase(["on_start"]); showLog("התחלת המשחק", log);
-      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.setRounds();
+      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.setRounds();
       if (!g.isRaw && !g.snake.length) { this.live = false; return banner(false, "אין נחש! הוסף 'צור נחש' לתוך 'כשהמשחק מתחיל'."); }
       this.live = true;
     },
@@ -1104,11 +1112,17 @@ const Outputs = {
       if (g.isRaw) {
         g.steps++;
         if (g.food && g.x === g.food.x && g.y === g.food.y) g.overFood++;
-        if (g.x !== px || g.y !== py) { g.moved++; const d = g.x > px ? "right" : g.x < px ? "left" : g.y > py ? "down" : "up"; g.movedDir[d]++; }
+        if (g.x !== px || g.y !== py) {
+          // a jump of more than one tile means the head wrapped around the board
+          let dx = g.x - px, dy = g.y - py; const wrapped = Math.abs(dx) > 1 || Math.abs(dy) > 1;
+          if (Math.abs(dx) > 1) dx = -Math.sign(dx); if (Math.abs(dy) > 1) dy = -Math.sign(dy);
+          g.moved++; g.movedDir[dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up"]++;
+          if (wrapped) log.push({ depth: 0, cat: "move", t: "הראש יצא מצד אחד של הלוח ונכנס מהצד השני" });
+        }
         if (g.out() && !g.over) g.escaped = true;
       }
       flash(ran, res); setPhase(phases); showLog(`צעד ${g.steps}`, log); this.draw(); this.status();
-      if (lvl.reqs ? checkReqs(g) : lvl.goal(g, prog)) { this.finish(true, lvl.win || winText(lvl, g)); return false; }
+      if (!this.won && (lvl.reqs ? checkReqs(g) : lvl.goal(g, prog))) { this.won = true; $("goalcard").classList.add("done"); judgePredict(g); banner(true, (lvl.win || winText(lvl, g)) + " אפשר להמשיך לשחק."); }
       if (g.isRaw && g.out() && !g.over) { this.finish(false, lvl.id === "a5" ? "הנחש ברח מהלוח! איזה קיר חסר לו?" : "הראש יצא מהלוח! (בשלב 'סוף המשחק' נלמד לעצור אותו.) לחץ ▶ כדי לנסות שוב."); return false; }
       if (g.over) { this.finish(false, g.overBy === "wall" ? "המשחק נגמר: הנחש נגע בקיר." + (lvl.autoplay ? " איזה חוק חסר במוח?" : "") : g.overBy === "tail" || g.overBy === "body" ? "המשחק נגמר: הנחש נגס בזנב." : "המשחק נגמר."); return false; }
       this.still = (g.isRaw ? g.x === px && g.y === py : g.steps === before) ? this.still + 1 : 0;
@@ -1130,7 +1144,8 @@ const Outputs = {
       flash(ran); setPhase(["on_key"]);
       if (!this.timer) showLog("לחיצה", log);
     },
-    finish(ok, msg) { this.stop(); this.live = false; judgePredict(this.g); banner(ok, msg); },
+    // after the goal was reached, the end of the game is just the end of play, not a failure
+    finish(ok, msg) { this.stop(); this.live = false; judgePredict(this.g); if (this.won) banner(true, msg.replace(/ (איזה|לחץ|נסה|מה הוא).*$/, "") + " המשימה כבר הושלמה ✓", true); else banner(ok, msg); },
     stop() { clearTimeout(this.timer); this.timer = null; document.body.classList.remove("running"); },
     end() { if (this.live && this.g?.steps > 0) judgePredict(this.g); this.stop(); this.live = false; setPhase([]); },
     status() {
@@ -1224,13 +1239,15 @@ function renderReqs() {
   const el = $("reqs"); if (!el) return;
   el.innerHTML = current.level.reqs.map((r, i) => `<li class="${current.reqDone.has(i) ? "ok" : ""}"><span class="rc">${current.reqDone.has(i) ? icon("check") : ""}</span><span>${r.t}</span></li>`).join("");
   const c = $("gcount"); if (c) c.textContent = `${current.reqDone.size}/${current.level.reqs.length}`;
+  $("goalcard").classList.toggle("done", current.reqDone.size === current.level.reqs.length);
 }
 function winText(l, g) { return { s1: "הנחש זז! עכשיו יש משחק שרץ.", s2: "הגעת לתפוח עם החצים!", s3: `הנחש אוכל וגדל! ${g.score} נקודות.`, s4: "יש לך משחק שלם עם סוף!", s5: "הנחש מצא את התפוחים לבד!", s6: "נחש זהיר וחכם: 10 נקודות לבד!", s7: "נחש מעוצב ב-AI שהגיע ל-15!" }[l.id] || "כל הכבוד!"; }
-function banner(ok, msg) {
-  if (!ok) setTimeout(() => Helper.say("🤔 לא נורא! רמז: " + current.level.hint, true), 600);
-  else Helper.say(["🎉 מעולה!", "🚀 איזה יופי!", "⭐ כל הכבוד!"][Math.floor(Math.random() * 3)] + " אפשר לעבור לשלב הבא.", true);
+function banner(ok, msg, quiet) {
+  if (quiet) {}
+  else if (!ok) setTimeout(() => Helper.say("לא נורא! רמז: " + esc(current.level.hint), true), 600);
+  else Helper.say(["מעולה!", "איזה יופי!", "כל הכבוד!"][Math.floor(Math.random() * 3)] + " המשימה הושלמה. אפשר להמשיך לשחק, או לעבור לשלב הבא.", true);
   $("banner")?.remove();
-  const b = document.createElement("div"); b.id = "banner"; b.className = "banner " + (ok ? "ok" : "fail"); b.textContent = (ok ? "🎉 " : "") + msg;
+  const b = document.createElement("div"); b.id = "banner"; b.className = "banner " + (ok ? "ok" : "fail"); b.textContent = (ok && !quiet ? "✓ " : "") + msg;
   if (ok) {
     Progress.done(current.level.id);
     const i = current.course.levels.indexOf(current.level), nx = current.course.levels[i + 1];
@@ -1524,7 +1541,7 @@ function openLevel(course, level) {
   Editor.prog = loadProg(level.id) || level.starter(); Editor.activeLane = null;
   const i = course.levels.indexOf(level) + 1;
   Guide.tip = ""; Guide.render();
-  $("goalcard").innerHTML = `<div class="ghead"><span class="gic">${icon("target")}</span><span class="gt">המטרה</span><span class="gcount" id="gcount"></span></div>${level.reqs ? '<ul class="reqs" id="reqs"></ul>' : `<div class="goal">${esc(level.goalText || "")}</div>`}`;
+  $("goalcard").innerHTML = `<div class="ghead"><span class="gic">${icon("target")}</span><span class="gt">המטרה</span><span class="gcount" id="gcount"></span></div>${level.reqs ? '<ul class="reqs" id="reqs"></ul>' : `<div class="goal">${esc(level.goalText || "")}</div>`}`; $("goalcard").classList.remove("done");
   $("banner")?.remove();
   current.reqDone = new Set(); Outputs.snake.prev = null; current.pred = { pick: null, judged: false }; renderPredict();
   Editor.showAll = false; Editor.renderToolbox(level); Editor.render(); renderChrome(); renderReqs();
