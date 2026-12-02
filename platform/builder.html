@@ -51,46 +51,64 @@ body {
 button { font: inherit; cursor: pointer; color: inherit; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 
-/* top */
-/* top bar: one row (logo, steps, progress). On hover the same row grows into a card:
-   stage names fade in under their own steps, and a menu row slides in below. Nothing is shown twice, nothing shifts. */
-.topbar { position: relative; z-index: 35; flex: none; height: 50px; }
-.tbg { position: absolute; inset: -6px -10px auto; height: 150px; /* height is fitted to the menu by script */ background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 40px rgba(20, 18, 60, .16); opacity: 0; transform: scaleY(.38); transform-origin: top; transition: opacity .2s ease, transform .26s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
-.tbar { position: relative; display: flex; align-items: center; gap: 14px; height: 50px; }
-.tbar .brand { border: 0; background: transparent; padding: 0; cursor: pointer; flex: none; }
-.tbar .path { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 14px; align-items: center; }
-.tbar .stage-g { position: relative; flex: none; }
-.tbar .stage-g + .stage-g { padding-inline-start: 14px; border-inline-start: 2px dotted var(--line); }
-.tbar .stage-g .label { position: absolute; top: calc(100% + 6px); left: 50%; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--muted); opacity: 0; transform: translate(-50%, -4px); transition: opacity .18s ease, transform .22s ease; pointer-events: none; }
-.tbar .stage-g + .stage-g .label { margin-right: -7px; }
-.tbar .dots { flex-wrap: nowrap; }
-.tbar .dot { width: 32px; height: 32px; font-size: 14px; flex: none; }
-.tbar .xp { flex: none; }
-.xpof { color: var(--muted); }
-.tmore { position: absolute; top: 88px; inset-inline: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .18s ease, transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .24s; }
-.tmore .tname { font-family: var(--font-display); font-size: 18px; margin-inline-end: 6px; }
-.topbar:is(:hover, .open, :has(:focus-visible)) .tbg { opacity: 1; transform: none; transition-delay: .06s; pointer-events: auto; } /* the card itself keeps the hover alive between the row and the menu */
-.topbar:is(:hover, .open, :has(:focus-visible)) .stage-g .label { opacity: 1; transform: translate(-50%, 0); transition-delay: .1s; }
-.topbar:is(:hover, .open, :has(:focus-visible)) .tmore { opacity: 1; visibility: visible; transform: none; transition: opacity .18s ease .12s, transform .24s cubic-bezier(.2, .8, .2, 1) .12s, visibility 0s; }
-@media (max-width: 700px) { .tbar .path { overflow-x: auto; scrollbar-width: none; padding: 28px 18px; margin: -28px -18px; align-self: stretch; } .tbar .xp .bar { display: none; } }
-@media (prefers-reduced-motion: reduce) { .tbg, .tmore, .tbar .stage-g .label { transition: none !important; transform: none !important; } }
-.brand { font-family: var(--font-display); font-size: 22px; display: flex; align-items: center; gap: 8px; }
-.logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--cyan), var(--accent) 55%, var(--pink)); display: grid; place-items: center; color: #fff; }
-.courses { display: flex; gap: 6px; flex-wrap: wrap; }
-.course { border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 14px; font-size: 14px; }
-.course[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.xp { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.xp .bar { width: 110px; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.xp .bar i { display: block; height: 100%; width: 0; background: linear-gradient(270deg, var(--mint), var(--cyan)); transition: width .4s; }
+/* top bar: brand · project menu · the path (each stage its own color) · progress */
+.topbar { position: relative; z-index: 35; flex: none; }
+.tbar { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 10px rgba(20, 18, 60, .05); }
+.brand { display: flex; align-items: center; gap: 10px; flex: none; font-family: var(--font-display); font-size: 19px; }
+.logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, var(--cyan), var(--accent) 55%, var(--pink)); display: grid; place-items: center; color: #fff; }
+.logo svg { width: 20px; height: 20px; }
+.tsep { width: 1px; height: 30px; background: var(--line); flex: none; }
 
-/* journey stepper */
-.path { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
-.stage-g { display: flex; flex-direction: column; gap: 4px; }
-.stage-g .label { font-size: 12px; color: var(--muted); letter-spacing: .03em; }
-.dots { display: flex; gap: 6px; align-items: center; }
-.dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); font-weight: 700; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
-.dot.done { background: var(--mint); border-color: var(--mint); color: #fff; }
-.dot[aria-current="step"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.cmenu { position: relative; flex: none; }
+.cbtn { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border: 1px solid var(--line); background: var(--ws); border-radius: 11px; font-weight: 500; font-size: 14px; }
+.cbtn:hover { border-color: var(--accent); }
+.cbtn .ci { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.cbtn .ci svg { width: 15px; height: 15px; }
+.cbtn .chev { width: 16px; height: 16px; color: var(--muted); transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.cbtn[aria-expanded="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.cbtn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+/* the dropdown: fades, drops and un-scales from under the button; items follow one after another */
+.tmore { position: absolute; top: calc(100% + 8px); inset-inline-start: 0; width: 290px; display: flex; flex-direction: column; gap: 2px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 22px 48px rgba(20, 18, 60, .22), 0 2px 6px rgba(20, 18, 60, .08); transform-origin: top right; opacity: 0; visibility: hidden; transform: translateY(-8px) scale(.96); transition: opacity .14s ease, transform .18s ease, visibility 0s linear .18s; }
+.topbar.open .tmore { opacity: 1; visibility: visible; transform: none; transition: opacity .18s ease, transform .26s cubic-bezier(.2, .9, .25, 1.15), visibility 0s; }
+.tm-h { font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 8px 6px; }
+.courses { display: flex; flex-direction: column; gap: 2px; }
+.course { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; border: 0; background: transparent; border-radius: 10px; padding: 8px; font-size: 14px; font-weight: 500; }
+.course:hover, .course:focus-visible { background: var(--ws); }
+.course[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.course .ci { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+.course .ci svg { width: 16px; height: 16px; }
+.course .cp { margin-inline-start: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.course.home { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; padding-top: 10px; }
+.course.home .ci { background: var(--ws); color: var(--ink); border: 1px solid var(--line); }
+.topbar.open .course { animation: itemin .26s cubic-bezier(.2, .8, .2, 1) both; }
+.topbar.open .course:nth-child(2) { animation-delay: .04s; }
+.topbar.open .course:nth-child(3) { animation-delay: .08s; }
+.topbar.open .course:nth-child(4) { animation-delay: .12s; }
+@keyframes itemin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* the path: every stage is a tinted group in its own color; its levels sit inside */
+.path { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; }
+.stage-g { --sc: #888; flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 5px 4px 10px; border-radius: 13px; background: color-mix(in srgb, var(--sc) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--sc) 35%, transparent); }
+.stage-g.now { background: color-mix(in srgb, var(--sc) 16%, var(--panel)); border-color: var(--sc); }
+.stage-g .sl { font-size: 12.5px; font-weight: 700; color: var(--sc); white-space: nowrap; padding-inline-start: 2px; }
+:root[data-theme="dark"] .stage-g .sl { color: color-mix(in srgb, var(--sc) 45%, #fff); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .stage-g .sl { color: color-mix(in srgb, var(--sc) 45%, #fff); } }
+.dots { display: flex; gap: 4px; align-items: center; }
+.dot { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--sc) 45%, transparent); background: var(--panel); color: var(--ink); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; display: grid; place-items: center; transition: transform .15s, box-shadow .15s; }
+.dot:hover { transform: translateY(-1px); border-color: var(--sc); }
+.dot svg { width: 15px; height: 15px; }
+.dot.done { background: var(--sc); border-color: var(--sc); color: #fff; }
+.dot[aria-current="step"] { width: 32px; height: 32px; border-color: var(--sc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 30%, transparent); }
+.dot.done[aria-current="step"] { color: #fff; }
+
+.xp { flex: none; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.xp b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.xp .bar { width: 96px; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.xp .bar i { display: block; height: 100%; width: 0; background: var(--go); transition: width .4s; }
+@media (max-width: 900px) { .brand .bname, .tsep { display: none; } }
+@media (max-width: 700px) { .xp .bar, .cbtn .cn { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tmore, .topbar.open .tmore, .cbtn .chev { transition: none !important; } .topbar.open .course { animation: none; } }
 
 /* shell: in RTL the first column sits on the right */
 .shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 410px) minmax(0, 1fr) 300px; gap: 12px; }
@@ -384,7 +402,6 @@ body.dragging-hat .drop-new { display: block; }
 .shell { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr) 300px; }
 .run { background: var(--go); box-shadow: 0 3px 0 color-mix(in srgb, var(--go) 60%, #000); display: inline-flex; align-items: center; gap: 6px; }
 .run svg { width: 14px; height: 14px; }
-.dot.done { background: var(--go); border-color: var(--go); }
 .lgo { background: linear-gradient(135deg, #157a55, #0b6e7c); box-shadow: 0 6px 0 #0e4f3a, 0 14px 30px color-mix(in srgb, #157a55 35%, transparent); }
 .lgo:active { box-shadow: 0 2px 0 #0e4f3a; }
 .lcount { background: #b05a00; }
@@ -560,15 +577,18 @@ body.needpredict .run .lockq { display: grid; place-items: center; width: 20px; 
 @media (prefers-reduced-motion: reduce) { .mem .was { animation: none; } }
 </style>
 
-<div class="topbar" id="topbar">
-  <div class="tbg" id="tbg" aria-hidden="true"></div>
+<header class="topbar" id="topbar">
   <div class="tbar">
-    <button type="button" class="brand" id="brandBtn" aria-expanded="false" aria-controls="tmore" title="סדנת הבונים: תפריט"><span class="logo" aria-hidden="true">✦</span></button>
+    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></span><span class="bname">סדנת הבונים</span></div>
+    <span class="tsep" aria-hidden="true"></span>
+    <div class="cmenu">
+      <button type="button" class="cbtn" id="brandBtn" aria-expanded="false" aria-controls="tmore" aria-haspopup="menu"><span class="ci" id="cicon" aria-hidden="true"></span><span class="cn" id="cname"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="tmore" id="tmore" role="menu" aria-label="הפרויקטים שלי"><div class="tm-h">הפרויקטים שלי</div><div class="courses" id="courses"></div></div>
+    </div>
     <nav class="path" id="path" aria-label="המסלול"></nav>
-    <div class="xp" title="שלבים שהושלמו"><span>✓</span><span dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span><span class="bar"><i id="xpbar"></i></span></div>
+    <div class="xp" data-tip="שלבים שהושלמו בפרויקט"><span dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span><span class="bar"><i id="xpbar"></i></span></div>
   </div>
-  <div class="tmore" id="tmore"><span class="tname">סדנת הבונים</span><div class="courses" id="courses"></div></div>
-</div>
+</header>
 <section class="landing" id="landing" aria-label="מסך פתיחה">
   <div class="lwrap">
     <div class="lhero">
@@ -804,7 +824,7 @@ const startS = (extra = []) => B("on_start", {}, [B("make_snake"), B("place_food
 
 const COURSES = [
   {
-    id: "snake", name: "🐍 משחק הסנייק", output: "snake",
+    id: "snake", name: "משחק הסנייק", output: "snake",
     flow: {
       seq: [{ type: "design", icon: "🎨", name: "עיצוב", when: "לפני הכל" }, { type: "on_start", icon: "🚩", name: "התחלה", when: "פעם אחת" }],
       loop: [{ type: "brain", icon: "🧠", name: "המוח חושב", when: "לפני כל צעד" }, { type: "on_tick", icon: "🔁", name: "צעד במשחק", when: "זז ובודק חוקים" }],
@@ -878,7 +898,7 @@ const COURSES = [
     ],
   },
   {
-    id: "prompt", name: "📝 בונה פרומפטים", output: "prompt",
+    id: "prompt", name: "בונה פרומפטים", output: "prompt",
     flow: {
       seq: [{ type: "p_start", icon: "📝", name: "בונים פרומפט", when: "קלף אחרי קלף, מלמעלה למטה" }, { type: "p_send", icon: "🚀", name: "שולחים ל-AI", when: "בסוף" }, { type: "answer", icon: "💬", name: "תשובה", when: "מופיעה במסך" }],
       loop: [], any: [],
@@ -1546,10 +1566,14 @@ function loadProg(id) { return Progress.mem[id] || store.get("kl3-prog-" + id); 
 const BOT_FACE = `<svg viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="var(--accent)"/><rect x="14" y="19" width="24" height="14" rx="7" fill="var(--board)"/><circle cx="21" cy="26" r="3" fill="#9fe8f2"/><circle cx="31" cy="26" r="3" fill="#9fe8f2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="var(--pink)"/></svg>`;
 const BOT = `<svg class="bot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="var(--accent)"/><rect x="14" y="19" width="24" height="14" rx="7" fill="var(--board)"/><circle cx="21" cy="26" r="3" fill="#9fe8f2"/><circle cx="31" cy="26" r="3" fill="#9fe8f2"/><line x1="26" y1="12" x2="26" y2="5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="var(--pink)"/></svg>`;
 
+// one color per stage group in the top path: design, engine, brain, AI
+const STAGE_COL = ["#0b7a7a", "#b05a00", "#c0392b", "#b4245b", "#5b3fe6"];
 function renderChrome() {
-  $("courses").innerHTML = COURSES.map(c => `<button class="course" type="button" data-course="${c.id}" aria-pressed="${current.course === c}">${c.name}</button>`).join("") + '<button class="course home" type="button" id="homeBtn">🏠 מסך הפתיחה</button>';
+  const cIcon = c => icon(c.id === "snake" ? "game" : "cards");
+  $("courses").innerHTML = COURSES.map(c => `<button class="course" type="button" role="menuitem" data-course="${c.id}" aria-pressed="${current.course === c}"><span class="ci">${cIcon(c)}</span><span>${c.name}</span><span class="cp">${c.levels.filter(l => Progress.doneSet.has(l.id)).length}/${c.levels.length}</span></button>`).join("") + `<button class="course home" type="button" role="menuitem" id="homeBtn"><span class="ci">${icon("flag")}</span><span>מסך הפתיחה</span></button>`;
+  $("cname").textContent = current.course.name; $("cicon").innerHTML = cIcon(current.course);
   let n = 0;
-  $("path").innerHTML = current.course.stages.map(s => `<div class="stage-g" title="${s.name}"><span class="label">${s.short || s.name}</span><div class="dots">${s.levels.map(l => { n++; const dn = Progress.doneSet.has(l.id); return `<button class="dot${dn ? " done" : ""}" type="button" data-level="${l.id}" ${l === current.level ? 'aria-current="step"' : ""} aria-label="שלב ${n}: ${l.title}" title="${l.title}">${dn ? "✓" : n}</button>`; }).join("")}</div></div>`).join("");
+  $("path").innerHTML = current.course.stages.map((s, si) => `<div class="stage-g${s.levels.includes(current.level) ? " now" : ""}" style="--sc:${STAGE_COL[si % STAGE_COL.length]}"><span class="sl">${s.short || s.name}</span><div class="dots">${s.levels.map(l => { n++; const dn = Progress.doneSet.has(l.id); return `<button class="dot${dn ? " done" : ""}" type="button" data-level="${l.id}" ${l === current.level ? 'aria-current="step"' : ""} aria-label="שלב ${n}: ${l.title}" data-tip="${esc(l.title)}">${dn ? icon("check") : n}</button>`; }).join("")}</div></div>`).join("");
   const doneN = ALL_LEVELS.filter(l => Progress.doneSet.has(l.id)).length;
   const cl = current.course.levels; $("xpn").textContent = cl.filter(l => Progress.doneSet.has(l.id)).length; $("xpof").textContent = "/" + cl.length;
   $("xpbar").style.width = cl.filter(l => Progress.doneSet.has(l.id)).length / cl.length * 100 + "%";
@@ -1683,11 +1707,13 @@ $("predict").addEventListener("click", e => {
   if (b) { current.pred.pick = +b.dataset.pick; renderPredict(); Helper.say("יופי! עכשיו לחץ הרץ ובדוק אם צדקת.", true); return; }
   if (e.target.closest("#predAgain")) { current.pred = { pick: null, judged: false }; renderPredict(); }
 });
-function fitTopbar() { const m = $("tmore"); $("tbg").style.height = m.offsetTop + m.offsetHeight + 18 + "px"; }
+function fitTopbar() {}
+function closeMenu() { $("topbar").classList.remove("open"); $("brandBtn").setAttribute("aria-expanded", "false"); }
 addEventListener("resize", fitTopbar);
 $("brandBtn").addEventListener("click", () => { const o = $("topbar").classList.toggle("open"); $("brandBtn").setAttribute("aria-expanded", o); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { $("topbar").classList.remove("open"); $("brandBtn").setAttribute("aria-expanded", "false"); } });
-document.addEventListener("pointerdown", e => { if (!e.target.closest("#topbar")) { $("topbar").classList.remove("open"); $("brandBtn").setAttribute("aria-expanded", "false"); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("topbar").classList.contains("open")) { closeMenu(); $("brandBtn").focus(); } });
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".cmenu")) closeMenu(); });
+$("courses").addEventListener("click", e => { if (e.target.closest(".course")) closeMenu(); });
 const lastId = store.get("kl3-last");
 const lastCourse = COURSES.find(c => c.levels.some(l => l.id === lastId)) || COURSES[0];
 openLevel(lastCourse, lastCourse.levels.find(l => l.id === lastId) || lastCourse.levels[0]);
