@@ -1212,7 +1212,7 @@ const Outputs = {
       applyDesign({ g, ran, log }); log.push({ head: true, t: "🚩 התחלה (פעם אחת)" });
       Editor.prog.filter(s => s.type === "on_start").forEach(s => { ran.add(s.id); exec(s.body, { g, ran, log }); });
       flash(ran); setPhase(["on_start"]); showLog("התחלת המשחק", log);
-      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.setRounds();
+      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.eatTold = false; this.setRounds();
       if (!g.isRaw && !g.snake.length) { this.live = false; return banner(false, "אין נחש! הוסף 'צור נחש' לתוך 'כשהמשחק מתחיל'."); }
       this.live = true;
     },
@@ -1230,6 +1230,7 @@ const Outputs = {
       if (g.isRaw) {
         g.steps++;
         if (g.food && g.x === g.food.x && g.y === g.food.y) g.overFood++;
+        if (lvl.id === "a3" && g.score > 0 && !this.eatTold) { this.eatTold = true; Helper.say("יופי, נקודה! הנחש עוד לא גדל כי אין לו גוף, רק ראש. בשלב הבא נבנה לו גוף שגדל כשהוא אוכל.", false); }
         if (g.x !== px || g.y !== py) {
           // a jump of more than one tile means the head wrapped around the board
           let dx = g.x - px, dy = g.y - py; const wrapped = Math.abs(dx) > 1 || Math.abs(dy) > 1;
