@@ -52,6 +52,7 @@ Assumes work starts **Dec 1, 2026** and the board arrives **Dec 12–20**.
 - [ ] **Device preview** at 800×480 with the touch controls chosen in P2
 - [ ] **Constraint checker** that warns using the device profile
 - [ ] Replace emoji with icons from the set
+- [ ] **Symbol dictionary**: one fixed symbol per game idea (score = star, lives = heart, time = clock...), used the same way on the platform and the device (`03-DESIGN-SYSTEM.md` §6.1)
 - [ ] **Prepare Day-1 code**: hello world, touch test, draw-speed test, USB echo test, step-by-step flashing guide
 
 **You**

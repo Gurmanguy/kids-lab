@@ -115,6 +115,23 @@ Device: embedded font, subset of Hebrew + digits + basic Latin, with RTL support
 
 Rules: 2 px outline, simple shapes, max 4 colors per icon, readable at 32 px.
 
+### 6.1 Symbol dictionary (draft, to be finalized)
+Each game idea has exactly one symbol, and that symbol means the same thing everywhere: the device top bar, game memory, goals, actions and Biti's messages. A kid should be able to recognize "points" without reading.
+
+| Idea | Symbol | Colors | Status |
+|---|---|---|---|
+| Score / points | Star | Yellow `#FFD84D`, brown outline | Used in builder.html |
+| Lives | Heart | Red `#E0435B` | Proposed |
+| Time / countdown | Clock | Cyan `#12B5CB` | Proposed |
+| Goal / mission | Target | Yellow on Night | Used in builder.html |
+| Question / predict | "?" badge | Teal `#0B6E7C` | Used in builder.html |
+| Goal done | Check | Mint `#2BC48A` | Used in builder.html |
+| Runs on the device | Screen | Purple `#6A4CFF` | Used in builder.html |
+| Wall / danger | Brick wall | Gray `#5C677D` | Proposed |
+| Food | The food the kid picked in design (apple, cherry, star, diamond, coin, heart) | Per icon | Used in builder.html |
+
+Open question: a star is both "score" and a food choice. Either remove star from the food list, or accept that the two share a symbol.
+
 ## 7. Components
 ### Platform
 | Component | Look |
