@@ -77,6 +77,8 @@ body { padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + 72px); }
 .rstage.now { background: color-mix(in srgb, var(--sc) 12%, var(--panel)); }
 .sbadge { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 12%, var(--panel)); color: var(--sc); font: 700 16px/1 var(--font-display); display: grid; place-items: center; }
 .sbadge svg { width: 17px; height: 17px; }
+.sbadge .lvno { font: 700 17px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.rstage.now .sbadge { width: 38px; height: 38px; margin-inline: -2px; }
 .rstage.done .sbadge { background: var(--sc); color: #fff; }
 .rstage.now .sbadge { background: var(--sc); color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 30%, transparent); }
 :root[data-theme="dark"] .sbadge:not(.rstage.now .sbadge, .rstage.done .sbadge) { color: color-mix(in srgb, var(--sc) 45%, #fff); }
@@ -944,7 +946,7 @@ const COURSES = [
           concept: { w: "רשימה", c: "list", t: "רשימה זוכרת הרבה ערכים לפי הסדר. הגוף של הנחש הוא רשימה של משבצות. בכל צעד מוסיפים את הראש להתחלה ומוחקים מהסוף, וככה הנחש 'זוחל'. כשלא מוחקים, הוא גדל!" },
           text: "עכשיו יש לנחש גוף: בכל צעד הראש נכנס לרשימה 'גוף'. אבל שום דבר לא נמחק, אז הגוף גדל בלי סוף. תקן את זה, ותגרום לנחש לגדול רק כשהוא אוכל.",
           hint: "בסוף 'בכל צעד' הוסף: אם אורך הגוף > אורך, מחק את סוף הגוף. ובתוך חוק האכילה הוסף 'שנה אורך ב-1'.",
-          add: ["push_head", "pop_tail", "if_cmp", "set_var"], uses: ["change_var|V=len"],
+          add: ["push_head", "pop_tail", "if_cmp", "set_var"], isNew: ["push_head", "pop_tail", "if_cmp|L=blen,OP=>,R=len"], uses: ["change_var|V=len"],
           starter: () => [folded(rawStart([B("set_var", { V: "len", N: "3" })])), B("on_tick", {}, [...allDirRules().map(folded), B("push_head"), eatRule()]), B("on_arrows")],
           reqs: [{ t: "לנחש יש גוף", test: g => g.body.length >= 3 }, { t: "הגוף לא גדל בלי סוף", test: g => g.steps > 8 && g.body.length <= g.len }, { t: "הנחש גדל כשהוא אוכל", test: g => g.grewOnEat && g.body.length === g.len }],
           win: "הנחש זוחל וגדל! בנית את זה עם רשימה." },
@@ -1030,7 +1032,7 @@ function exec(list, ctx, depth = 0) {
       case "change_var": { const b = g.val(n.fields.V); g.set(n.fields.V, b + +n.fields.N); say(`${VNAME[n.fields.V]} היה ${b}, ועכשיו ${g.val(n.fields.V)}`); break; }
       case "set_dir": g.dir = n.fields.DIR; say(`הכנסתי לכיוון את ${DIRNAME[n.fields.DIR]}`); break;
       case "push_head": g.body.unshift({ x: g.x, y: g.y }); say(`הוספתי את (${g.x}, ${g.y}) לתחילת הגוף. בגוף יש ${g.body.length} חוליות`); break;
-      case "pop_tail": { const t = g.body.pop(); say(t ? `מחקתי את (${t.x}, ${t.y}) מסוף הגוף` : "הגוף ריק, אין מה למחוק", !t); break; }
+      case "pop_tail": { if (g.body.length <= g.len) g.popShort = (g.popShort || 0) + 1; const t = g.body.pop(); say(t ? `מחקתי את (${t.x}, ${t.y}) מסוף הגוף` : "הגוף ריק, אין מה למחוק", !t); break; }
       case "if_touch": case "if_sense": case "ifelse_sense": case "if_dir": case "if_cmp": case "if_hit_body": case "if_on_food": {
         let yes, q;
         if (n.type === "if_dir") { yes = g.dir === n.fields.DIR; q = `האם הכיוון (${DIRNAME[g.dir]}) = ${DIRNAME[n.fields.DIR]}?`; }
@@ -1212,7 +1214,7 @@ const Outputs = {
       applyDesign({ g, ran, log }); log.push({ head: true, t: "🚩 התחלה (פעם אחת)" });
       Editor.prog.filter(s => s.type === "on_start").forEach(s => { ran.add(s.id); exec(s.body, { g, ran, log }); });
       flash(ran); setPhase(["on_start"]); showLog("התחלת המשחק", log);
-      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.eatTold = false; this.lenTold = false; this.setRounds();
+      this.draw(); this.status(); this.still = 0; this.keyLog = []; this.rounds = 0; this.won = false; this.eatTold = false; this.lenTold = false; this.popTold = false; this.setRounds();
       if (!g.isRaw && !g.snake.length) { this.live = false; return banner(false, "אין נחש! הוסף 'צור נחש' לתוך 'כשהמשחק מתחיל'."); }
       this.live = true;
     },
@@ -1232,6 +1234,7 @@ const Outputs = {
         if (g.food && g.x === g.food.x && g.y === g.food.y) g.overFood++;
         // level a4: ate this step. Did the length grow with it?
         if (g.score > s0) { if (g.len > l0) g.grewOnEat = true; else if (lvl.id === "a4" && !this.lenTold) { this.lenTold = true; Helper.say("אכלת, אבל האורך לא השתנה, אז הנחש לא יגדל. מה צריך לקרות לאורך בתוך 'אם הראש על האוכל'?", false); } }
+        if (lvl.id === "a4" && g.popShort > 2 && !this.popTold) { this.popTold = true; Helper.say("הגוף נמחק בכל צעד, גם כשהוא לא ארוך מדי, ולכן הנחש לא גדל. שים את 'מחק את סוף הגוף' בתוך 'אם אורך הגוף > אורך'.", false); }
         if (lvl.id === "a3" && g.score > 0 && !this.eatTold) { this.eatTold = true; Helper.say("יופי, נקודה! הנחש עוד לא גדל כי אין לו גוף, רק ראש. בשלב הבא נבנה לו גוף שגדל כשהוא אוכל.", false); }
         if (g.x !== px || g.y !== py) {
           // a jump of more than one tile means the head wrapped around the board
@@ -1651,6 +1654,7 @@ const BOT_FACE = `<svg viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12"
 const BOT = `<svg class="bot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="var(--accent)"/><rect x="14" y="19" width="24" height="14" rx="7" fill="var(--board)"/><circle cx="21" cy="26" r="3" fill="#9fe8f2"/><circle cx="31" cy="26" r="3" fill="#9fe8f2"/><line x1="26" y1="12" x2="26" y2="5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="var(--pink)"/></svg>`;
 
 // one color per stage group in the top path: design, engine, brain, AI
+const STAGE_ICON = ["brush", "game", "brain", "spark", "cards"];
 const STAGE_COL = ["#0b7a7a", "#b05a00", "#1666b0", "#b4245b", "#5b3fe6"]; // teal, orange, blue, pink, purple: clearly different hues
 function renderChrome() {
   const cIcon = c => icon(c.id === "snake" ? "game" : "cards");
@@ -1660,7 +1664,10 @@ function renderChrome() {
     const now = s.levels.includes(current.level), all = s.levels.every(l => Progress.doneSet.has(l.id));
     const go = s.levels.find(l => !Progress.doneSet.has(l.id)) || s.levels[0];
     const dots = s.levels.map(l => { n++; const dn = Progress.doneSet.has(l.id); return `<button class="dot${dn ? " done" : ""}" type="button" data-level="${l.id}" ${l === current.level ? 'aria-current="step"' : ""} aria-label="משימה ${n}: ${l.title}" data-tip="${esc(l.title)}">${dn ? icon("check") : n}</button>`; }).join("");
-    return `<div class="rstage${now ? " now" : ""}${all ? " done" : ""}" style="--sc:${STAGE_COL[si % STAGE_COL.length]}"><button class="sbadge" type="button" data-level="${go.id}" aria-label="שלב ${si + 1}: ${esc(s.short || s.name)}">${all ? icon("check") : si + 1}</button><div class="sinfo"><span class="sl">${s.short || s.name}</span><div class="dots">${dots}</div></div></div>`;
+    // closed rail: the current stage shows the current level number; other stages show their icon (or a check when done)
+    const lvlNo = current.course.levels.indexOf(current.level) + 1;
+    const face = now ? `<span class="lvno">${lvlNo}</span>` : all ? icon("check") : icon(STAGE_ICON[si % STAGE_ICON.length]);
+    return `<div class="rstage${now ? " now" : ""}${all ? " done" : ""}" style="--sc:${STAGE_COL[si % STAGE_COL.length]}"><button class="sbadge" type="button" data-level="${go.id}" aria-label="${esc(s.short || s.name)}${now ? `, משימה ${lvlNo}` : ""}" data-tip="${esc(s.short || s.name)}${now ? ` · משימה ${lvlNo}` : ""}">${face}</button><div class="sinfo"><span class="sl">${s.short || s.name}</span><div class="dots">${dots}</div></div></div>`;
   }).join("");
   const doneN = ALL_LEVELS.filter(l => Progress.doneSet.has(l.id)).length;
   const cl = current.course.levels; $("xpn").textContent = cl.filter(l => Progress.doneSet.has(l.id)).length; $("xpof").textContent = "/" + cl.length;
