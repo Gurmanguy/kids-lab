@@ -88,13 +88,27 @@ body { padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + 72px); }
 .rail .dot { --sc: inherit; width: 24px; height: 24px; font-size: 12px; }
 .rail .dot svg { width: 13px; height: 13px; }
 .rail .dot[aria-current="step"] { width: 26px; height: 26px; }
-.rprog { display: flex; align-items: center; gap: 8px; padding: 8px 6px 2px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.rprog .rpn { flex: none; width: 34px; text-align: center; }
-.rprog b { color: var(--ink); }
-.rprog .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; direction: rtl; }
-.rprog .bar i { display: block; height: 100%; width: 0; background: var(--go); transition: width .4s; }
-.rail .sinfo, .rail .rprog .bar { opacity: 0; transform: translateX(8px); transition: opacity .14s ease, transform .2s ease; }
-.rail:is(:hover, :focus-within, .open) :is(.sinfo, .rprog .bar) { opacity: 1; transform: none; transition-delay: .08s; }
+/* progress: a vertical tube that fills bottom to top through the stage colors, with a star on top.
+   At 100% everything in the rail turns gold and the star lights up. */
+.rprog { flex: 1; min-height: 96px; width: 46px; align-self: flex-start; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 8px; font-size: 12px; color: var(--muted); }
+.rprog .rpn { flex: none; text-align: center; white-space: nowrap; }
+.rprog b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pstar { flex: none; width: 26px; height: 26px; display: grid; place-items: center; }
+.pstar svg { width: 24px; height: 24px; fill: transparent; stroke: var(--line); stroke-width: 1.6; stroke-linejoin: round; transition: fill .4s, stroke .4s, filter .4s; }
+.tube { position: relative; flex: 1; width: 12px; max-height: 300px; border-radius: 99px; overflow: hidden; background: linear-gradient(to top, #0b7a7a 0%, #12b5cb 20%, #f2a33a 42%, #1c7ed6 68%, #ff5fa2 92%); box-shadow: inset 0 0 0 1px rgba(20, 18, 60, .08); }
+.tube .cover { position: absolute; inset: 0 0 auto 0; height: 100%; background: var(--line); transition: height .8s cubic-bezier(.2, .8, .2, 1); }
+.rail.gold { border-color: #f2c94c; }
+.rail.gold .tube { background: linear-gradient(to top, #e8a317, #ffd84d 60%, #fff1a8); box-shadow: 0 0 14px rgba(255, 216, 77, .75); }
+.rail.gold .pstar svg { fill: #ffd84d; stroke: #b07800; filter: drop-shadow(0 0 6px rgba(255, 216, 77, .9)); animation: twinkle 2.4s ease-in-out infinite; }
+.rail.gold .sbadge, .rail.gold .rstage.now .sbadge { background: #ffd84d; border-color: #e0a800; color: #5a3d00; box-shadow: none; }
+.rail.gold .rstage.now { background: color-mix(in srgb, #ffd84d 20%, var(--panel)); }
+.rail.gold .rprog b { color: #b07800; }
+.rail.shine .pstar svg { animation: pop .9s cubic-bezier(.2, .9, .25, 1.3), twinkle 2.4s ease-in-out .9s infinite; }
+@keyframes twinkle { 50% { transform: scale(1.12) rotate(8deg); filter: drop-shadow(0 0 10px rgba(255, 216, 77, 1)); } }
+@keyframes pop { 0% { transform: scale(.4) rotate(-40deg); } 60% { transform: scale(1.4) rotate(10deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tube .cover { transition: none; } .rail.gold .pstar svg, .rail.shine .pstar svg { animation: none; } }
+.rail .sinfo { opacity: 0; transform: translateX(8px); transition: opacity .14s ease, transform .2s ease; }
+.rail:is(:hover, :focus-within, .open) .sinfo { opacity: 1; transform: none; transition-delay: .08s; }
 .rail .course { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px; border: 0; background: transparent; border-radius: 11px; font-size: 14px; font-weight: 500; text-align: start; white-space: nowrap; }
 .rail .course:hover, .rail .course:focus-visible { background: var(--ws); }
 .rail .course[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
@@ -645,8 +659,11 @@ body.needpredict .run .lockq { display: grid; place-items: center; width: 20px; 
   <div class="rail-top"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></span><span class="rname">סדנת הבונים</span></div>
   <div class="rail-h">השלבים</div>
   <div class="path" id="path"></div>
-  <div class="rprog" data-tip="שלבים שהושלמו בפרויקט"><span class="rpn" dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span><span class="bar"><i id="xpbar"></i></span></div>
-  <div class="rail-sp"></div>
+  <div class="rprog" id="rprog" data-tip="שלבים שהושלמו בפרויקט. בסוף מחכה כוכב זהב!">
+    <span class="pstar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.3 6.3L12 16.8 6.4 20l1.3-6.3-4.8-4.3 6.4-.7z"/></svg></span>
+    <span class="tube" aria-hidden="true"><i class="cover" id="xpbar"></i></span>
+    <span class="rpn" dir="ltr"><b id="xpn">0</b><small class="xpof" id="xpof"></small></span>
+  </div>
   <div class="rail-h">הפרויקטים שלי</div>
   <div class="courses" id="courses"></div>
 </nav>
@@ -1628,7 +1645,7 @@ const BOT_FACE = `<svg viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12"
 const BOT = `<svg class="bot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="var(--accent)"/><rect x="14" y="19" width="24" height="14" rx="7" fill="var(--board)"/><circle cx="21" cy="26" r="3" fill="#9fe8f2"/><circle cx="31" cy="26" r="3" fill="#9fe8f2"/><line x1="26" y1="12" x2="26" y2="5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="var(--pink)"/></svg>`;
 
 // one color per stage group in the top path: design, engine, brain, AI
-const STAGE_COL = ["#0b7a7a", "#b05a00", "#c0392b", "#b4245b", "#5b3fe6"];
+const STAGE_COL = ["#0b7a7a", "#b05a00", "#1666b0", "#b4245b", "#5b3fe6"]; // teal, orange, blue, pink, purple: clearly different hues
 function renderChrome() {
   const cIcon = c => icon(c.id === "snake" ? "game" : "cards");
   $("courses").innerHTML = COURSES.map(c => `<button class="course" type="button" role="menuitem" data-course="${c.id}" aria-pressed="${current.course === c}"><span class="ci">${cIcon(c)}</span><span>${c.name}</span><span class="cp">${c.levels.filter(l => Progress.doneSet.has(l.id)).length}/${c.levels.length}</span></button>`).join("") + `<button class="course home" type="button" role="menuitem" id="homeBtn"><span class="ci">${icon("flag")}</span><span>מסך הפתיחה</span></button>`;
@@ -1641,7 +1658,12 @@ function renderChrome() {
   }).join("");
   const doneN = ALL_LEVELS.filter(l => Progress.doneSet.has(l.id)).length;
   const cl = current.course.levels; $("xpn").textContent = cl.filter(l => Progress.doneSet.has(l.id)).length; $("xpof").textContent = "/" + cl.length;
-  $("xpbar").style.width = cl.filter(l => Progress.doneSet.has(l.id)).length / cl.length * 100 + "%";
+  // the tube fills bottom to top: the cover over the colored tube shrinks from the top
+  const pct = cl.filter(l => Progress.doneSet.has(l.id)).length / cl.length * 100;
+  $("xpbar").style.height = (100 - pct) + "%";
+  const gold = pct >= 100, rail = $("rail");
+  if (gold && !rail.classList.contains("gold") && renderChrome.ready) { rail.classList.add("shine"); setTimeout(() => rail.classList.remove("shine"), 1600); }
+  rail.classList.toggle("gold", gold); renderChrome.ready = true;
   if (typeof fitTopbar === "function") fitTopbar();
 }
 function openLevel(course, level) {
