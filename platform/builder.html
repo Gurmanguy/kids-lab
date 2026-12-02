@@ -936,7 +936,7 @@ const COURSES = [
           concept: { w: "השוואה", c: "x == food.x && y == food.y", t: "המחשב לא 'רואה' אוכל. הבלוק 'אם הראש על האוכל' משווה מספרים: x של הראש שווה ל-x של האוכל, וגם y שווה ל-y של האוכל. רק אם שניהם נכונים, התשובה היא כן." },
           text: "יש אוכל על הלוח, אבל כשהראש עובר עליו לא קורה כלום. כבר יש בדיקה 'אם הראש על האוכל'. תחליט מה קורה בפנים: נקודה? אוכל חדש?",
           hint: "בתוך 'אם הראש על האוכל' שים: 'שנה נקודות ב-1' ו'שים תפוח במקום אקראי'.",
-          add: ["if_on_food"], uses: ["change_var", "place_food"],
+          add: ["if_on_food"], uses: ["change_var|V=score", "place_food"],
           starter: () => [folded(rawStart()), B("on_tick", {}, [...allDirRules().map(folded), B("if_on_food")]), B("on_arrows")],
           reqs: [{ t: "קיבלת נקודה ראשונה", test: g => g.score >= 1 }, { t: "3 נקודות", test: g => g.score >= 3 }],
           win: "המחשב משווה מספרים, ואתה לימדת אותו מתי אוכלים!" },
@@ -944,7 +944,7 @@ const COURSES = [
           concept: { w: "רשימה", c: "list", t: "רשימה זוכרת הרבה ערכים לפי הסדר. הגוף של הנחש הוא רשימה של משבצות. בכל צעד מוסיפים את הראש להתחלה ומוחקים מהסוף, וככה הנחש 'זוחל'. כשלא מוחקים, הוא גדל!" },
           text: "עכשיו יש לנחש גוף: בכל צעד הראש נכנס לרשימה 'גוף'. אבל שום דבר לא נמחק, אז הגוף גדל בלי סוף. תקן את זה, ותגרום לנחש לגדול רק כשהוא אוכל.",
           hint: "בסוף 'בכל צעד' הוסף: אם אורך הגוף > אורך, מחק את סוף הגוף. ובתוך חוק האכילה הוסף 'שנה אורך ב-1'.",
-          add: ["push_head", "pop_tail", "if_cmp", "set_var"], uses: ["change_var"],
+          add: ["push_head", "pop_tail", "if_cmp", "set_var"], uses: ["change_var|V=len"],
           starter: () => [folded(rawStart([B("set_var", { V: "len", N: "3" })])), B("on_tick", {}, [...allDirRules().map(folded), B("push_head"), eatRule()]), B("on_arrows")],
           reqs: [{ t: "לנחש יש גוף", test: g => g.body.length >= 3 }, { t: "הגוף לא גדל בלי סוף", test: g => g.steps > 8 && g.body.length <= g.len }, { t: "הנחש גדל כשהוא אוכל", test: g => g.len >= 5 && g.body.length >= 5 && g.body.length <= g.len }],
           win: "הנחש זוחל וגדל! בנית את זה עם רשימה." },
@@ -1466,8 +1466,9 @@ const Editor = {
   renderToolbox(level) {
     const groups = {};
     level.palette.forEach(t => (groups[DEF[t].cat] ||= []).push(t));
-    const nw = (level.isNew || level.add).filter(t => level.palette.includes(t)), uses = (level.uses || []).filter(t => level.palette.includes(t) && !nw.includes(t));
-    const card = t => `<div class="tool" data-help="${t}" data-tip="${esc(HELP[t] || "")}">${this.blockHTML(B(t), false)}</div>`;
+    const base = t => t.split("|")[0];
+    const nw = (level.isNew || level.add).filter(t => level.palette.includes(base(t))), uses = (level.uses || []).filter(t => level.palette.includes(base(t)) && !nw.includes(t));
+    const card = t => { const [type, pre] = t.split("|"); return `<div class="tool" data-help="${type}"${pre ? ` data-preset="${esc(pre)}"` : ""} data-tip="${esc(HELP[type] || "")}">${this.blockHTML(B(type, presetFields(pre)), false)}</div>`; };
     const focus = `<div class="group"><div class="group-h" style="--c:var(--pink)"><i></i>חדש בשלב</div>${nw.map(card).join("")}</div>` + (uses.length ? `<div class="group"><div class="group-h" style="--c:var(--accent)"><i></i>תצטרך גם</div>${uses.map(card).join("")}</div>` : "");
     const extra = level.palette.length > nw.length + uses.length;
     const more = extra ? `<button type="button" class="ghost-btn tbx-more" id="tbxMore">${this.showAll ? "רק הפעולות של השלב" : `כל הפעולות (${level.palette.length})`}</button>` : "";
@@ -1500,7 +1501,7 @@ document.addEventListener("pointerdown", e => {
   if (e.target.closest("select, input, button")) return;
   const src = e.target.closest("[data-new], [data-drag]"); if (!src) return;
   const lane = e.target.closest("[data-lane]"); if (lane) Editor.activeLane = lane.dataset.lane;
-  drag = { src, sx: e.clientX, sy: e.clientY, started: false, type: src.dataset.new || Editor.find(src.dataset.drag)?.n.type, moveId: src.dataset.drag };
+  drag = { src, sx: e.clientX, sy: e.clientY, started: false, type: src.dataset.new || Editor.find(src.dataset.drag)?.n.type, moveId: src.dataset.drag, preset: src.closest("[data-preset]")?.dataset.preset };
 });
 document.addEventListener("pointermove", e => {
   if (!drag) return;
@@ -1534,7 +1535,7 @@ document.addEventListener("pointerup", e => {
   if (!drag) return;
   const d = drag; drag = null;
   document.body.classList.remove("dragging-hat", "dragging-stmt", "dragging-cond"); d.ghost?.remove(); d.src.style.opacity = "";
-  if (!d.started) { if (d.src.dataset.new) addByTap(d.src.dataset.new); return; }
+  if (!d.started) { if (d.src.dataset.new) addByTap(d.src.dataset.new, d.preset); return; }
   const overToolbox = $("toolbox").contains(document.elementFromPoint(e.clientX, e.clientY));
   if (d.moveId) {
     const f = Editor.find(d.moveId);
@@ -1545,20 +1546,22 @@ document.addEventListener("pointerup", e => {
     f.list.splice(f.i, 1); if (dest === f.list && f.i < i) i--;
     dest.splice(i, 0, f.n); Editor.activeLane = d.target.ref; Editor.render();
   } else if (d.target) {
-    Editor.insert(B(d.type), d.target.ref, d.target.i); if (d.target.ref) Editor.activeLane = d.target.ref; Editor.render();
+    Editor.insert(B(d.type, presetFields(d.preset)), d.target.ref, d.target.i); if (d.target.ref) Editor.activeLane = d.target.ref; Editor.render();
   }
 });
 const isCond = t => ["wrap", "wrap2"].includes(DEF[t]?.kind);
+// "V=score,N=1" -> { V: "score", N: "1" }: an action offered already set up for this task
+const presetFields = pre => pre ? Object.fromEntries(pre.split(",").map(kv => kv.split("="))) : {};
 // a lane belongs to a condition (not to a start/loop block)
 function laneInCond(ref) { const n = ref && Editor.find(ref.split(":")[0])?.n; return !!n && DEF[n.type].kind !== "hat"; }
-function addByTap(type) {
-  const node = B(type);
+function addByTap(type, preset) {
+  const node = B(type, presetFields(preset));
   if (DEF[type].kind === "hat") Editor.insert(node);
   else { let ref = Editor.defaultLane(); if (isCond(type) && laneInCond(ref)) { Editor.activeLane = null; ref = Editor.defaultLane(); } if (!ref) return banner(false, "קודם צריך בלוק התחלה."); Editor.insert(node, ref); const host = Editor.find(ref.split(":")[0]); if (host) host.n.collapsed = false; }
   Editor.render();
   const el = document.querySelector(`.blk[data-id="${node.id}"]`); el?.scrollIntoView({ block: "nearest", behavior: "smooth" }); flash([node.id]); setTimeout(() => flash([]), 500);
 }
-$("toolbox").addEventListener("keydown", e => { const t = e.target.closest("[data-new]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); addByTap(t.dataset.new); } });
+$("toolbox").addEventListener("keydown", e => { const t = e.target.closest("[data-new]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); addByTap(t.dataset.new, t.closest("[data-preset]")?.dataset.preset); } });
 $("scripts").addEventListener("click", e => {
   const fb = e.target.closest("[data-fold]");
   if (fb) { const n = Editor.find(fb.dataset.fold).n; n.collapsed = !n.collapsed; Editor.render(); return; }
