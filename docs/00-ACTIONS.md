@@ -1,139 +1,109 @@
 # 00 · Action Plan
 
-Who does what, by phase and date.
-Legend: `[ ]` open · `[x]` done · 🎨 design approval · 🔒 freeze · 🚦 go / no-go decision
-
-Assumes work starts **Dec 1, 2026** and the board arrives **Dec 12–20**.
-
----
-
-## Status at a glance
-| # | Phase | Dates | Gate at the end |
-|---|---|---|---|
-| 0 | Foundations | Dec 1–7 | — |
-| 1 | Generic engine | Dec 4–14 | 🎨 Design approval #1 · **Dec 12** (fixes by Dec 16) |
-| — | Board arrives: Day-1 hardware tests | ~Dec 12–20 | Hardware report |
-| 2 | Content (3 games) | Dec 15 – Jan 4 | 🎨 Content approval #2 · **Dec 28** (fixes by Jan 4) |
-| 3 | Test & complete the platform | Jan 5–18 | 🔒 Platform freeze 1.0 · **Jan 18** |
-| 4 | Device OS architecture (parallel to 3) | Jan 5–11 | ✅ Architecture approval · **Jan 12** |
-| 5 | Biti OS 0.1 (menu, my games, player) | Jan 12–25 | 🎨 Device design approval #3 · **Jan 25** (fixes by Feb 1) |
-| 6 | Biti OS 0.2 (send over USB) | Jan 26 – Feb 8 | End-to-end transfer works |
-| 7 | Pilot with kids | Feb 9–22 | 🚦 Go / no-go for 15 units · **Feb 22** |
-| 8 | Classroom prep | March | Ready for the course |
+How we work: **waterfall for the foundations** (stages A–E, in order, each ending with a gate you approve), **then 1-week sprints**.
+No calendar dates. Tasks are sized for one evening.
+Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage starts)
 
 ---
 
-## Prerequisites (owner: you, by Dec 3)
-- [ ] **P1** Create a new GitHub repo (e.g. `kids-lab`) and connect it to the session
-- [ ] **P2** Choose the Snake control layout: **A** split buttons on both sides / **B** one-side D-pad
-- [ ] **P3** Confirm the 3 games: Snake · Catch the Fruit · Whack-a-Mole
-- [ ] **P4** Chrome or Edge on the computer, and a USB-C **data** cable
-- [ ] **P5** Recruit 2–3 kids aged 10–12 for testing (by Jan 5)
+## Where we are
+**Done**
+- [x] Docs 00–04, logo and Biti SVGs
+- [x] Research report: how kids learn to code, platform UIs, ML/AI for kids, course structure (`reports/`)
+- [x] `platform/builder.html`, version 2 of the prototype (`prototype.html` stays untouched as a reference):
+  - Less text: tooltips, one-line missions, Biti under the game with concept, hint and more buttons
+  - Predict before Run: a question tied to the Run button, checked against what really happened
+  - Device-frame preview: 12×10 board, one D-pad cross (layout B), device palette, food icons
+  - Actions panel; variables as tags; the goal as a mission card; compact game memory with the score starred
+  - Side rail: stages (color and number), vertical progress tube with a gold finish, projects
+  - Keeps playing after the goal; the board wraps around before walls are taught
+  - No conditions inside conditions; bigger drop targets
+  - Fits small laptops (1366×768)
+
+**Decisions made**
+| Topic | Decision |
+|---|---|
+| What runs on the device | Fixed, optimized game templates + the kid's settings + a limited rule table. Games can't be broken |
+| Controls | Layout B: one D-pad cross beside a 12×10 board (480 px board + 320 px pad) |
+| Class | 1 teacher, 10–25 kids aged 8–12, each with a Windows laptop and a screen. 45 min weekly, 10 months |
+| POC audience | Smart 8–10 year olds; 3 projects, each built on the platform and sent to the screen |
+| Language | Hebrew, RTL, addressing boys |
+| Accounts | Username + password with a profile per kid (Google later) |
+| Difficulty | Set per class or group, not chosen by the kid |
+| Naming | The toolbox items are **Actions** (פעולות) |
+| Hosting | Local for the POC is fine |
+
+## Open decisions (you lead, Stage A)
+- [ ] **D1 AI in the course**: what role does generative AI play, if any, for under-13s? (The research says teacher-run only.)
+- [ ] **D2 Games 2 and 3**: Whack-a-Mole + Catch the Fruit, or swap one for a Pac-Man-lite chase (the best fit for ML)?
+- [ ] **D3 ML unit in the POC**: the "three snake brains" (rules → learns from my play → learns from reward), or less?
+- [ ] **D4 Order of actions**: add a short "order" level, and/or let the engine run fixed phases (move → eat → body → walls)?
+- [ ] **D5 Star**: the star means score, so remove it from the food list?
+- [ ] **D6 Teacher view**: in the POC or later?
 
 ---
 
-## Phase 0 · Foundations (Dec 1–7)
+## Stage A · Decisions and scope
+**You:** lead discussions D1–D6 (one per evening is fine)
+**Claude:** a one-page summary per decision with options and a recommendation; record each result here
+- [ ] 🚦 **Gate A:** D1–D3 decided (D4–D6 may wait for Stage C)
+
+## Stage B · Contracts (what the platform and the device agree on)
 **Claude**
-- [ ] Move the prototype (`platform-prototype.html`) into the repo with a clean folder structure
-- [ ] Commit docs 00–04 under `docs/`
-- [ ] Draft the **5 contracts** (see `04-ARCHITECTURE.md`)
-- [ ] Draw the first **icon set** (~30 icons, 32×32, device palette only)
-- [ ] Finalize the **logo** and **Biti** as SVG
+- [ ] Device profile v1 (`contracts/device-profile.json`): 12×10, layout B, limits from `01-DEVICE-CONSTRAINTS.md`
+- [ ] Game file format v1: template id + settings + rule table + version
+- [ ] Rule menu for the Snake template (the Block Book for one game): every WHEN and DO, and what it does exactly
+- [ ] Symbol dictionary final (`03-DESIGN-SYSTEM.md` §6.1)
+- [ ] USB protocol draft: hello, list, put game, delete
+- [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
 
-**You**
-- [ ] Review `01-DEVICE-CONSTRAINTS.md` and `02-GUIDELINES.md`
-- [ ] Review the visual direction in `03-DESIGN-SYSTEM.md`
-
-## Phase 1 · Generic engine (Dec 4–14)
+## Stage C · Engine and rule rows (platform)
 **Claude**
-- [ ] **Generic grid engine**: world, entities, variables, events, actions. No UI inside
-- [ ] **Seeded random** (PRNG) instead of `Math.random`
-- [ ] Port the Snake course to the new engine (all levels still pass)
-- [ ] **Device preview** at 800×480 with the touch controls chosen in P2
-- [ ] **Constraint checker** that warns using the device profile
-- [ ] Replace emoji with icons from the set
-- [ ] **Symbol dictionary**: one fixed symbol per game idea (score = star, lives = heart, time = clock...), used the same way on the platform and the device (`03-DESIGN-SYSTEM.md` §6.1)
-- [ ] **Prepare Day-1 code**: hello world, touch test, draw-speed test, USB echo test, step-by-step flashing guide
+- [ ] Grid engine with no UI: integers only, seeded random, fixed step order
+- [ ] Snake template on the engine
+- [ ] WHEN → DO rule-row editor, in the builder's look and layout
+- [ ] Step mode that runs one action at a time, with numbered actions in the loop
+- [ ] Constraint checker against the device profile
+- [ ] Reference solution per level + an automated "every level passes" check
+- [ ] Port the Snake course to rule rows (content fixes wait for the sprints)
+- [ ] 🚦 **Gate C:** you play it start to finish and approve the design
 
-**You**
-- [ ] 🎨 **Dec 12 · Design approval #1**: device preview, icons, buttons, layout
-- [ ] Send notes by Dec 13
-
-**Claude**
-- [ ] Fixes by **Dec 16**
-
-## Day 1 · The board arrives (~Dec 12–20)
-**You** (about 2 hours, following `01-DEVICE-CONSTRAINTS.md` §7)
-- [ ] Waveshare demo runs: screen and touch work
-- [ ] Smoothness: scrolling, flicker
-- [ ] Computer detects the board (COM port / serial port)
-- [ ] Flash our hello world
-- [ ] Touch test: dot appears exactly under the finger
-- [ ] Draw-speed test
-- [ ] USB echo test
+## Stage D · Device Day 1 (as soon as the screen arrives; can run alongside B or C)
+**Claude (before it arrives):** test firmware + a flash-from-Chrome page (no installs)
+**You (about 2 hours):** run the checklist in `01-DEVICE-CONSTRAINTS.md` §7, plus:
+- [ ] Screen, touch, smoothness, draw speed, USB echo
+- [ ] **Save-while-drawing test:** write a 16 KB file while the screen animates, to flash vs the SD card. (Flash writes can make RGB screens glitch.)
 - [ ] Send photos and results
+- [ ] 🚦 **Gate D:** hardware report; device profile updated with real numbers; flash or SD chosen for storing games
 
+## Stage E · Device player 0.1
 **Claude**
-- [ ] Update the device profile with the measured values
-- [ ] Fix settings if anything failed
+- [ ] Screens: boot, menu, my games, game, receive
+- [ ] Snake template in C++, reading the same game file
+- [ ] Input: D-pad, swipe, input queue of 2
+- [ ] Receive a game over USB and store it
+**You:** flash each build and report
+- [ ] 🚦 **Gate E:** a game built on the platform is sent and plays on the screen
 
-## Phase 2 · Content (Dec 15 – Jan 4)
-**Claude**
-- [ ] **Content authoring guide** + level template (data file)
-- [ ] **Catch the Fruit** course (6–7 levels)
-- [ ] **Whack-a-Mole** course (6–7 levels)
-- [ ] Polish the **Snake** course on the new engine
-- [ ] Automated check: every level passes with its reference solution
+---
 
-**You**
-- [ ] 🎨 **Dec 28 · Content approval #2**: play all 3 courses start to finish
+## Then: 1-week sprints
+**Rhythm:** at the start of the week you pick from the backlog; Claude builds during the week; at the weekend you try it and send notes (a screenshot + one sentence each). Every sprint ends with something you can click.
 
-**Claude**
-- [ ] Fixes by **Jan 4**
+**Backlog** (top = next)
+1. Snake content pass: order of actions (D4), level 5 body (still failing in your test), reference solutions
+2. Accounts: username/password and kid profiles; saved work per kid
+3. Game 2 (per D2): template, rule menu, course
+4. Game 3 (per D2)
+5. ML unit (per D3)
+6. Golden tests: the same game, input and seed give the same result in JS and C++
+7. Teacher view (per D6)
+8. Kid tests: 2–3 kids, fixed script
+9. Pilot with a class, then a go / no-go for 15 units
+10. Classroom prep: batteries, cases, teacher guide
 
-## Phase 3 · Test & complete (Jan 5–18)
-**Claude**
-- [ ] Kid test script (what to ask, what to note)
-- [ ] **Golden tests**: 20 games × fixed input sequence × fixed seed, each producing a state fingerprint
-- [ ] Fixes and polish
-
-**You**
-- [ ] Run tests with 2–3 kids and report
-- [ ] 🔒 **Jan 18 · Platform freeze 1.0**
-
-## Phase 4 · Device OS architecture (Jan 5–11, parallel to Phase 3)
-**Claude**
-- [ ] Detailed Biti OS architecture (tasks, memory, screens, player, USB)
-
-**You**
-- [ ] ✅ **Jan 12 · Architecture approval**
-
-## Phase 5 · Biti OS 0.1 (Jan 12–25)
-**Claude**
-- [ ] Screens: boot, menu, my games, game
-- [ ] C++ player + the 3 games built in
-- [ ] Input service: buttons, swipe, tap, input queue of 2
-
-**You**
-- [ ] Flash each build and report
-- [ ] 🎨 **Jan 25 · Device design approval #3** ("in-hand" test)
-
-**Claude**
-- [ ] Fixes by **Feb 1**
-
-## Phase 6 · Biti OS 0.2: send over USB (Jan 26 – Feb 8)
-**Claude**
-- [ ] USB protocol on both sides
-- [ ] Save, list, delete games
-- [ ] Golden tests: device vs browser
-
-**You**
-- [ ] Test sending end to end
-
-## Phase 7 · Pilot (Feb 9–22)
-- [ ] (You) Kids build, send, and play
-- [ ] (Claude) Fixes during the pilot
-- [ ] 🚦 **Feb 22 · Go / no-go**: order 15 units? battery? case?
-
-## Phase 8 · Classroom prep (March)
-- [ ] Batteries, cases, classroom kit, teacher guide
+## Content issues found so far (for the content sprint)
+- Level 5 (body): order of actions is critical and hard to see; still not passing in your run
+- Conditions inside conditions are blocked for now; revisit with rule rows
+- Level 4 (eating): the snake doesn't grow yet; Biti explains, but kids may still expect it
+- Too many new actions in some levels (design 8, first engine level 6); target 1–3

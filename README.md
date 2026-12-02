@@ -14,13 +14,12 @@ A platform where kids aged 8–12 learn to code and to work with AI by building 
 |---|---|
 | `docs/` | Project documents (English) |
 | `docs/assets/` | Logo and Biti SVG files |
-| `platform/prototype.html` | Current platform prototype. Single file, open it in Chrome |
+| `platform/builder.html` | Current platform prototype (v2). Single file, open it in Chrome |
+| `platform/prototype.html` | First prototype, kept unchanged as a reference |
+| `reports/` | Research report |
 
 ## Current status
-- Platform prototype: Snake course with 9 levels (design, build the engine, teach the snake, AI). Hebrew, RTL.
-- Hardware: Waveshare ESP32-S3-Touch-LCD-5 (800×480, touch) ordered for the POC.
-- Next: Phase 0 in `docs/00-ACTIONS.md`.
-
-## Open decisions
-- Snake control layout: A (split buttons on both sides) or B (one-side D-pad)
-- Confirm the 3 sample games: Snake, Catch the Fruit, Whack-a-Mole
+- `platform/builder.html` is the current prototype (v2). `platform/prototype.html` is kept unchanged as the reference.
+- Research report: `reports/Kids coding and AI course research.md`.
+- Hardware: Waveshare ESP32-S3-Touch-LCD-5 (800×480, touch) on its way.
+- Next: Stage A (decisions) in `docs/00-ACTIONS.md`.
