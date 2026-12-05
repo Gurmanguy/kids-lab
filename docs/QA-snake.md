@@ -3,7 +3,7 @@
 Mockup: `design/mockups/rule-editor.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 330 of 330 checks** (`rule-editor.html#selftest`, headless Edge).
+**Automatic: PASS, 347 of 347 checks** (`rule-editor.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C13, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)

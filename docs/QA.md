@@ -63,6 +63,7 @@ Rules for the flow:
 | P4 Icons | No icon is clipped at any size used (tile 22px, phase badge 18px, panel 24px) |
 | P5 Navigation | Every rail mission opens its mission; the project and home buttons open their screens |
 | P6 No errors | The browser console has no errors after clicking everything |
+| P7 Goal card on mission change | "Next mission": the goal card shows big in the middle, tasks light up, then it returns. Jumping from the rail (or restarting): the card stays in place with a short yellow border |
 
 ## 5. How to run
 

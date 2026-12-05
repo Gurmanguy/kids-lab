@@ -114,8 +114,8 @@ body.drag-act .then:not(.full) .slot{display:inline-flex;border-color:var(--acce
 .prev:hover{border-color:var(--accent);color:var(--accent)}
 .goalfly{pointer-events:auto;cursor:pointer;box-shadow:0 30px 80px rgba(20,18,60,.45)!important}
 .dim{position:fixed;inset:0;z-index:89;background:rgba(20,18,60,.35)}
-.goal.pulse{animation:gpulse .9s ease}
-@keyframes gpulse{30%{box-shadow:0 0 0 6px #ffd84d,0 10px 24px rgba(31,27,69,.3)}}
+.goal.pulse{animation:gpulse 1.6s ease}
+@keyframes gpulse{15%,70%{box-shadow:0 0 0 4px #ffd84d,0 0 22px rgba(255,216,77,.55),0 10px 24px rgba(31,27,69,.3)}}
 .drop{height:44px;border-radius:12px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--muted);font:500 13px var(--fb)}
 body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
 .phase.ok.over .drop{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
@@ -748,8 +748,12 @@ function openLevel(lv, fresh, quiet){
   $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
   $("#nextBtn").hidden=true;
   renderPredict(); renderBuild(); renderPalette(); renderGoals(); renderRail(); renderControls();
-  say(lv.intro, true); persist(); if(!quiet) flyGoal();
+  say(lv.intro, true); persist();
+  goalShow = quiet===true ? "none" : quiet==="next" ? "fly" : "pulse";
+  if(goalShow==="fly") flyGoal(); else if(goalShow==="pulse") pulseGoal();
 }
+// in place: the goal card gets a yellow border for a moment (used when jumping between missions)
+function pulseGoal(){ if(QA) return; const g=$("#goal"); g.classList.remove("pulse"); void g.offsetWidth; g.classList.add("pulse"); setTimeout(()=>g.classList.remove("pulse"),1600); }
 function newGame(){ S=newState(); overlay(null); renderBoard(); renderMem(true); highlight([]); }
 
 /* ---------- predict ---------- */
@@ -991,10 +995,10 @@ function renderGoals(){
 function say(t, quiet){ if(!t) return; $("#say").innerHTML=arrowify(esc(t)); if(quiet) return; const b=$("#bubble"); b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),700); }
 $("#conceptBtn").onclick=()=>say(LV.concept);
 $("#hintBtn").onclick=()=>say(LV.hint);
-$("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n]);
+$("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n], false, "next");
 
 /* ---------- the goal card: big in the middle, then back to its place ---------- */
-let flyAnim=null;
+let flyAnim=null, goalShow="none";
 function flyGoal(){
   if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches || !$("#home").hidden) return;
   if(flyAnim){ flyAnim.finish(); }
@@ -1154,6 +1158,8 @@ function selftest(){
     try{
       $("#rail").querySelector(`[data-lv="${lv.n}"]`).click();
       ok(LV===lv && $("#bTitle").textContent===lv.title, tag+" P5 rail opens mission");
+      ok(goalShow==="pulse", tag+" P7 jumping from the rail highlights the goal card in place");
+      if(lv.n<9){ $("#nextBtn").click(); ok(goalShow==="fly" && LV.n===lv.n+1, tag+" P7 next mission shows the goal card in the middle"); $("#rail").querySelector(`[data-lv="${lv.n}"]`).click(); }
       const before=rules.length;
       if(lv.palette.when.length){ const w=lv.palette.when[0]; ok(applyDrop({kind:"when",id:w},T[w].ph) && rules.length===before+1, tag+" B2 trigger drop makes a rule");
         const other=PH.find(p=>!p.fixed && p.id!==T[w].ph); ok(!applyDrop({kind:"when",id:w},other.id), tag+" B2 wrong phase refused"); }
