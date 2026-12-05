@@ -1,7 +1,7 @@
 # 00 · Action Plan
 
 How we work: **waterfall for the foundations** (stages A–E, in order, each ending with a gate you approve), **then 1-week sprints**.
-We build **one game at a time, end to end** (template → rules → course → device). Whack-a-Mole goes first and proves the whole chain; Snake and Flappy follow.
+We build **one game at a time, end to end** (template → rules → course → device). **Snake goes first** (it is the furthest along) and proves the whole chain; then Whack-a-Mole, then Flappy. In the course, kids still meet them easiest first: Whack-a-Mole → Snake → Flappy.
 No calendar dates. Tasks are sized for one evening.
 Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage starts)
 
@@ -56,7 +56,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **Claude**
 - [ ] Device profile v1 (`contracts/device-profile.json`): 12×10, layout B, limits from `01-DEVICE-CONSTRAINTS.md`
 - [ ] Game file format v1: template id + settings + rule table + version
-- [ ] Rule menu (the Block Book) for **Whack-a-Mole**: every WHEN and DO, and what it does exactly. Snake and Flappy get theirs in their own sprints
+- [ ] Rule menu (the Block Book) for **Snake** (`contracts/snake-rules.md`): every WHEN and DO, and what it does exactly. Whack-a-Mole and Flappy get theirs in their own sprints
 - [ ] Symbol dictionary final (`03-DESIGN-SYSTEM.md` §6.1)
 - [ ] USB protocol draft: hello, list, put game, delete
 - [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
@@ -64,13 +64,13 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Stage C · Engine and rule rows (platform)
 **Claude**
 - [ ] Grid engine with no UI: integers only, seeded random, fixed step order
-- [ ] **Whack-a-Mole template** on the engine (tap a tile, random moles, timer, score)
+- [ ] **Snake template** on the engine (movement, body, food, walls or wrap-around)
 - [ ] WHEN → DO rule-row editor, in the builder's look and layout
 - [ ] Step mode that runs one action at a time, with numbered actions in the loop
 - [ ] Constraint checker against the device profile
-- [ ] **Whack-a-Mole course** (the kids' first project, easiest first)
+- [ ] **Snake course on rule rows**, with the content fixes: order of actions (D4), level 5 body
 - [ ] Reference solution per level + an automated "every level passes" check
-- [ ] 🚦 **Gate C:** you play Whack-a-Mole start to finish and approve the design
+- [ ] 🚦 **Gate C:** you play Snake start to finish and approve the design
 
 ## Stage D · Device Day 1 (as soon as the screen arrives; can run alongside B or C)
 **Claude (before it arrives):** test firmware + a flash-from-Chrome page (no installs)
@@ -84,11 +84,11 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Stage E · Device player 0.1
 **Claude**
 - [ ] Screens: boot, menu, my games, game, receive
-- [ ] Whack-a-Mole template in C++, reading the same game file
-- [ ] Input: tap a tile, input queue of 2
+- [ ] Snake template in C++, reading the same game file
+- [ ] Input: D-pad and swipe, input queue of 2
 - [ ] Receive a game over USB and store it
 **You:** flash each build and report
-- [ ] 🚦 **Gate E:** a Whack-a-Mole game built on the platform is sent and plays on the screen
+- [ ] 🚦 **Gate E:** a Snake game built on the platform is sent and plays on the screen
 
 ---
 
@@ -96,7 +96,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **Rhythm:** at the start of the week you pick from the backlog; Claude builds during the week; at the weekend you try it and send notes (a screenshot + one sentence each). Every sprint ends with something you can click.
 
 **Backlog** (top = next)
-1. **Snake, end to end:** rule menu, template, port the course to rule rows, content pass (order of actions D4, level 5 body, reference solutions), C++ template, swipe input
+1. **Whack-a-Mole, end to end:** rule menu, template, course (the kids' first project), C++ template, tap-a-tile input
 2. Accounts: username/password and kid profiles; saved work per kid
 3. **Flappy bird, end to end:** rule menu, template, course, C++ template, tap-to-flap
 4. **ML on Flappy** (per D3, kept small): the bird learns from my play and plays on the screen

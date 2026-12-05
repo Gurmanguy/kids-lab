@@ -1,0 +1,127 @@
+# Snake · Rule menu (Block Book v0.1, draft for review)
+
+This is the contract for the Snake game: what the kid can build, and exactly what each piece does.
+The platform (JS) and the device (C++) both implement this document, and nothing else.
+
+Status: **draft, waiting for your review**. Questions for you are marked **❓**.
+
+---
+
+## 1. The idea in one picture
+A Snake game is three layers:
+
+| Layer | Who decides | Examples | Can the kid break it? |
+|---|---|---|---|
+| **Template** (fixed) | We do, once, in optimized code | Moving the snake, drawing, the body list, collisions, food placement, buttons | No |
+| **Design** (settings) | The kid picks from fixed options | Name, colors, food icon, speed, walls on or off | No, every option is valid |
+| **Rules** (rule table) | The kid builds them as WHEN → DO rows | "When the head touches food → +1 point, grow by 1, new food" | No, see §6 "Always playable" |
+
+Only the design and the rules travel to the device (a few hundred bytes). The template is already on the device.
+
+## 2. Design (settings)
+| Setting | Hebrew label | Options | Default |
+|---|---|---|---|
+| `title` | שם המשחק | Text, up to 20 characters | "הנחש שלי" |
+| `snakeColor` | צבע הנחש | Palette colors: cyan, mint, purple, orange, pink, yellow | cyan |
+| `food` | האוכל | apple, cherry, diamond, coin, heart (star is the score symbol) | apple |
+| `shape` | צורת הנחש | round, square, pixel | round |
+| `speed` | מהירות | 2–8 steps per second | 4 |
+| `startLength` | אורך התחלה | 2–5 | 3 |
+| `walls` | קירות | on (hitting a wall ends the game) / off (the snake comes out the other side) | off |
+| `controls` | שליטה | D-pad + swipe (both always work) | — |
+
+## 3. The step: fixed phases
+Every game step runs the same phases in the same order. The kid never orders the phases, only the rules inside a phase.
+This answers most of **D4 (order of actions)**: the order that broke level 5 is now fixed by the template.
+
+| # | Phase | Hebrew title in the editor | What runs |
+|---|---|---|---|
+| 1 | Input | כשלוחצים | Rules triggered by a button or swipe since the last step (queue of 2) |
+| 2 | Brain | המוח של הנחש | Rules that decide where to turn (autoplay levels only) |
+| 3 | Move | הנחש זז | Template: the head moves one tile; the tail follows unless the snake is growing |
+| 4 | Touch | כשנוגעים | Rules for touching food, a wall, or the body, in that order |
+| 5 | Every step | בכל צעד | Rules that run every step |
+| 6 | Checks | בדיקות | Score and length conditions (win, speed up...) |
+
+Inside a phase, rules run top to bottom, and the editor numbers them 1, 2, 3.
+
+## 4. WHEN (triggers)
+Each rule has exactly one trigger and at most one extra condition. There is no nesting.
+
+| ID | Hebrew (as the kid sees it) | Phase | Meaning |
+|---|---|---|---|
+| `start` | כשהמשחק מתחיל | before step 1 | Once, when the game starts |
+| `press_up/down/left/right` | כשלוחצים ↑ / ↓ / ← / → | 1 | The button was pressed, or the board was swiped, in that direction |
+| `food_dir_up/down/left/right` | אם האוכל למעלה / למטה / מימין / משמאל | 2 | The food is in that direction from the head |
+| `danger_ahead` | אם יש סכנה לפניי | 2 | The next tile is a wall (when walls are on) or the body |
+| `touch_food` | כשהראש נוגע באוכל | 4 | The head is on the food tile |
+| `touch_wall` | כשהראש נוגע בקיר | 4 | Walls are on and the head left the board |
+| `touch_body` | כשהראש נוגע בגוף | 4 | The head is on a body tile |
+| `every_step` | בכל צעד | 5 | Every step |
+| `every_n` | כל N צעדים | 5 | Every N steps (N = 5, 10, 20) |
+| `score_at` | כשהנקודות מגיעות ל-N | 6 | Once, when the score first reaches N (N = 3, 5, 10, 15, 20) |
+| `length_at` | כשהאורך מגיע ל-N | 6 | Once, when the length first reaches N |
+
+**Extra condition (optional, one per rule):** `score ≥ N`, `length ≥ N`, `speed < N`. Example: "כשהראש נוגע באוכל, **אם** הנקודות ≥ 10 → מהירות +1".
+
+## 5. DO (actions)
+A rule has 1–3 actions, run left to right in reading order (right to left in Hebrew).
+
+| ID | Hebrew | What it does | Limits |
+|---|---|---|---|
+| `turn_up/down/left/right` | פנה ↑ / ↓ / ← / → | Sets the next direction. Asking to go straight back is ignored (no U-turn into yourself) | — |
+| `turn_safe` | פנה לכיוון בטוח | Picks a direction with no wall or body, preferring the one closer to the food | — |
+| `score_add` | נקודות +N | Adds N to the score | N = 1, 2, 5; score 0–999 |
+| `score_sub` | נקודות −N | Subtracts N | Never below 0 |
+| `grow` | הנחש גדל ב-N | The tail stays in place for N steps | Length up to 40 |
+| `shrink` | הנחש קטן ב-N | Removes N tail tiles | Never below 2 |
+| `food_new` | אוכל במקום חדש | Moves the food to a random free tile (seeded random) | — |
+| `speed_up` / `speed_down` | מהירות +1 / −1 | Changes steps per second | Stays within 2–8 |
+| `game_over` | סוף המשחק | Ends the game: "המשחק נגמר" + score | — |
+| `win` | ניצחון! | Ends the game with a win screen | — |
+| `message` | הודעה: … | Shows a short message for 2 seconds | Up to 40 characters |
+
+## 6. Always playable (the template's safety net)
+The kid can build almost anything, and the game still works:
+- **No food on the board** after a step → the template places food (so a game never gets stuck).
+- **Walls on, but no `touch_wall` rule** → hitting a wall still ends the game (the template's default).
+- **Walls off** → the snake comes out the other side; `touch_wall` never fires.
+- **Touching the body with no rule** → nothing happens (the snake passes through). A gentle default; ❓ or should it end the game?
+- **No input rules** → the template's default turning works (buttons turn the snake). ❓ or should the kid have to build controls, as in the current level 3?
+- **All numbers are clamped** to the limits above, so no rule can produce an invalid state.
+
+## 7. Limits (from the device profile)
+- Up to **24 rules**, up to **3 actions** per rule, **1** extra condition per rule, no nesting
+- Board **12×10**, **2–8** steps per second
+- Rule table + design **under 2 KB** in the game file (the format allows 16 KB)
+
+## 8. How it is stored (example)
+```json
+{
+  "formatVersion": 1,
+  "template": "snake",
+  "design": { "title": "הנחש המהיר", "snakeColor": "cyan", "food": "apple", "shape": "round", "speed": 4, "startLength": 3, "walls": true },
+  "seed": 12345,
+  "rules": [
+    { "when": "press_up", "do": [["turn_up"]] },
+    { "when": "touch_food", "do": [["score_add", 1], ["grow", 1], ["food_new"]] },
+    { "when": "touch_food", "if": ["score_ge", 10], "do": [["speed_up"]] },
+    { "when": "touch_body", "do": [["game_over"]] },
+    { "when": "score_at", "n": 20, "do": [["win"]] }
+  ]
+}
+```
+
+## 9. How the current course maps to this
+| Current level | Becomes |
+|---|---|
+| 1 Design | Design settings (§2) |
+| 2–6 "Building the engine" (x, y, lists, edges) | **Platform-only lessons** about how a game engine works inside. They don't produce a game for the device. ❓ keep them in the POC? |
+| 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
+| 9 "AI design" | Removed from the POC (D1) |
+
+## Questions for you
+1. ❓ Should touching the body end the game by default, or only when the kid adds that rule?
+2. ❓ Should the arrows work by default, or does the kid build the controls (as in level 3 today)?
+3. ❓ Should the "building the engine" levels (x, y, lists) stay in the POC as platform-only lessons, or does the POC start straight from rules?
+4. ❓ Do the fixed phases (§3) answer D4 for you, or do you still want a short "order" level?
