@@ -1,0 +1,477 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T20:00:00Z"
+ },
+ "title": "Kids Lab Design System",
+ "namespace": "KidsLab",
+ "libraries": [],
+ "sections": {},
+ "groups": [
+  "Code ideas",
+  "Snake actions",
+  "Snake triggers",
+  "Symbols",
+  "Food"
+ ],
+ "assetGroups": {
+  "Code ideas": {
+   "name": "Code ideas",
+   "tile": "s",
+   "order": [
+    "when.svg",
+    "start.svg",
+    "loop.svg",
+    "every-step.svg",
+    "if.svg",
+    "else.svg",
+    "compare.svg",
+    "variable.svg",
+    "list.svg",
+    "random.svg",
+    "timer.svg",
+    "order.svg"
+   ],
+   "files": {
+    "when.svg": {
+     "name": "when.svg",
+     "blob": "c9d9abba288e8aff546ddd96ec537190",
+     "size": 304,
+     "type": "image/svg+xml"
+    },
+    "start.svg": {
+     "name": "start.svg",
+     "blob": "0de08dc5847fa198ca39b903f3bee8eb",
+     "size": 303,
+     "type": "image/svg+xml"
+    },
+    "loop.svg": {
+     "name": "loop.svg",
+     "blob": "cf18d44f3e257c5b0ddf39b8e58aa917",
+     "size": 353,
+     "type": "image/svg+xml"
+    },
+    "every-step.svg": {
+     "name": "every-step.svg",
+     "blob": "60c3c557038ab59bb16222549ad671ac",
+     "size": 357,
+     "type": "image/svg+xml"
+    },
+    "if.svg": {
+     "name": "if.svg",
+     "blob": "8fc416df16bb4674d4253c89b06cb60f",
+     "size": 357,
+     "type": "image/svg+xml"
+    },
+    "else.svg": {
+     "name": "else.svg",
+     "blob": "1c7a2e64fff3a9d9e74663a8aa401b07",
+     "size": 325,
+     "type": "image/svg+xml"
+    },
+    "compare.svg": {
+     "name": "compare.svg",
+     "blob": "1d3f21af65f90976aa63f3fb66c6deeb",
+     "size": 326,
+     "type": "image/svg+xml"
+    },
+    "variable.svg": {
+     "name": "variable.svg",
+     "blob": "1bcb179f55b41e56d8ebcd224141812a",
+     "size": 334,
+     "type": "image/svg+xml"
+    },
+    "list.svg": {
+     "name": "list.svg",
+     "blob": "f229ef9579547ff1845b4550cc1f4695",
+     "size": 438,
+     "type": "image/svg+xml"
+    },
+    "random.svg": {
+     "name": "random.svg",
+     "blob": "1807e207c208d84a49917376fbf5642f",
+     "size": 491,
+     "type": "image/svg+xml"
+    },
+    "timer.svg": {
+     "name": "timer.svg",
+     "blob": "4b17c864846a6c392b2e5ce9a06b40cf",
+     "size": 327,
+     "type": "image/svg+xml"
+    },
+    "order.svg": {
+     "name": "order.svg",
+     "blob": "005889b8e9ae8c5eebfbb02702aafe11",
+     "size": 333,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Snake actions": {
+   "name": "Snake actions",
+   "tile": "s",
+   "order": [
+    "turn-up.svg",
+    "turn-down.svg",
+    "turn-left.svg",
+    "turn-right.svg",
+    "turn-safe.svg",
+    "grow.svg",
+    "shrink.svg",
+    "food-new.svg",
+    "speed-up.svg",
+    "speed-down.svg",
+    "score-add.svg",
+    "score-sub.svg",
+    "game-over.svg",
+    "win.svg",
+    "message.svg"
+   ],
+   "files": {
+    "turn-up.svg": {
+     "name": "turn-up.svg",
+     "blob": "db4fbc11069da4c0a7a4dba5a248470c",
+     "size": 299,
+     "type": "image/svg+xml"
+    },
+    "turn-down.svg": {
+     "name": "turn-down.svg",
+     "blob": "180271a5f51bdb50f301f7b3f619b8b1",
+     "size": 299,
+     "type": "image/svg+xml"
+    },
+    "turn-left.svg": {
+     "name": "turn-left.svg",
+     "blob": "d22841e7d4fc8b05857f9df8737f7e7a",
+     "size": 300,
+     "type": "image/svg+xml"
+    },
+    "turn-right.svg": {
+     "name": "turn-right.svg",
+     "blob": "7fd4d3e336eb698f7282873b70ec2154",
+     "size": 299,
+     "type": "image/svg+xml"
+    },
+    "turn-safe.svg": {
+     "name": "turn-safe.svg",
+     "blob": "4e6a988a50d15ea72fb2ca7ffe2e6918",
+     "size": 341,
+     "type": "image/svg+xml"
+    },
+    "grow.svg": {
+     "name": "grow.svg",
+     "blob": "ee9e1b8c993e75ea0345c1f9e6dd84fa",
+     "size": 391,
+     "type": "image/svg+xml"
+    },
+    "shrink.svg": {
+     "name": "shrink.svg",
+     "blob": "3ac8c7cc409e9ec9c71a31b9ca407156",
+     "size": 384,
+     "type": "image/svg+xml"
+    },
+    "food-new.svg": {
+     "name": "food-new.svg",
+     "blob": "6431725a59ae5521777d20a064a9ec8c",
+     "size": 409,
+     "type": "image/svg+xml"
+    },
+    "speed-up.svg": {
+     "name": "speed-up.svg",
+     "blob": "18a688e9efc9fc0c7256db87454909d2",
+     "size": 303,
+     "type": "image/svg+xml"
+    },
+    "speed-down.svg": {
+     "name": "speed-down.svg",
+     "blob": "ddefa5dd54f7449f999804cf272686e3",
+     "size": 298,
+     "type": "image/svg+xml"
+    },
+    "score-add.svg": {
+     "name": "score-add.svg",
+     "blob": "f0f24a0e5bb6e4d81b36ce706b994487",
+     "size": 377,
+     "type": "image/svg+xml"
+    },
+    "score-sub.svg": {
+     "name": "score-sub.svg",
+     "blob": "17e2767c0d90a57b8af6ddb7bc22012c",
+     "size": 369,
+     "type": "image/svg+xml"
+    },
+    "game-over.svg": {
+     "name": "game-over.svg",
+     "blob": "9c692abbca731c9cebc4a556a6a79a33",
+     "size": 327,
+     "type": "image/svg+xml"
+    },
+    "win.svg": {
+     "name": "win.svg",
+     "blob": "4af865ba909e8dc5a07752ff9e22ef6a",
+     "size": 369,
+     "type": "image/svg+xml"
+    },
+    "message.svg": {
+     "name": "message.svg",
+     "blob": "35598923c2b7d271370dfc101d3784fd",
+     "size": 321,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Snake triggers": {
+   "name": "Snake triggers",
+   "tile": "s",
+   "order": [
+    "press-up.svg",
+    "press-down.svg",
+    "press-left.svg",
+    "press-right.svg",
+    "food-dir-up.svg",
+    "food-dir-down.svg",
+    "food-dir-left.svg",
+    "food-dir-right.svg",
+    "danger-ahead.svg",
+    "touch-food.svg",
+    "touch-wall.svg",
+    "touch-obstacle.svg",
+    "touch-body.svg",
+    "every-n.svg",
+    "score-at.svg",
+    "length-at.svg"
+   ],
+   "files": {
+    "press-up.svg": {
+     "name": "press-up.svg",
+     "blob": "8d4e63649bebd09674b3472c44a5e914",
+     "size": 357,
+     "type": "image/svg+xml"
+    },
+    "press-down.svg": {
+     "name": "press-down.svg",
+     "blob": "22342ec4eb0dc2c900bea58f092e1919",
+     "size": 357,
+     "type": "image/svg+xml"
+    },
+    "press-left.svg": {
+     "name": "press-left.svg",
+     "blob": "8e91833283baf5242b45d2a8454b48a2",
+     "size": 357,
+     "type": "image/svg+xml"
+    },
+    "press-right.svg": {
+     "name": "press-right.svg",
+     "blob": "ea00dadaab1856b7b9ca7405a1245716",
+     "size": 358,
+     "type": "image/svg+xml"
+    },
+    "food-dir-up.svg": {
+     "name": "food-dir-up.svg",
+     "blob": "0bc18898b4e175686a2a9f8022ba375e",
+     "size": 346,
+     "type": "image/svg+xml"
+    },
+    "food-dir-down.svg": {
+     "name": "food-dir-down.svg",
+     "blob": "efa79d38cd8e54b9a55a466546985ba8",
+     "size": 345,
+     "type": "image/svg+xml"
+    },
+    "food-dir-left.svg": {
+     "name": "food-dir-left.svg",
+     "blob": "02d4955e88bc453035bebd6e5b3ca538",
+     "size": 347,
+     "type": "image/svg+xml"
+    },
+    "food-dir-right.svg": {
+     "name": "food-dir-right.svg",
+     "blob": "a4c4b2cb25db2e2114d2a85692123b23",
+     "size": 345,
+     "type": "image/svg+xml"
+    },
+    "danger-ahead.svg": {
+     "name": "danger-ahead.svg",
+     "blob": "a8ab114abf1ec2a33fe1325440fd0964",
+     "size": 322,
+     "type": "image/svg+xml"
+    },
+    "touch-food.svg": {
+     "name": "touch-food.svg",
+     "blob": "adcf1fc44747dbb68fa2742985b126bb",
+     "size": 382,
+     "type": "image/svg+xml"
+    },
+    "touch-wall.svg": {
+     "name": "touch-wall.svg",
+     "blob": "4729fed01650da56cc1541393677ed44",
+     "size": 374,
+     "type": "image/svg+xml"
+    },
+    "touch-obstacle.svg": {
+     "name": "touch-obstacle.svg",
+     "blob": "c6fc654408c46bff3e89d6b292a9c968",
+     "size": 400,
+     "type": "image/svg+xml"
+    },
+    "touch-body.svg": {
+     "name": "touch-body.svg",
+     "blob": "ca3a1877a8d4ff7b93af6462c98a8100",
+     "size": 415,
+     "type": "image/svg+xml"
+    },
+    "every-n.svg": {
+     "name": "every-n.svg",
+     "blob": "a6f4cc5f8dfa0182aa21c5ed1b2ba43a",
+     "size": 372,
+     "type": "image/svg+xml"
+    },
+    "score-at.svg": {
+     "name": "score-at.svg",
+     "blob": "c0c822b0f6b4a8a8cc6fb3ac50e55a5a",
+     "size": 369,
+     "type": "image/svg+xml"
+    },
+    "length-at.svg": {
+     "name": "length-at.svg",
+     "blob": "1eceae4974548c1d01ac827797ce22a0",
+     "size": 337,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Symbols": {
+   "name": "Symbols",
+   "tile": "s",
+   "order": [
+    "star.svg",
+    "heart.svg",
+    "clock.svg",
+    "target.svg",
+    "question.svg",
+    "check.svg",
+    "trophy.svg",
+    "stop.svg",
+    "screen.svg",
+    "wall.svg"
+   ],
+   "files": {
+    "star.svg": {
+     "name": "star.svg",
+     "blob": "ca986cfcc1a1aa5f27d734f748467df2",
+     "size": 248,
+     "type": "image/svg+xml"
+    },
+    "heart.svg": {
+     "name": "heart.svg",
+     "blob": "5ee21eb2685dfb74e9c782d800a4fcd9",
+     "size": 199,
+     "type": "image/svg+xml"
+    },
+    "clock.svg": {
+     "name": "clock.svg",
+     "blob": "71dfdb98bde86536f5c718d26693d2e1",
+     "size": 231,
+     "type": "image/svg+xml"
+    },
+    "target.svg": {
+     "name": "target.svg",
+     "blob": "0d299b2a40e092a412cba301bbeaaa1d",
+     "size": 349,
+     "type": "image/svg+xml"
+    },
+    "question.svg": {
+     "name": "question.svg",
+     "blob": "2c644dc2b8d1be2a724255e9c2efcdb2",
+     "size": 292,
+     "type": "image/svg+xml"
+    },
+    "check.svg": {
+     "name": "check.svg",
+     "blob": "3a57fc87af264e3f1cd68866e99fe71c",
+     "size": 270,
+     "type": "image/svg+xml"
+    },
+    "trophy.svg": {
+     "name": "trophy.svg",
+     "blob": "51ba6cb42a858b29465f1d19daa58c26",
+     "size": 276,
+     "type": "image/svg+xml"
+    },
+    "stop.svg": {
+     "name": "stop.svg",
+     "blob": "6305e40ff8e0918c8d9eb6383563d8ec",
+     "size": 222,
+     "type": "image/svg+xml"
+    },
+    "screen.svg": {
+     "name": "screen.svg",
+     "blob": "d8218ec98af13604b2fc023afb097377",
+     "size": 300,
+     "type": "image/svg+xml"
+    },
+    "wall.svg": {
+     "name": "wall.svg",
+     "blob": "a651f7164b08b45f71e71cf987f9ee5e",
+     "size": 253,
+     "type": "image/svg+xml"
+    }
+   }
+  },
+  "Food": {
+   "name": "Food",
+   "tile": "s",
+   "order": [
+    "apple.svg",
+    "cherry.svg",
+    "diamond.svg",
+    "coin.svg",
+    "heart.svg"
+   ],
+   "files": {
+    "apple.svg": {
+     "name": "apple.svg",
+     "blob": "a987dce8cee214efde34fcadad3f583c",
+     "size": 411,
+     "type": "image/svg+xml"
+    },
+    "cherry.svg": {
+     "name": "cherry.svg",
+     "blob": "1d5ade1d6f5ac9c0eed0ce568ccfabe0",
+     "size": 306,
+     "type": "image/svg+xml"
+    },
+    "diamond.svg": {
+     "name": "diamond.svg",
+     "blob": "0779d9affa6b4b030faff18333e5e937",
+     "size": 194,
+     "type": "image/svg+xml"
+    },
+    "coin.svg": {
+     "name": "coin.svg",
+     "blob": "9724f43fe2f225d12eadc9f1177d4ecf",
+     "size": 218,
+     "type": "image/svg+xml"
+    },
+    "heart.svg": {
+     "name": "heart.svg",
+     "blob": "813385bd870fe76bb2c67ab184a53244",
+     "size": 199,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Claude",
+  "at": "2026-12-05T20:00:00Z",
+  "via": "Claude Code",
+  "note": "First version: tokens, brand book, 58 icons, 10 components, cover"
+ }
+}
