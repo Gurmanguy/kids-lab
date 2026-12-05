@@ -41,7 +41,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [x] **D1 AI**: minimal in the POC, no generative AI (decided)
 - [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
 - [x] **D3 ML unit**: one small closing activity on Flappy (learns from my play); the rest later (decided)
-- [ ] **D4 Order of actions**: add a short "order" level, and/or let the engine run fixed phases (move → eat → body → walls)?
+- [ ] **D4 Order of actions** (proposal, awaiting OK): games use fixed phases; engine levels use fixed, numbered slots the kid fills (no reordering, no separate order level)
 - [ ] **D5 Star**: the star means score, so remove it from the food list?
 - [ ] **D6 Teacher view**: in the POC or later?
 

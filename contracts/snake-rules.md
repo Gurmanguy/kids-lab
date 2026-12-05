@@ -116,12 +116,21 @@ The kid can build almost anything, and the game still works:
 | Current level | Becomes |
 |---|---|
 | 1 Design | Design settings (§2) |
-| 2–6 "Building the engine" (x, y, lists, edges) | **Platform-only lessons** about how a game engine works inside. They don't produce a game for the device. ❓ keep them in the POC? |
+| 2–6 "Building the engine" (x, y, lists, edges) | **Kept, as platform-only lessons** about how a game engine works inside (decided). They don't produce a game for the device. Their main loop uses **fixed, labeled slots** (see below), so the kid never has to work out the order |
 | 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
 | 9 "AI design" | Removed from the POC (D1) |
 
 ## Questions for you
 1. ~~Touching the body~~: only when the kid adds the rule *(decided)*
 2. ~~Arrows~~: the kid builds the controls, as today *(decided)*
-3. ❓ Should the "building the engine" levels (x, y, lists) stay in the POC as platform-only lessons, or does the POC start straight from rules?
-4. ❓ Do the fixed phases (§3) answer D4 for you, or do you still want a short "order" level?
+3. ~~Engine levels~~: kept as platform-only lessons *(decided)*
+4. **Order of actions (proposal, waiting for your OK):** order inside a loop is too hard to leave to the kid.
+   - In the games, the fixed phases (§3) handle it.
+   - In the engine levels, the main loop becomes **fixed, numbered slots** that are already in the right order, each with a short title:
+     1. זזים (move)
+     2. מוסיפים ראש לגוף (add the head)
+     3. אוכלים (eat)
+     4. מקצרים את הזנב (trim the tail)
+     5. קירות (walls)
+   - The kid fills each slot with actions and conditions. The slots can't be moved, so the math and code thinking stays and the ordering trap goes.
+   - No separate "order" level.
