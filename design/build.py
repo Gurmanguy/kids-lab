@@ -277,16 +277,32 @@ def tile(name, cat, label, extra=""):
 comp("ActionTile", "Actions", 120,
      tile("score-add", "score", "נקודות +1") + tile("turn-right", "move", "פנה ימינה") + tile("grow", "list", "הנחש גדל ב-1") + tile("game-over", "end", "סוף המשחק", ";outline:3px solid var(--flash);outline-offset:2px"),
      "# ActionTile\nOne action the kid drags or taps into a rule: a solid category-color strip with the icon on the start side, one short Hebrew verb, and a grip on the end.\n\n- White body, a border and a small lift in the category color, radius 10.\n- A yellow `flash` outline means 'running now'.\n- The explanation is a tooltip, never text on the tile.\n- A purple border marks an action that's new in this level.\n")
-def rrow(trig, tc, tl, acts, n):
-    act_html = "".join('<span style="display:flex;align-items:center;gap:6px;font-weight:500">' + ic(a, c, 28) + l + '</span>' for a, c, l in acts)
-    return ('<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-action);background:var(--panel);border:1px solid var(--line);width:100%;box-sizing:border-box">'
-            '<b style="width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:12px">' + str(n) + '</b>'
-            '<span style="font-size:12px;font-weight:700;color:var(--muted)">כאשר</span>'
-            '<span style="display:flex;align-items:center;gap:6px;font-weight:500">' + ic(trig, tc, 28) + tl + '</span><span style="color:var(--muted)">←</span>' + act_html + '</div>')
-comp("RuleRow", "Actions", 150,
-     rrow("touch-food", "condition", "הראש נוגע באוכל", [("score-add", "score", "נקודות +1"), ("grow", "list", "גדל ב-1"), ("food-new", "game", "אוכל חדש")], 1)
-     + rrow("press-up", "keys", "לוחצים ↑", [("turn-up", "move", "פנה ↑")], 2),
-     "# RuleRow\nOne rule: WHEN (one trigger) → DO (1–3 actions). The kid's whole program is a list of these.\n\n- Numbered inside its phase (the order the template runs them).\n- One optional condition chip after the trigger; no nesting.\n- The row that just fired gets the `flash` outline.\n")
+def mtile(name, cat, label):
+    glyph = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G[name] + '</svg>'
+    return ('<span style="display:inline-flex;align-items:stretch;height:38px;border-radius:9px;background:var(--panel);overflow:hidden;flex:none;'
+            'border:1.5px solid color-mix(in srgb,var(--cat-' + cat + ') 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--cat-' + cat + ') 30%,transparent)">'
+            '<span style="width:34px;display:grid;place-items:center;background:var(--cat-' + cat + ')">' + glyph + '</span>'
+            '<span style="display:flex;align-items:center;padding:0 10px;font:500 14px/1 var(--font-body);color:var(--ink);white-space:nowrap">' + label + '</span></span>')
+LBL = lambda t: '<span style="font:700 12px var(--font-body);color:var(--muted);flex:none">' + t + '</span>'
+def rrow(n, trig, acts, cond=None, running=False, slot=False):
+    num = '<span style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);color:var(--muted);display:grid;place-items:center;font:700 11px var(--font-body);flex:none">' + str(n) + '</span>'
+    cnd = ''
+    if cond:
+        cnd = ('<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border-radius:999px;background:color-mix(in srgb,var(--cat-condition) 10%,var(--panel));border:1.5px solid color-mix(in srgb,var(--cat-condition) 40%,var(--line));font:500 13px var(--font-body);flex:none">'
+               '<span style="width:20px;height:20px;border-radius:6px;background:var(--cat-condition);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + G["if"] + '</svg></span>' + cond + '</span>')
+    arrow = '<span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;background:var(--ws);display:grid;place-items:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>'
+    empty = '<span style="display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--muted);font:500 13px var(--font-body);flex:none">+ פעולה</span>' if slot else ''
+    ring = 'outline:3px solid var(--flash);outline-offset:2px;' if running else ''
+    tag = '<span style="position:absolute;top:-10px;left:14px;padding:1px 8px;border-radius:999px;background:var(--flash);color:var(--ink);font:700 11px var(--font-body)">רץ עכשיו</span>' if running else ''
+    return ('<div style="position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);width:100%;box-sizing:border-box;' + ring + '">' + tag +
+            num + LBL("כאשר") + mtile(*trig) + cnd + arrow + LBL("אז") + "".join(mtile(*a) for a in acts) + empty + '</div>')
+comp("RuleRow", "Actions", 230,
+     '<div style="display:flex;flex-direction:column;gap:14px;width:100%">'
+     + rrow(1, ("touch-food", "condition", "הראש נוגע באוכל"), [("score-add", "score", "נקודות +1"), ("grow", "list", "גדל ב-1"), ("food-new", "game", "אוכל חדש")], running=True)
+     + rrow(2, ("press-up", "keys", "לוחצים ↑"), [("turn-up", "move", "פנה ↑")])
+     + rrow(3, ("touch-food", "condition", "הראש נוגע באוכל"), [("speed-up", "time", "מהירות +1")], cond="אם נקודות ≥ 10", slot=True)
+     + '</div>',
+     "# RuleRow\nOne rule: WHEN (one trigger, optionally one condition) then DO (1-3 actions), built from the same tiles as the actions panel. A quiet number shows its order inside its phase; an empty dashed slot takes the next action; the rule that just fired gets the yellow outline and the 'running now' tag. No nesting.\n")
 tag = lambda k, he: f'<span style="display:inline-flex;align-items:center;padding:2px 8px 2px 17px;position:relative;border-radius:var(--radius-tag);background:var(--var-{k});color:#fff;font-weight:700;font-size:13px">{he}<i style="position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--panel)"></i></span>'
 comp("VariableTag", "Variables", 80, tag("score", "נקודות") + tag("x", "x") + tag("y", "y") + tag("direction", "כיוון") + tag("length", "אורך"),
      "# VariableTag\nA variable's name: a square tag with a punched hole, in the variable's fixed `var-*` color.\n\n- Never rounded (rounded means a button).\n- Same color in the actions, the build area, game memory and the code view.\n")
