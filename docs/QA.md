@@ -81,4 +81,4 @@ See `docs/QA-snake.md` for the latest run and the issues it found.
 4. Log it in the project's QA log: what the kid saw, the check added, the fix.
 
 ## 8. Code freeze
-A freeze is a git tag on a version where the full QA passes. After a freeze, only bug fixes go in (each following §7) until we decide to open new work. Every freeze is listed in the project's QA log with its check count.
+A freeze is a git tag on a version where the full QA passes. **Run the QA right before every commit and every tag;** a page that doesn't load (no report) counts as a failure. After a freeze, only bug fixes go in (each following §7) until we decide to open new work. Every freeze is listed in the project's QA log with its check count.

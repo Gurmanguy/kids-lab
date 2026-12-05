@@ -731,7 +731,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",color:"cyan",food:"apple"};
 // the kid's work is saved per mission (and between visits); each mission starts from the one before it
-const KEY="kidslab-snake-v2"; // change when mission content changes, so old saved work never brings back old content let SAVE={}, QA=false, showPrev={};
+// change KEY when mission content changes, so old saved work never brings back old content
+const KEY="kidslab-snake-v2"; let SAVE={}, QA=false, showPrev={};
 try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ SAVE=o.save||{}; DONE=new Set(o.done||[]); D=o.D||D; } }catch(e){}
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
 function persist(){ if(QA) return; if(LV.mode!=="design") SAVE[LV.n]=plain(rules); try{ localStorage.setItem(KEY,JSON.stringify({save:SAVE,done:[...DONE],D})); }catch(e){} }
