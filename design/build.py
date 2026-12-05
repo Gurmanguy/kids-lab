@@ -282,6 +282,9 @@ Action tile · Rule row · Variable tag · Memory chip · Icon button · Run but
 
 ## Accessibility
 Text 4.5:1 on its ground in both themes. Touch targets at least 40px on the platform and 75px on the device. Every icon-only button has a label and a tooltip. Motion respects `prefers-reduced-motion`.
+
+## Credits
+The "otherwise" icon (else.svg) is the "split" icon from Lucide (lucide.dev), ISC License, Copyright (c) Lucide Contributors.
 """
 w(P("README.md"), readme)
 
