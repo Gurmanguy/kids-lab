@@ -573,8 +573,8 @@ const STAGES=[
 const BRAIN4=()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left")];
 const SOL={
   1:()=>[],
-  2:()=>[R("press_right","turn_right"),R("press_up","turn_up"),R("press_down","turn_down")],
-  3:()=>[...SOL[2](),R("press_left","turn_left")],
+  2:()=>[R("press_up","turn_up"),R("press_right","turn_right")],
+  3:()=>[...SOL[2](),R("press_down","turn_down"),R("press_left","turn_left")],
   4:()=>[...SOL[3](),R("touch_food","score_add","food_new")],
   5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),Rn("score_at",5,"speed_up","message")],
   6:()=>[...SOL[5](),R("touch_body","game_over"),Rn("score_at",10,"win")],
@@ -592,27 +592,27 @@ const LEVELS=[
    goals:[{t:"נתת שם למשחק",test:(ST,D)=>ST.picked.name&&!!D.name.trim()},{t:"בחרת צבע לנחש",test:ST=>ST.picked.color},{t:"בחרת אוכל",test:ST=>ST.picked.food}],
    qa:{runs:[{policy:"none",steps:5}]} },
 
- { n:2, st:1, title:"ראש שזז", mode:"manual", carry:()=>[R("press_right","turn_right")], focus:["press_right","press_up","press_down"],
+ { n:2, st:1, title:"ראש שזז", mode:"manual",
    concept:"אירוע: משהו שקורה, כמו לחיצה על חץ. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.",
-   intro:"הנחש זז ימינה לבד. יש כלל אחד לדוגמה, ל-→. בנה כלל ל-↑ וכלל ל-↓.",
-   predict:{q:"מה יקרה כשתלחץ ↓?",opts:[{t:"הנחש יפנה למטה",id:"turn"},{t:"לא יקרה כלום",id:"none"}],right:"none",
-            check:ST=>ST.dirs.has("down")?"turn":"none", script:{1:"down"}, steps:4},
-   hint:"גרור ״לוחצים ↑״ לאזור ״כשלוחצים״, ולתוכו ״פנה ↑״. אותו דבר ל-↓. כמו הכלל של →.",
+   intro:"הנחש זז ימינה לבד, ואין לו כללים. בנה כלל ל-↑ וכלל ל-→: פנה למעלה, ואז חזור ימינה.",
+   predict:{q:"מה יקרה כשתלחץ ↑?",opts:[{t:"הנחש יפנה למעלה",id:"turn"},{t:"לא יקרה כלום",id:"none"}],right:"none",
+            check:ST=>ST.dirs.has("up")?"turn":"none", script:{1:"up"}, steps:4},
+   hint:"גרור ״לוחצים ↑״ לאזור ״כשלוחצים״, ולתוכו ״פנה ↑״. אותו דבר ל-→.",
    win:"בנית כללים: כאשר לוחצים, אז הנחש פונה!",
-   phases:["press","move"], palette:{when:["press_up","press_down"],do:["turn_up","turn_down"]}, newIds:["press_up","press_down","turn_up","turn_down"],
-   goals:[{t:"הנחש פונה למעלה",test:ST=>ST.dirs.has("up")},{t:"הנחש פונה למטה",test:ST=>ST.dirs.has("down")}],
+   phases:["press","move"], palette:{when:["press_up","press_right"],do:["turn_up","turn_right"]}, newIds:["press_up","press_right","turn_up","turn_right"],
+   goals:[{t:"הנחש פונה למעלה",press:"up",test:ST=>ST.dirs.has("up")},{t:"הנחש חוזר ימינה",press:"right",test:ST=>ST.dirs.has("right")}],
    nudges:[{when:(ev,S,ST,rules)=>ev.input&&!rules.some(r=>r.when==="press_"+ev.input&&r.do.length),t:"לחצת ולא קרה כלום. אין עדיין כלל ללחיצה הזו."},
-           {when:(ev,S)=>ev.input&&ev.input===OPP[S.dir]&&!ev.turned,t:"הנחש לא חוזר אחורה לתוך עצמו. פנה קודם →, ואז נסה שוב."}],
-   qa:{runs:[{policy:"script",steps:8,script:{1:"up",3:"right",5:"down"}}]} },
+           {when:(ev,S)=>ev.input&&ev.input===OPP[S.dir]&&!ev.turned,t:"הנחש לא חוזר אחורה לתוך עצמו. פנה קודם לצד, ואז נסה שוב."}],
+   qa:{runs:[{policy:"script",steps:6,script:{1:"up",3:"right"}}]} },
 
  { n:3, st:1, title:"כיוון וחצים", mode:"manual",
    concept:"הנחש לא יכול לחזור אחורה לתוך עצמו. אם הוא זז ימינה ולוחצים ←, המחשב מתעלם.",
-   intro:"יש כללים ל-→, ↑ ו-↓. בנה כלל ל-←, ונסה לזוז לכל הכיוונים.",
+   intro:"יש כללים ל-↑ ול-→. בנה כללים ל-↓ ול-←, ונסה לזוז לכל הכיוונים.",
    predict:{q:"הנחש זז ימינה ותלחץ ←. מה יקרה?",opts:[{t:"יפנה שמאלה",id:"turn"},{t:"ימשיך ימינה",id:"keep"}],right:"keep",
             check:ST=>ST.dirs.has("left")?"turn":"keep", script:{1:"left"}, steps:3, rules:"solution"},
-   hint:"גרור ״לוחצים ←״ ל״כשלוחצים״, ולתוכו ״פנה ←״. כדי לפנות שמאלה, פנה קודם למעלה או למטה.",
+   hint:"גרור ״לוחצים ↓״ ו״לוחצים ←״ ל״כשלוחצים״, ולכל אחד את ה״פנה״ שלו. שמאלה פונים מלמעלה או מלמטה.",
    win:"עכשיו הנחש זז לכל הכיוונים, ולא נכנס לתוך עצמו!",
-   phases:["press","move"], palette:{when:["press_left"],do:["turn_left"]}, newIds:["press_left","turn_left"],
+   phases:["press","move"], palette:{when:["press_down","press_left"],do:["turn_down","turn_left"]}, newIds:["press_down","press_left","turn_down","turn_left"],
    goals:[{t:"הנחש זז שמאלה",test:ST=>ST.dirs.has("left")},{t:"הנחש זז לכל הכיוונים",test:ST=>ST.dirs.size===4}],
    nudges:[{when:(ev,S,ST)=>ev.input==="left"&&S.dir==="right"&&!ev.turned,t:"הנחש זז ימינה, אז ← היא אחורה. פנה קודם למעלה או למטה."}],
    qa:{runs:[{policy:"script",steps:10,script:{1:"up",3:"left",5:"down",7:"right"}}]} },
@@ -731,7 +731,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",color:"cyan",food:"apple"};
 // the kid's work is saved per mission (and between visits); each mission starts from the one before it
-const KEY="kidslab-snake-v1"; let SAVE={}, QA=false, showPrev={};
+const KEY="kidslab-snake-v2"; // change when mission content changes, so old saved work never brings back old content let SAVE={}, QA=false, showPrev={};
 try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ SAVE=o.save||{}; DONE=new Set(o.done||[]); D=o.D||D; } }catch(e){}
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
 function persist(){ if(QA) return; if(LV.mode!=="design") SAVE[LV.n]=plain(rules); try{ localStorage.setItem(KEY,JSON.stringify({save:SAVE,done:[...DONE],D})); }catch(e){} }
@@ -1114,6 +1114,20 @@ function selftest(){
     ok(!sg.every(Boolean), tag+" C1 starter is not solved ("+sg.map(b=>b?"✓":"·").join("")+")");
     ok(og.every(Boolean), tag+" C2 solution reaches all goals ("+og.map(b=>b?"✓":"·").join("")+")");
     ok(!restartBad, tag+" C11 the reference play never restarts a game that is still running");
+    // C12 no free answers: a mission starts only with what the kid built in earlier missions
+    { const key=r=>r.when+">"+r.do.join(","), prev=new Set((lv.n>1?SOL[lv.n-1]():[]).map(key)), extra=lv.starter().filter(r=>!prev.has(key(r)));
+      ok(extra.length===0, tag+" C12 no ready answers in the start"+(extra.length?" (given: "+extra.map(key).join(" | ")+")":"")); }
+    // C13 goals that come from a press: after reaching any one, pressing for any other one must work (never refused)
+    { const pg=lv.goals.filter(g=>g.press); const rr=withIds(lv.solution()); let bad=[];
+      for(const a of pg) for(const b of pg){ if(a===b) continue;
+        let reached=null;
+        for(const seq of [[a.press],["up",a.press],["down",a.press],["left",a.press],["right",a.press]]){ const S0=newState(), st=newStats();
+          seq.forEach(inp=>{ addStats(st,S0,engineStep(S0,rr,lv,inp),"manual"); addStats(st,S0,engineStep(S0,rr,lv,null),"manual"); });
+          if(a.test(st)&&!b.test(st)){ reached={S0,st}; break; } }
+        if(!reached) continue;
+        const st2=cloneST(reached.st), S2=cloneS(reached.S0); addStats(st2,S2,engineStep(S2,rr,lv,b.press),"manual");
+        if(!b.test(st2)) bad.push(`"${a.t}" then "${b.t}"`); }
+      if(pg.length>1) ok(bad.length===0, tag+" C13 no refused move between goals"+(bad.length?": "+bad.join(", "):"")); }
     // C11 (b) no dead ends: play randomly for a while, then the kid must still be able to finish in the SAME game
     if(lv.mode==="manual"){ let dead=0; const rr=withIds(lv.solution()), rnd=xorshift(99+lv.n);
       for(let t=0;t<40;t++){ const S0=newState(), st0=newStats(), k=1+rnd()%30;

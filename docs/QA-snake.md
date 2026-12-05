@@ -3,8 +3,8 @@
 Mockup: `design/mockups/rule-editor.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 320 of 320 checks** (`rule-editor.html#selftest`, headless Edge).
-Covers C1–C3, C5, C6, C8, C9, C10, C11, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
+**Automatic: PASS, 330 of 330 checks** (`rule-editor.html#selftest`, headless Edge).
+Covers C1–C3, C5, C6, C8–C13, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
 | # | Mission | Kid builds | Concept | Goals |
@@ -36,6 +36,8 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C9 | Keeping the current name or color did not count | Leaving the name box (or Enter) counts; clicking the current color/food counts |
 | C10 | "Win at 10" and "5 points → faster" ticked with any number (e.g. win at 20) | Goals that name a number now check that number; QA tries every value of every number in all 9 missions |
 | C11 | Mission 2: after turning up, ↓ was a U-turn and was ignored, so the kid could not finish without restarting. QA missed it because its play restarted the game between goals | New check: the reference play may not restart a running game, and from 40 random moments the goals must still be reachable in the same game (it failed 40/40 before the fix). Fix: mission 2 starts with one example rule (→), the kid builds ↑ and ↓; mission 3 adds ←; a nudge explains the U-turn |
+| C12 | Mission 2 started with a ready "→" rule: a free answer, not challenging | New check C12 (start = only earlier missions' work; failed on freeze-1). Mission 2 starts empty |
+| C13 | Mission 2 still felt broken: after turning up, ↓ was refused (no reverse) | New check C13 (after any press-goal, the other press-goals work at once; failed on freeze-1). Mission 2 goals: up, then back right (kid builds ↑ and →); mission 3: kid builds ↓ and ← |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)
@@ -49,3 +51,4 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 | Tag | Checks | Notes |
 |---|---|---|
 | `snake-mockup-freeze-1` | 320 / 320 | First freeze. From here: bug fixes only, each with a general check first (QA.md §7) |
+| `snake-mockup-freeze-2` | 330 / 330 | Mission 2 content fixed; C12 no ready answers, C13 no refused move between goals |
