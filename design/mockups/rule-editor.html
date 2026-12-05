@@ -203,14 +203,38 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .tiles{display:flex;flex-wrap:wrap;gap:8px}
 .code{margin:0;padding:12px 14px;border-radius:12px;background:#1f1b45;color:#e9e6ff;font:13px/1.6 var(--fm);direction:ltr;text-align:left;white-space:pre;overflow:auto}
 .code .k{color:#ffd84d}.code .c{color:#9fe8f2}.code .cm{color:#8f8abf}
-/* home screen */
-.home{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:24px}
-.hcards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
-.hcard{width:300px;padding:20px;border-radius:20px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;text-align:start;box-shadow:0 8px 24px rgba(20,18,60,.08)}
-.hcard .hi{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff}
-.hcard .hi svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hcard h3{margin:0;font:400 22px var(--fd)}
-.hcard.locked{opacity:.75}
+/* landing (welcome screen): Biti, a demo snake, the journey. Soft, faded color washes. */
+.home{position:fixed;inset:0;z-index:80;overflow:auto;padding:24px;background:radial-gradient(circle at 85% 0%,rgba(255,95,162,.09),transparent 50%),radial-gradient(circle at 5% 100%,rgba(18,181,203,.09),transparent 50%),var(--bg)}
+.lwrap{max-width:920px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.lhero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.lbot{width:120px;height:120px;flex:none;animation:wave 2.4s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.15))}
+@keyframes wave{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg) translateY(-6px)}40%{transform:rotate(6deg)}60%{transform:rotate(0) translateY(-3px)}}
+.lbubble{max-width:470px;background:var(--panel);border:3px solid var(--accent);border-radius:22px;border-start-start-radius:6px;padding:14px 18px;font-size:17px;line-height:1.6;box-shadow:0 10px 28px rgba(91,63,230,.14)}
+.lbubble p{margin:0 0 6px;opacity:0;animation:fadein .5s ease forwards}
+.lbubble .l2{animation-delay:.7s}.lbubble .l3{animation-delay:1.4s;margin:0}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ltitle{font:400 clamp(24px,4vw,34px) var(--fd);margin:4px 0 0;text-align:center}
+.lmid{display:flex;gap:22px;align-items:center;flex-wrap:wrap;justify-content:center;width:100%}
+.ldemo{width:280px;max-width:100%;border-radius:18px;background:#1f1b45;box-shadow:0 14px 34px rgba(20,18,60,.22)}
+.ljourney{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,200px));gap:12px}
+.ljourney li{position:relative;background:var(--panel);border:2px solid var(--c);border-radius:16px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:4px;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 40%,transparent)}
+.ljourney b{font-size:16px}.ljourney small{color:var(--muted);font-size:13px}
+.ljourney .ji{width:34px;height:34px;border-radius:10px;background:var(--c);display:grid;place-items:center}
+.ljourney .jn{position:absolute;top:-10px;inset-inline-start:-10px;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:grid;place-items:center;border:2px solid var(--panel)}
+.ljourney .jd{position:absolute;top:10px;inset-inline-end:10px;font:700 12px var(--fb);color:var(--c)}
+.lskills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;color:var(--muted);font-size:14px}
+.lskills b{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--ink);font-weight:500}
+.lcta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+.lgo{border:0;border-radius:18px;padding:14px 34px;font:700 22px var(--fb);color:#fff;background:linear-gradient(135deg,#157a55,#0b6e7c);box-shadow:0 6px 0 #0e4f3a,0 14px 30px rgba(21,122,85,.3);animation:bob 1.8s ease-in-out infinite}
+.lgo:active{transform:translateY(4px);box-shadow:0 2px 0 #0e4f3a}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.lghost{height:44px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font:500 15px var(--fb)}
+.lghost:hover{border-color:var(--accent)}
+.lsoon{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--panel);border:1px dashed var(--line);color:var(--muted);font-size:14px;transition:box-shadow .3s}
+.lsoon .ci{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.lsoon .ci svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.lsoon.ping{box-shadow:0 0 0 4px rgba(180,36,91,.35)}
+@media (prefers-reduced-motion:reduce){.lbot,.lgo{animation:none}.lbubble p{animation:none;opacity:1}}
 /* QA report */
 #qaOut{position:fixed;z-index:99;inset:10px 10px auto auto;max-width:720px;max-height:80vh;overflow:auto;margin:0;padding:14px;border-radius:12px;background:#111;color:#bfffcf;font:12px/1.5 var(--fm);direction:ltr;text-align:left;white-space:pre-wrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -236,24 +260,26 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 </nav>
 
 <section class="home" id="home" hidden aria-label="מסך הפתיחה">
-  <div style="display:flex;flex-direction:column;align-items:center;gap:22px">
-    <h1 style="margin:0;font:400 34px var(--fd)">סדנת הבונים</h1>
-    <div class="hcards">
-      <div class="hcard">
-        <span class="hi" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/></svg></span>
-        <h3>משחק הסנייק</h3>
-        <span style="color:var(--muted)">בונים משחק נחש, שולחים למסך, ומלמדים את הנחש לשחק לבד.</span>
-        <span class="label" id="homeProg"></span>
-        <button class="next" type="button" id="homeGo">המשך לבנות</button>
-      </div>
-      <div class="hcard locked" id="promptCard">
-        <span class="hi" style="background:#b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4z"/></svg></span>
-        <h3>המתכון לפרומפט</h3>
-        <span style="color:var(--muted)">לומדים לכתוב הוראות טובות ל-AI.</span>
-        <span class="label">בקרוב</span>
-        <button class="next" type="button" disabled style="opacity:.5">נעול</button>
+  <div class="lwrap">
+    <div class="lhero">
+      <svg class="lbot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>
+      <div class="lbubble">
+        <p class="l1">היי! אני <b>ביטי</b>, הרובוט העוזר שלך.</p>
+        <p class="l2">היום אתה הופך למתכנת של משחק אמיתי: <b>נבנה ביחד משחק סנייק, ונשלח אותו למסך.</b></p>
+        <p class="l3">אני אהיה לידך כל הדרך, עם טיפים כשצריך.</p>
       </div>
     </div>
+    <h1 class="ltitle">המשחק שאתה עומד לבנות</h1>
+    <div class="lmid">
+      <svg class="ldemo" id="ldemo" viewBox="0 0 120 100" role="img" aria-label="נחש לדוגמה שמשחק לבד"></svg>
+      <ol class="ljourney" id="ljourney"></ol>
+    </div>
+    <div class="lskills"><span>תלמד:</span><b>אירועים</b><b>תנאים</b><b>משתנים</b><b>סדר</b><b>למידת מכונה</b></div>
+    <div class="lcta">
+      <button type="button" class="lgo" id="homeGo"></button>
+      <button type="button" class="lghost" id="homeRestart" hidden>להתחיל ממשימה 1</button>
+    </div>
+    <div class="lsoon" id="promptCard"><span class="ci" style="background:#b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4z"/></svg></span>בקרוב: <b>המתכון לפרומפט</b></div>
   </div>
 </section>
 
@@ -711,7 +737,7 @@ function startFor(lv){ const base = lv.n>1 ? (SAVE[lv.n-1] ? plain(SAVE[lv.n-1])
 let examples=[], model=null, learnMode="collect", showCode=false, palKind="do";
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
-function openLevel(lv, fresh){
+function openLevel(lv, fresh, quiet){
   stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; showPrev={};
   rules = (!fresh && SAVE[lv.n]) ? withIds(SAVE[lv.n]) : withIds(startFor(lv)).map(r=>({...r,carried:true}));
   if(lv.mode==="design" && fresh) D={name:"הנחש שלי",color:"cyan",food:"apple"};
@@ -720,7 +746,7 @@ function openLevel(lv, fresh){
   $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
   $("#nextBtn").hidden=true;
   renderPredict(); renderBuild(); renderPalette(); renderGoals(); renderRail(); renderControls();
-  say(lv.intro, true); persist(); flyGoal();
+  say(lv.intro, true); persist(); if(!quiet) flyGoal();
 }
 function newGame(){ S=newState(); overlay(null); renderBoard(); renderMem(true); highlight([]); }
 
@@ -962,7 +988,7 @@ $("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n]);
 /* ---------- the goal card: big in the middle, then back to its place ---------- */
 let flyAnim=null;
 function flyGoal(){
-  if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches || !$("#home").hidden) return;
   if(flyAnim){ flyAnim.finish(); }
   const g=$("#goal"), r=g.getBoundingClientRect(); if(!r.width) return;
   const c=g.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
@@ -985,11 +1011,35 @@ function renderRail(){
   $("#rail").classList.toggle("gold",DONE.size===9);
 }
 $("#path").addEventListener("click",e=>{ const b=e.target.closest("[data-lv]"); if(b) openLevel(LEVELS[b.dataset.lv-1]); });
-function showHome(promptMsg){ stop(); $("#home").hidden=false; $("#homeProg").textContent=`${DONE.size}/9 משימות`; $("#promptCard").style.outline=promptMsg?"3px solid #b4245b":""; }
+// landing: Biti, a demo snake that plays by itself, the 4 stages, start / continue
+let demoT=null;
+const JOURNEY=[["brush","עיצוב: שם, צבע ואוכל"],["press-up","כללים: חצים, אוכל, סוף"],["food-dir-right","הנחש משחק לבד"],["spark","הנחש לומד ממך"]];
+function showHome(prompt){
+  stop(); $("#home").hidden=false;
+  const nx=LEVELS.find(l=>!DONE.has(l.n));
+  $("#homeGo").textContent = DONE.size ? (nx?`בוא נמשיך! משימה ${nx.n}`:"שחק שוב!") : "בוא נתחיל!";
+  $("#homeRestart").hidden=!DONE.size;
+  $("#ljourney").innerHTML=STAGES.map((st,i)=>{ const ls=LEVELS.filter(l=>l.st===i), d=ls.filter(l=>DONE.has(l.n)).length;
+    return `<li style="--c:${st.col}"><span class="jn">${i+1}</span><span class="jd">${d}/${ls.length}</span><span class="ji">${glyph(JOURNEY[i][0],"width:20px;height:20px")}</span><b>${st.name}</b><small>${JOURNEY[i][1]}</small></li>`; }).join("");
+  const pc=$("#promptCard"); pc.classList.toggle("ping",!!prompt); if(prompt) setTimeout(()=>pc.classList.remove("ping"),1600);
+  startDemo();
+}
+function startDemo(){
+  clearInterval(demoT); let g=newState(); const rs=withIds(SOL[8]()), lv=LEVELS[7];
+  const draw=()=>{ let s='<rect width="120" height="100" fill="#1f1b45"/>';
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) if((x+y)%2) s+=`<rect x="${x*10}" y="${y*10}" width="10" height="10" fill="#2a2560"/>`;
+    s+=`<g transform="translate(${g.food[0]*10+1} ${g.food[1]*10+1}) scale(.25)">${FOODS[D.food]}</g>`;
+    for(const [x,y] of g.snake) s+=`<rect x="${x*10+.7}" y="${y*10+.7}" width="8.6" height="8.6" rx="3" fill="${COLORS[D.color]==="#12B5CB"?"#FF5FA2":COLORS[D.color]}"/>`;
+    $("#ldemo").innerHTML=s; };
+  draw(); if(matchMedia("(prefers-reduced-motion: reduce)").matches || QA) return;
+  demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } engineStep(g,rs,lv,null); if(g.over||g.won||g.steps>400) g=newState(); draw(); },170);
+}
+function closeHome(lv, fresh){ $("#home").hidden=true; clearInterval(demoT); openLevel(lv, fresh); }
 $("#btnHome").onclick=()=>showHome(false);
 $("#btnPrompt").onclick=()=>showHome(true);
-$("#btnSnake").onclick=()=>{ $("#home").hidden=true; };
-$("#homeGo").onclick=()=>{ $("#home").hidden=true; };
+$("#btnSnake").onclick=()=>{ if(!$("#home").hidden) closeHome(LV); };
+$("#homeGo").onclick=()=>closeHome(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]);
+$("#homeRestart").onclick=()=>closeHome(LEVELS[0]);
 
 /* =====================================================================
    6. SELF-TEST (docs/QA.md). Open with #selftest.
@@ -1077,15 +1127,17 @@ function selftest(){
       ok(DONE.has(lv.n), tag+" mission marked done in the rail");
     }catch(e){ ok(false, tag+" exception: "+e.message); }
   }
-  $("#btnHome").click(); ok(!$("#home").hidden, "P5 home opens"); $("#homeGo").click(); ok($("#home").hidden, "P5 home closes");
-  $("#btnPrompt").click(); ok(!$("#home").hidden, "P5 prompt button opens home with the prompt card"); $("#btnSnake").click(); ok($("#home").hidden, "P5 snake button returns");
+  $("#btnHome").click(); ok(!$("#home").hidden && $("#ljourney").children.length===4 && $("#ldemo").innerHTML.length>100, "P5 landing opens with the journey and the demo snake");
+  $("#homeGo").click(); ok($("#home").hidden && LV===(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]), "P5 landing start/continue opens the next mission");
+  $("#btnPrompt").click(); ok(!$("#home").hidden && $("#promptCard").classList.contains("ping"), "P5 prompt button shows 'coming soon' on the landing"); $("#btnSnake").click(); ok($("#home").hidden, "P5 snake button returns");
+  $("#btnHome").click(); $("#homeRestart").click(); ok($("#home").hidden && LV===LEVELS[0], "P5 landing restart opens mission 1");
   ok(errs.length===0, "P6 no page errors "+errs.join(" | "));
   stop();
   const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent=`QA ${fail.length?"FAIL":"PASS"} — ${out.length-fail.length}/${out.length} checks passed\n\n`+out.join("\n"); document.body.appendChild(pre);
   document.title="QA:"+(fail.length?"FAIL":"PASS");
 }
 
-{ const m=location.hash.match(/^#lv=(\d)$/); openLevel(LEVELS[m?+m[1]-1:(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[8]).n-1]); }
+{ const m=location.hash.match(/^#lv=(\d)$/); openLevel(LEVELS[m?+m[1]-1:(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[8]).n-1], false, !location.hash); if(!location.hash) showHome(false); }
 if(location.hash==="#selftest") setTimeout(()=>{ try{ selftest(); }catch(e){ const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent="QA CRASH "+e.stack; document.body.appendChild(pre); } }, 50);
 </script>
 </body>
