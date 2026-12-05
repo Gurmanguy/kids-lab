@@ -3,84 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kids Lab device emulator</title>
+<title>Kids Lab virtual device</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Varela+Round&display=swap">
 <style>
-/* Device emulator: the reference implementation of contracts/snake-rules.md + game-format.md.
-   Left: the 800x480 screen exactly as the device draws it. Right: the game file, controls and the numbers JS and C++ must agree on. */
-:root { --bg: #eef0fb; --panel: #fff; --ink: #1d1b3a; --muted: #5d5a85; --line: #d9dbf0; --accent: #5b3fe6; --good: #157a55; --bad: #c0392b; --code: #1f1b45; }
+/* Virtual device: runs a game file exactly as contracts/snake-rules.md says, on a model of the real hardware
+   (refresh rate, memory bandwidth, draw cost, storage, USB), so heavy content shows up as stutter before the board arrives.
+   Left: the screen and how the device keeps up. Right: the hardware model, the game file and the numbers JS and C++ must agree on. */
+:root { --bg: #eef0fb; --panel: #fff; --ink: #1d1b3a; --muted: #5d5a85; --line: #d9dbf0; --accent: #5b3fe6; --good: #157a55; --warn: #b05a00; --bad: #c0392b; --code: #1f1b45; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 Rubik, system-ui, sans-serif; }
-.wrap { display: grid; grid-template-columns: minmax(0, 820px) minmax(320px, 1fr); gap: 16px; padding: 16px; align-items: start; }
-@media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; } }
-h1 { font: 400 20px "Varela Round", Rubik, sans-serif; margin: 0 0 4px; }
-.sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.wrap { display: grid; grid-template-columns: minmax(0, 820px) minmax(340px, 1fr); gap: 16px; padding: 16px; align-items: start; }
+@media (max-width: 1150px) { .wrap { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+h1 { font: 400 20px "Varela Round", Rubik, sans-serif; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; margin: 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .screen { background: #111; border-radius: 22px; padding: 10px; box-shadow: 0 14px 30px rgba(20, 18, 60, .25); }
-canvas { display: block; width: 100%; height: auto; aspect-ratio: 800 / 480; border-radius: 12px; touch-action: none; outline: none; }
-canvas:focus-visible { box-shadow: 0 0 0 3px #12b5cb; }
+canvas#screen { display: block; width: 100%; height: auto; aspect-ratio: 800 / 480; border-radius: 12px; touch-action: none; outline: none; }
+canvas#screen:focus-visible { box-shadow: 0 0 0 3px #12b5cb; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 button, select, input { font: inherit; }
 button { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 6px 12px; cursor: pointer; }
 button.primary { background: var(--good); border-color: var(--good); color: #fff; font-weight: 700; }
-button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #12b5cb; outline-offset: 1px; }
-select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; background: var(--panel); }
-label { font-size: 12px; font-weight: 700; color: var(--muted); }
-textarea { width: 100%; min-height: 300px; resize: vertical; font: 12px/1.5 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; direction: ltr; }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid #12b5cb; outline-offset: 1px; }
+select, input[type=number] { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: var(--panel); }
+input[type=number] { width: 84px; font-variant-numeric: tabular-nums; }
+label, .lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+textarea { width: 100%; min-height: 220px; resize: vertical; font: 12px/1.5 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; direction: ltr; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .stat { background: var(--bg); border-radius: 8px; padding: 6px 8px; min-width: 0; }
-.stat small { display: block; font-size: 11px; color: var(--muted); }
+.stat small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat b { font: 700 15px ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.verdict { display: flex; align-items: center; gap: 12px; }
+.chip { font-weight: 700; border-radius: 999px; padding: 4px 14px; font-size: 15px; color: #fff; background: var(--muted); white-space: nowrap; }
+.chip.smooth { background: var(--good); } .chip.tight { background: var(--warn); } .chip.choppy { background: var(--bad); }
+.meter { flex: 1; height: 12px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--good); transition: width .3s, background .3s; }
+canvas#chart { width: 100%; height: 110px; display: block; background: var(--bg); border-radius: 8px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 5px; vertical-align: -1px; background: var(--c); }
+.model { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; font-size: 13px; }
+.model label { font-weight: 500; color: var(--ink); font-size: 13px; }
+.model .est { font-size: 11px; color: var(--warn); font-weight: 700; margin-inline-start: 6px; }
+.derived { background: var(--bg); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.7; }
+.derived b { font-variant-numeric: tabular-nums; }
+.derived:empty { display: none; }
 .errs { margin: 0; padding: 8px 10px 8px 26px; border-radius: 8px; background: #fde8e6; color: var(--bad); font-size: 13px; }
 .ok { padding: 6px 10px; border-radius: 8px; background: #ddf5eb; color: var(--good); font-size: 13px; font-weight: 500; }
-.log { background: var(--code); color: #e9e6ff; border-radius: 10px; padding: 8px 10px; height: 180px; overflow: auto; font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre; direction: ltr; }
-.hint { font-size: 12px; color: var(--muted); }
+.log { background: var(--code); color: #e9e6ff; border-radius: 10px; padding: 8px 10px; height: 150px; overflow: auto; font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre; direction: ltr; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+details > summary { cursor: pointer; font-weight: 700; }
+input[type=range] { flex: 1; min-width: 120px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div>
-    <h1>Kids Lab device emulator</h1>
-    <p class="sub">Runs a game file exactly as <code>contracts/snake-rules.md</code> says. Tap the D-pad, swipe on the board, or use the arrow keys.</p>
+  <div class="col">
+    <div><h1>Kids Lab virtual device</h1>
+    <p class="sub">The game runs exactly as the contracts say, on a model of the real board. If the content is too heavy, you'll see it stutter here first.</p></div>
     <div class="screen"><canvas id="screen" width="800" height="480" tabindex="0" aria-label="Device screen, 800 by 480"></canvas></div>
-    <p class="hint">Real size 800×480. The board is 12×10 tiles of 40 px, with the D-pad (layout B) on the right.</p>
+
+    <div class="card" aria-label="How the device keeps up">
+      <div class="verdict"><span class="chip" id="vChip">Not running</span><span class="lbl">CPU load</span><div class="meter" aria-hidden="true"><i id="vMeter"></i></div><b id="vLoad">0%</b></div>
+      <div class="grid4">
+        <div class="stat"><small>Steps / sec (target → real)</small><b id="vRate">-</b></div>
+        <div class="stat"><small>Late steps</small><b id="vLate">-</b></div>
+        <div class="stat"><small>Jitter between steps</small><b id="vJit">-</b></div>
+        <div class="stat"><small>Touch → screen</small><b id="vLat">-</b></div>
+      </div>
+      <canvas id="chart" width="760" height="110" aria-label="Work per step compared with the time budget"></canvas>
+      <div class="legend"><span style="--c:#157a55">work per step (fits)</span><span style="--c:#b05a00">tight</span><span style="--c:#c0392b">over budget</span><span style="--c:#1d1b3a">step budget</span><span style="--c:#5b3fe6">one screen refresh</span></div>
+      <div class="row">
+        <label for="stress">Extra moving tiles per step</label>
+        <input type="range" id="stress" min="0" max="120" value="0" aria-describedby="stressHint">
+        <b id="stressN">0</b>
+      </div>
+      <div class="row">
+        <button type="button" data-stress="0">Snake only</button>
+        <button type="button" data-stress="28">Flappy-like (2 pipes)</button>
+        <button type="button" data-stress="80">Heavy (80)</button>
+      </div>
+      <p class="hint" id="stressHint">Extra tiles stand in for future content, such as Flappy's pipes. Each one costs a redraw where it was and where it moves to.</p>
+      <div class="row">
+        <span class="lbl">Save a game to memory:</span>
+        <button type="button" id="saveBusy">while the game is drawing</button>
+        <button type="button" id="saveStill">on the still "receiving" screen</button>
+      </div>
+    </div>
   </div>
-  <div class="card">
-    <div class="row">
-      <label for="example">Example</label>
-      <select id="example"></select>
-      <button type="button" id="loadBtn" class="primary">Validate &amp; load</button>
+
+  <div class="col">
+    <div class="card">
+      <details open>
+        <summary>Hardware model</summary>
+        <p class="hint" style="margin-top:6px">Estimates for the ESP32-S3 board until Day 1. Then we measure each one and type in the real value.</p>
+        <div class="model" id="model" style="margin-top:8px"></div>
+      </details>
+      <div class="derived" id="derived"></div>
     </div>
-    <textarea id="file" spellcheck="false" aria-label="Game file (JSON)"></textarea>
-    <div id="valid"></div>
-    <div class="row">
-      <button type="button" id="runBtn">Run</button>
-      <button type="button" id="stepBtn">Step</button>
-      <button type="button" id="resetBtn">Reset</button>
-      <button type="button" id="detBtn" title="Run the same file twice with the same scripted inputs and compare fingerprints">Determinism check</button>
+
+    <div class="card">
+      <div class="row">
+        <label for="example">Game</label>
+        <select id="example"></select>
+        <button type="button" id="loadBtn" class="primary">Validate &amp; load</button>
+      </div>
+      <textarea id="file" spellcheck="false" aria-label="Game file (JSON)"></textarea>
+      <div id="valid"></div>
+      <div class="derived" id="loading"></div>
+      <div class="row">
+        <button type="button" id="runBtn">Run</button>
+        <button type="button" id="stepBtn">Step</button>
+        <button type="button" id="resetBtn">Reset</button>
+        <button type="button" id="lock" aria-pressed="true" title="The device counts screen refreshes: a step every R refreshes, so every step lasts exactly the same time">Lock steps to refresh</button>
+        <button type="button" id="ideal" aria-pressed="false" title="Ignore the hardware model and run at the exact target speed">Ideal timing</button>
+        <button type="button" id="detBtn" title="Run the same file twice with the same scripted inputs and compare fingerprints">Determinism check</button>
+      </div>
+      <div class="grid4">
+        <div class="stat"><small>Step</small><b id="sStep">0</b></div>
+        <div class="stat"><small>Score</small><b id="sScore">0</b></div>
+        <div class="stat"><small>Length</small><b id="sLen">0</b></div>
+        <div class="stat"><small>Speed</small><b id="sSpeed">0</b></div>
+        <div class="stat"><small>Fingerprint</small><b id="sFp">-</b></div>
+        <div class="stat"><small>Tiles redrawn</small><b id="sDirty">0</b></div>
+        <div class="stat"><small>Work this step</small><b id="sWork">-</b></div>
+        <div class="stat"><small>Random state</small><b id="sRng">-</b></div>
+      </div>
+      <label for="log">Rules that fired (newest at the bottom)</label>
+      <div class="log" id="log" role="log"></div>
     </div>
-    <div class="stats">
-      <div class="stat"><small>Step</small><b id="sStep">0</b></div>
-      <div class="stat"><small>Score</small><b id="sScore">0</b></div>
-      <div class="stat"><small>Length</small><b id="sLen">0</b></div>
-      <div class="stat"><small>Speed</small><b id="sSpeed">0</b></div>
-      <div class="stat"><small>Fingerprint</small><b id="sFp">-</b></div>
-      <div class="stat"><small>Tiles redrawn</small><b id="sDirty">0</b></div>
-      <div class="stat"><small>Input queue</small><b id="sQueue">0</b></div>
-      <div class="stat"><small>Random state</small><b id="sRng">-</b></div>
-    </div>
-    <label for="log">Rules that fired (newest at the bottom)</label>
-    <div class="log" id="log" role="log"></div>
   </div>
 </div>
 
 <script>
 /* ============ 1. The rule menu (contracts/snake-rules.md §4-5) ============ */
-const COLS = 12, ROWS = 10, CELL = 40, BOARD_Y = 60;          // board drawn at y 60..460 (top bar 40 + 20 margin)
+const COLS = 12, ROWS = 10, CELL = 40, BOARD_Y = 60;
 const PAL = ["#1F1B45", "#2A2560", "#FFFFFF", "#1D1B3A", "#6A4CFF", "#12B5CB", "#FF5FA2", "#2BC48A", "#F2A33A", "#E0435B", "#1C7ED6", "#FFD84D", "#2F9E44", "#8B5A2B", "#5C677D", "#D9DBF0"];
 const SNAKE_COLORS = { cyan: 5, mint: 7, purple: 4, orange: 8, pink: 6, yellow: 11 };
-const FOODS = ["apple", "cherry", "diamond", "coin", "heart"];
-const SHAPES = ["round", "square", "pixel"];
+const FOODS = ["apple", "cherry", "diamond", "coin", "heart"], SHAPES = ["round", "square", "pixel"];
 const DIRS = ["up", "right", "down", "left"], DV = [[0, -1], [1, 0], [0, 1], [-1, 0]], OPP = d => (d + 2) % 4;
 const TRIGGERS = {
   start: {}, press_up: {}, press_down: {}, press_left: {}, press_right: {},
@@ -96,13 +157,14 @@ const ACTIONS = {
 };
 const BRAIN = new Set(["food_dir_up", "food_dir_down", "food_dir_left", "food_dir_right", "danger_ahead"]);
 const chars = s => [...String(s)].length;
+function $(id) { return document.getElementById(id); }
 
 /* ============ 2. Validation (contracts/game-format.md §3) ============ */
 function startZone(L) { const z = new Set(); for (let i = 0; i < L; i++) z.add(4 * COLS + (L - i)); z.add(4 * COLS + L + 1); z.add(4 * COLS + L + 2); return z; }
 function validate(text) {
-  const e = [];
-  if (new TextEncoder().encode(text).length > 16384) e.push("The file is bigger than 16,384 bytes.");
-  let f; try { f = JSON.parse(text); } catch (x) { return { errors: ["Not valid JSON: " + x.message] }; }
+  const e = [], bytes = new TextEncoder().encode(text).length;
+  if (bytes > 16384) e.push("The file is bigger than 16,384 bytes.");
+  let f; try { f = JSON.parse(text); } catch (x) { return { errors: ["Not valid JSON: " + x.message], bytes }; }
   const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   if (f.formatVersion !== 1) e.push("formatVersion must be 1.");
   if (f.template !== "snake") e.push("template must be \"snake\".");
@@ -134,7 +196,7 @@ function validate(text) {
     const at = `rules[${i}]`;
     if (!r || !(r.when in TRIGGERS)) { e.push(`${at}.when: unknown trigger "${r && r.when}".`); return; }
     const tn = TRIGGERS[r.when].n; if (tn && !tn.includes(r.n)) e.push(`${at}.n: for ${r.when} use one of ${tn.join(", ")}.`);
-    if (r.if !== undefined) { if (!Array.isArray(r.if) || !(r.if[0] in CONDS) || !isInt(r.if[1], ...CONDS[r.if[0]])) e.push(`${at}.if: [${Object.keys(CONDS).join(" | ")}, number].`); }
+    if (r.if !== undefined && (!Array.isArray(r.if) || !(r.if[0] in CONDS) || !isInt(r.if[1], ...CONDS[r.if[0]]))) e.push(`${at}.if: [${Object.keys(CONDS).join(" | ")}, number].`);
     if (!Array.isArray(r.do) || r.do.length < 1 || r.do.length > 3) { e.push(`${at}.do: 1-3 actions.`); return; }
     r.do.forEach((a, j) => {
       if (!Array.isArray(a) || !(a[0] in ACTIONS)) { e.push(`${at}.do[${j}]: unknown action "${a && a[0]}".`); return; }
@@ -143,7 +205,7 @@ function validate(text) {
       if (spec.text && (typeof a[1] !== "string" || chars(a[1]) < 1 || chars(a[1]) > spec.text)) e.push(`${at}.do[${j}]: message text, 1-${spec.text} characters.`);
     });
   });
-  return { errors: e, file: e.length ? null : { ...f, design: D } };
+  return { errors: e, file: e.length ? null : { ...f, design: D }, bytes };
 }
 
 /* ============ 3. The Snake template (snake-rules.md §10) ============ */
@@ -154,6 +216,7 @@ class SnakeGame {
     this.body = []; for (let i = 0; i < d.startLength; i++) this.body.push({ x: d.startLength - i, y: 4 });
     this.dir = 1; this.next = 1; this.score = 0; this.step = 0; this.grow = 0; this.rng = (file.seed >>> 0) || 1;
     this.over = false; this.won = false; this.q = []; this.fired = new Set(); this.food = null; this.msg = null; this.log = [];
+    this.cost = { checks: 0, safe: 0, food: 0, msgs: 0 };
     this.placeFood();
     this.runPhase(r => r.when === "start", "start");
   }
@@ -161,6 +224,7 @@ class SnakeGame {
   get head() { return this.body[0]; }
   onSnake(x, y, from = 0, to = this.body.length) { for (let i = from; i < to; i++) if (this.body[i].x === x && this.body[i].y === y) return true; return false; }
   placeFood() {
+    this.cost.food++;
     const free = [];
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!this.obs.has(y * COLS + x) && !this.onSnake(x, y)) free.push({ x, y });
     this.food = free.length ? free[this.rand() % free.length] : null;
@@ -168,32 +232,24 @@ class SnakeGame {
   wrapT(t) { return { x: (t.x + COLS) % COLS, y: (t.y + ROWS) % ROWS }; }
   ahead(d) { const h = this.head; const t = { x: h.x + DV[d][0], y: h.y + DV[d][1] }; return this.walls ? t : this.wrapT(t); }
   unsafe(d) {
+    this.cost.safe++;
     const t = this.ahead(d);
     if (t.x < 0 || t.y < 0 || t.x >= COLS || t.y >= ROWS) return true;
     if (this.obs.has(t.y * COLS + t.x)) return true;
-    const to = this.grow === 0 ? this.body.length - 1 : this.body.length;   // the tail moves away unless the snake is growing
-    return this.onSnake(t.x, t.y, 0, to);
+    return this.onSnake(t.x, t.y, 0, this.grow === 0 ? this.body.length - 1 : this.body.length);
   }
-  dist(a, b) {
-    let dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
-    if (!this.walls) { dx = Math.min(dx, COLS - dx); dy = Math.min(dy, ROWS - dy); }
-    return dx + dy;
-  }
-  condOk(r) {
-    if (!r.if) return true;
-    const [c, n] = r.if;
-    return c === "score_ge" ? this.score >= n : c === "length_ge" ? this.body.length >= n : this.speed < n;
-  }
+  dist(a, b) { let dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y); if (!this.walls) { dx = Math.min(dx, COLS - dx); dy = Math.min(dy, ROWS - dy); } return dx + dy; }
+  condOk(r) { if (!r.if) return true; const [c, n] = r.if; return c === "score_ge" ? this.score >= n : c === "length_ge" ? this.body.length >= n : this.speed < n; }
   brainTrue(w) {
     if (w === "danger_ahead") return this.unsafe(this.next);
     if (!this.food) return false;
     const h = this.head, f = this.food;
     return { food_dir_up: f.y < h.y, food_dir_down: f.y > h.y, food_dir_left: f.x < h.x, food_dir_right: f.x > h.x }[w];
   }
-  // run the rules a predicate selects, in file order; true = the game ended (stop the step)
   runPhase(pred, phase, mark) {
     const rules = this.f.rules;
     for (let i = 0; i < rules.length; i++) {
+      this.cost.checks++;
       const r = rules[i];
       if (!pred(r, i) || !this.condOk(r)) continue;
       if (mark) this.fired.add(i);
@@ -203,22 +259,12 @@ class SnakeGame {
     return false;
   }
   act([id, v]) {
-    const len = this.body.length;
     switch (id) {
-      case "turn_up": case "turn_right": case "turn_down": case "turn_left": {
-        const d = DIRS.indexOf(id.slice(5));
-        if (!(d === OPP(this.dir) && len > 1)) this.next = d;
-        break;
-      }
+      case "turn_up": case "turn_right": case "turn_down": case "turn_left": { const d = DIRS.indexOf(id.slice(5)); if (!(d === OPP(this.dir) && this.body.length > 1)) this.next = d; break; }
       case "turn_safe": {
         let best = -1, bd = 1e9;
-        for (const d of [0, 1, 2, 3]) {
-          if (d === OPP(this.dir) || this.unsafe(d)) continue;
-          const dd = this.food ? this.dist(this.ahead(d), this.food) : 0;
-          if (dd < bd) { bd = dd; best = d; }
-        }
-        if (best >= 0) this.next = best;
-        break;
+        for (const d of [0, 1, 2, 3]) { if (d === OPP(this.dir) || this.unsafe(d)) continue; const dd = this.food ? this.dist(this.ahead(d), this.food) : 0; if (dd < bd) { bd = dd; best = d; } }
+        if (best >= 0) this.next = best; break;
       }
       case "score_add": this.score = Math.min(999, this.score + v); break;
       case "score_sub": this.score = Math.max(0, this.score - v); break;
@@ -229,128 +275,165 @@ class SnakeGame {
       case "speed_down": this.speed = Math.max(2, this.speed - 1); break;
       case "game_over": this.over = true; break;
       case "win": this.won = true; break;
-      case "message": this.msg = { text: v, until: performance.now() + 2000 }; break;
+      case "message": this.msg = { text: v, until: performance.now() + 2000 }; this.cost.msgs++; break;
     }
   }
-  press(d) { if (this.q.length < 2) this.q.push(d); }
+  press(d) { if (this.q.length < 2) { this.q.push(d); return true; } return false; }
   tick() {
+    this.cost = { checks: 0, safe: 0, food: 0, msgs: 0 };
     if (this.over || this.won) return;
     this.step++;
-    // 1 INPUT: one press per step, the oldest
     if (this.q.length) { const p = DIRS[this.q.shift()]; if (this.runPhase(r => r.when === "press_" + p, "input")) return; }
-    // 2 BRAIN: each brain rule's condition is checked when its turn comes
     if (this.runPhase(r => BRAIN.has(r.when) && this.brainTrue(r.when), "brain")) return;
-    // 3 MOVE
     this.dir = this.next;
     let t = { x: this.head.x + DV[this.dir][0], y: this.head.y + DV[this.dir][1] }, hitWall = false;
     if (!this.walls) t = this.wrapT(t);
     if (t.x < 0 || t.y < 0 || t.x >= COLS || t.y >= ROWS) hitWall = true;
-    else {
-      this.body.unshift(t);
-      if (this.grow > 0 && this.body.length <= 40) this.grow--;
-      else { this.body.pop(); if (this.body.length >= 40) this.grow = 0; }
-    }
-    // 4 TOUCH: food, wall, obstacle, body; each checked once, when its turn comes
+    else { this.body.unshift(t); if (this.grow > 0 && this.body.length <= 40) this.grow--; else { this.body.pop(); if (this.body.length >= 40) this.grow = 0; } }
     const h = this.head;
     if (this.food && h.x === this.food.x && h.y === this.food.y && this.runPhase(r => r.when === "touch_food", "touch")) return;
     if (hitWall && this.runPhase(r => r.when === "touch_wall", "touch")) return;
     if (this.obs.has(this.head.y * COLS + this.head.x) && this.runPhase(r => r.when === "touch_obstacle", "touch")) return;
     if (this.onSnake(this.head.x, this.head.y, 1) && this.runPhase(r => r.when === "touch_body", "touch")) return;
-    // 5 EVERY STEP, then every N
     if (this.runPhase(r => r.when === "every_step", "every")) return;
     if (this.runPhase(r => r.when === "every_n" && this.step % r.n === 0, "every")) return;
-    // 6 CHECKS: each fires once
     if (this.runPhase((r, i) => !this.fired.has(i) && ((r.when === "score_at" && this.score >= r.n) || (r.when === "length_at" && this.body.length >= r.n)), "check", true)) return;
-    // 7 SAFETY: never without food
     if (!this.food) this.placeFood();
   }
   fingerprint() {
     let h = 2166136261 >>> 0;
     const feed = v => { v = v >>> 0; for (let b = 0; b < 4; b++) { h ^= (v >>> (8 * b)) & 255; h = Math.imul(h, 16777619) >>> 0; } };
-    [this.step, this.score, this.body.length, this.dir, this.next, this.grow, this.rng, +this.over, +this.won,
-     this.food ? this.food.x : 255, this.food ? this.food.y : 255].forEach(feed);
+    [this.step, this.score, this.body.length, this.dir, this.next, this.grow, this.rng, +this.over, +this.won, this.food ? this.food.x : 255, this.food ? this.food.y : 255].forEach(feed);
     this.body.forEach(s => { feed(s.x); feed(s.y); });
     return h >>> 0;
   }
+  // what the screen needs to draw this moment
+  snapshot(stress) { return { obs: this.obs, body: this.body.map(s => ({ ...s })), food: this.food && { ...this.food }, dir: this.dir, score: this.score, msg: this.msg, over: this.over, won: this.won, step: this.step, stress }; }
 }
 
-/* ============ 4. Drawing the device screen ============ */
-const cv = document.getElementById("screen"), ctx = cv.getContext("2d");
+/* ============ 4. The hardware model (estimates until Day 1) ============ */
+// [label, default, unit, step]. All estimates for the ESP32-S3 + RGB 800x480 panel, replaced by Day-1 measurements.
+const MODEL_DEF = {
+  refreshHz: ["Screen refresh rate", 39, "Hz", 1],
+  psramMBps: ["Memory (PSRAM) bandwidth, total", 80, "MB/s", 5],
+  tileOverheadMs: ["Draw cost per tile, besides copying pixels", 0.25, "ms", 0.05],
+  fullOverheadMs: ["Full-screen redraw cost, besides copying pixels", 20, "ms", 1],
+  textMs: ["Draw one line of Hebrew text", 3, "ms", 0.5],
+  stepOverheadMs: ["Fixed cost per game step", 1, "ms", 0.1],
+  ruleUs: ["Check one rule", 4, "µs", 1],
+  safeUs: ["Look at one tile ahead (danger / turn safe)", 15, "µs", 1],
+  foodUs: ["Place food (scan the board)", 60, "µs", 5],
+  storageMBps: ["Read from storage (SD card)", 2, "MB/s", 0.5],
+  parseUsPerByte: ["Read the game file (JSON), per byte", 1, "µs", 0.1],
+  usbRttMs: ["USB: one chunk sent and acknowledged", 6, "ms", 1],
+  flashStallMs: ["Saving to flash: memory blocked for", 120, "ms", 10],
+};
+const model = Object.fromEntries(Object.entries(MODEL_DEF).map(([k, v]) => [k, v[1]]));
+function derived() {
+  const scanout = 800 * 480 * 2 * model.refreshHz / 1e6;             // the panel reads the whole frame every refresh
+  const avail = Math.max(5, model.psramMBps - scanout);                // what's left for drawing
+  return {
+    scanout, avail, vsync: 1000 / Math.max(1, model.refreshHz),
+    tileMs: model.tileOverheadMs + (CELL * CELL * 2) / (avail * 1000),
+    fullMs: model.fullOverheadMs + (800 * 480 * 2) / (avail * 1000),
+    topBarMs: model.textMs + (800 * 40 * 2) / (avail * 1000),
+  };
+}
+function renderModel() {
+  $("model").innerHTML = Object.entries(MODEL_DEF).map(([k, [label, , unit, step]]) =>
+    `<label for="m-${k}">${label}<span class="est">estimate</span></label><span class="row" style="flex-wrap:nowrap;gap:4px"><input type="number" id="m-${k}" data-k="${k}" value="${model[k]}" step="${step}" min="0"> <small>${unit}</small></span>`).join("");
+  renderDerived();
+}
+function renderDerived() {
+  const d = derived();
+  $("derived").innerHTML = `The screen reads <b>${d.scanout.toFixed(1)} MB/s</b> from memory just to refresh, so <b>${d.avail.toFixed(1)} MB/s</b> is left for drawing.<br>
+    One tile ≈ <b>${d.tileMs.toFixed(2)} ms</b> · full screen ≈ <b>${d.fullMs.toFixed(1)} ms</b> · score bar ≈ <b>${d.topBarMs.toFixed(1)} ms</b> · one refresh = <b>${d.vsync.toFixed(1)} ms</b><br>
+    Speeds locked to the refresh: ${[2, 3, 4, 5, 6, 7, 8].map(v => { const R = Math.max(1, Math.round(model.refreshHz / v)); return `${v}→<b>${(model.refreshHz / R).toFixed(1)}</b>`; }).join(" · ")} steps/sec`;
+  renderLoading();
+}
+
+/* ============ 5. Drawing the device screen ============ */
+const cv = $("screen"), ctx = cv.getContext("2d");
 const PAD = { up: [640, 160], left: [540, 260], right: [740, 260], down: [640, 360] }, BTN = 92;
-let pressedBtn = null, pressedUntil = 0, prevTiles = [];
+let pressedBtn = null, pressedUntil = 0, glitchUntil = 0, stillScreen = null;
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function drawFood(name, cx, cy) {
-  const r = 12; ctx.save();
+  ctx.save();
   if (name === "cherry") { ctx.strokeStyle = PAL[12]; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 6, cy + 2); ctx.quadraticCurveTo(cx, cy - 14, cx + 3, cy - 13); ctx.moveTo(cx + 7, cy + 4); ctx.quadraticCurveTo(cx + 4, cy - 6, cx + 3, cy - 13); ctx.stroke(); ctx.fillStyle = PAL[9]; [[-6, 6], [7, 7]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 7, 0, 7); ctx.fill(); }); }
   else if (name === "diamond") { ctx.fillStyle = PAL[5]; ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 12, cy); ctx.lineTo(cx, cy + 14); ctx.lineTo(cx - 12, cy); ctx.closePath(); ctx.fill(); ctx.fillStyle = PAL[2]; ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy); ctx.closePath(); ctx.fill(); }
-  else if (name === "coin") { ctx.fillStyle = PAL[11]; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.strokeStyle = PAL[8]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.stroke(); }
+  else if (name === "coin") { ctx.fillStyle = PAL[11]; ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.fill(); ctx.strokeStyle = PAL[8]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.stroke(); }
   else if (name === "heart") { ctx.fillStyle = PAL[6]; ctx.beginPath(); ctx.moveTo(cx, cy + 12); ctx.bezierCurveTo(cx - 19, cy - 1, cx - 7, cy - 16, cx, cy - 4); ctx.bezierCurveTo(cx + 7, cy - 16, cx + 19, cy - 1, cx, cy + 12); ctx.fill(); }
   else { ctx.fillStyle = PAL[9]; ctx.beginPath(); ctx.arc(cx - 4, cy + 2, 9, 0, 7); ctx.arc(cx + 4, cy + 2, 9, 0, 7); ctx.fill(); ctx.strokeStyle = PAL[13]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 2, cy - 12); ctx.stroke(); ctx.fillStyle = PAL[12]; ctx.beginPath(); ctx.ellipse(cx + 6, cy - 11, 5, 2.4, -.5, 0, 7); ctx.fill(); }
   ctx.restore();
 }
-function star(cx, cy, r, fill) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * .45 : r; ctx.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); } ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function star(cx, cy, r, fill) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
 function arrow(cx, cy, d) {
   const [dx, dy] = DV[DIRS.indexOf(d)];
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(dy, dx)); ctx.strokeStyle = PAL[2]; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.moveTo(4, -14); ctx.lineTo(18, 0); ctx.lineTo(4, 14); ctx.stroke(); ctx.restore();
 }
-function tileSig(g, x, y) {
-  const k = y * COLS + x;
-  const i = g.body.findIndex(s => s.x === x && s.y === y);   // the snake is drawn on top of an obstacle it passes through
-  if (i === 0) return "h" + g.dir;
-  if (i > 0) return "s";
-  if (g.obs.has(k)) return "o";
-  if (g.food && g.food.x === x && g.food.y === y) return "f";
-  return "";
+// stand-in content for the stress test: columns of tiles that slide left one tile per step, like Flappy's pipes
+function stressTiles(n, step) {
+  const out = []; if (!n) return out;
+  const pipes = Math.ceil(n / 8);
+  for (let p = 0; p < pipes && out.length < n; p++) {
+    const x = ((11 - ((step + p * Math.ceil(12 / pipes)) % 12)) + 12) % 12, gap = (p * 3 + Math.floor(step / 12)) % 7;
+    for (let y = 0; y < ROWS && out.length < n; y++) if (y < gap || y > gap + 2) out.push(y * COLS + x);
+  }
+  return out;
 }
-function draw(g, file) {
+function tileSigs(s) {
+  const t = new Array(COLS * ROWS).fill("");
+  s.obs.forEach(k => { t[k] = "o"; });
+  if (s.food) t[s.food.y * COLS + s.food.x] = "f";
+  stressTiles(s.stress, s.step).forEach(k => { t[k] = "x"; });
+  s.body.forEach((b, i) => { t[b.y * COLS + b.x] = i ? "s" : "h" + s.dir; });   // the snake is drawn on top
+  return t;
+}
+function drawStill(text) {
+  ctx.fillStyle = PAL[0]; ctx.fillRect(0, 0, 800, 480);
+  ctx.fillStyle = PAL[4]; rr(340, 150, 120, 100, 30); ctx.fill(); ctx.fillStyle = PAL[0]; rr(360, 175, 80, 46, 23); ctx.fill();
+  ctx.fillStyle = "#9FE8F2"; [385, 415].forEach(x => { ctx.beginPath(); ctx.arc(x, 198, 9, 0, 7); ctx.fill(); });
+  ctx.fillStyle = PAL[2]; ctx.font = "700 30px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl"; ctx.fillText(text, 400, 310);
+  ctx.direction = "ltr"; ctx.textAlign = "left";
+}
+function draw(s, file) {
+  if (stillScreen) return drawStill(stillScreen);
   const now = performance.now();
-  // top bar
   ctx.fillStyle = PAL[1]; ctx.fillRect(0, 0, 800, 40);
-  ctx.fillStyle = PAL[2]; ctx.font = "700 20px Rubik, sans-serif"; ctx.textBaseline = "middle"; ctx.direction = "rtl"; ctx.textAlign = "right";
-  ctx.fillText(file.title, 784, 21);
-  ctx.direction = "ltr"; ctx.textAlign = "left"; star(28, 20, 13, PAL[11]); ctx.fillStyle = PAL[2]; ctx.font = "700 22px Rubik, sans-serif"; ctx.fillText(String(g.score), 48, 21);
-  // board area
+  ctx.fillStyle = PAL[2]; ctx.font = "700 20px Rubik, sans-serif"; ctx.textBaseline = "middle"; ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillText(file.title, 784, 21);
+  ctx.direction = "ltr"; ctx.textAlign = "left"; star(28, 20, 13, PAL[11]); ctx.fillStyle = PAL[2]; ctx.font = "700 22px Rubik, sans-serif"; ctx.fillText(String(s.score), 48, 21);
   ctx.fillStyle = PAL[0]; ctx.fillRect(0, 40, 800, 440);
-  const col = PAL[SNAKE_COLORS[file.design.snakeColor]], shape = file.design.shape;
-  let dirty = 0; const tiles = [];
+  const col = PAL[SNAKE_COLORS[file.design.snakeColor]], shape = file.design.shape, sig = tileSigs(s);
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-    const px = x * CELL, py = BOARD_Y + y * CELL, sig = tileSig(g, x, y);
-    tiles.push(sig); if (prevTiles.length && prevTiles[y * COLS + x] !== sig) dirty++;
+    const px = x * CELL, py = BOARD_Y + y * CELL, t = sig[y * COLS + x];
     ctx.fillStyle = (x + y) % 2 ? PAL[1] : PAL[0]; ctx.fillRect(px, py, CELL, CELL);
-    if (sig === "o") { ctx.fillStyle = PAL[14]; ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2); ctx.strokeStyle = PAL[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 20); ctx.lineTo(px + 40, py + 20); ctx.moveTo(px + 14, py); ctx.lineTo(px + 14, py + 20); ctx.moveTo(px + 28, py + 20); ctx.lineTo(px + 28, py + 40); ctx.stroke(); }
-    else if (sig === "f") drawFood(file.design.food, px + 20, py + 20);
-    else if (sig) {
+    if (t === "o") { ctx.fillStyle = PAL[14]; ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2); ctx.strokeStyle = PAL[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 20); ctx.lineTo(px + 40, py + 20); ctx.moveTo(px + 14, py); ctx.lineTo(px + 14, py + 20); ctx.moveTo(px + 28, py + 20); ctx.lineTo(px + 28, py + 40); ctx.stroke(); }
+    else if (t === "x") { ctx.fillStyle = PAL[12]; ctx.fillRect(px + 2, py, CELL - 4, CELL); ctx.fillStyle = PAL[7]; ctx.fillRect(px + 6, py, 6, CELL); }
+    else if (t === "f") drawFood(file.design.food, px + 20, py + 20);
+    else if (t) {
       const pad = shape === "pixel" ? 1 : 3, r = shape === "round" ? 12 : shape === "square" ? 4 : 0;
       ctx.fillStyle = col; rr(px + pad, py + pad, CELL - pad * 2, CELL - pad * 2, r); ctx.fill();
-      if (sig[0] === "h") {
-        const [ex, ey] = DV[g.dir];
-        [-1, 1].forEach(k => { const cx = px + 20 + ex * 6 + (ey ? k * 7 : 0), cy = py + 20 + ey * 6 + (ex ? k * 7 : 0); ctx.fillStyle = PAL[2]; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill(); ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.arc(cx + ex * 2, cy + ey * 2, 2.4, 0, 7); ctx.fill(); });
-      }
+      if (t[0] === "h") { const [ex, ey] = DV[s.dir]; [-1, 1].forEach(k => { const cx = px + 20 + ex * 6 + (ey ? k * 7 : 0), cy = py + 20 + ey * 6 + (ex ? k * 7 : 0); ctx.fillStyle = PAL[2]; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill(); ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.arc(cx + ex * 2, cy + ey * 2, 2.4, 0, 7); ctx.fill(); }); }
     }
   }
-  prevTiles = tiles;
-  // D-pad (layout B)
-  for (const [d, [cx, cy]] of Object.entries(PAD)) {
-    const on = pressedBtn === d && now < pressedUntil;
-    ctx.fillStyle = on ? PAL[5] : PAL[4]; rr(cx - BTN / 2, cy - BTN / 2 + (on ? 3 : 0), BTN, BTN, 18); ctx.fill();
-    arrow(cx, cy + (on ? 3 : 0), d);
-  }
-  // message and end screens
-  if (g.msg && now < g.msg.until) {
-    ctx.fillStyle = PAL[11]; rr(60, 70, 360, 44, 12); ctx.fill(); ctx.fillStyle = PAL[3]; ctx.font = "700 20px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(g.msg.text, 240, 93);
-  }
-  if (g.over || g.won) {
+  for (const [d, [cx, cy]] of Object.entries(PAD)) { const on = pressedBtn === d && now < pressedUntil; ctx.fillStyle = on ? PAL[5] : PAL[4]; rr(cx - BTN / 2, cy - BTN / 2 + (on ? 3 : 0), BTN, BTN, 18); ctx.fill(); arrow(cx, cy + (on ? 3 : 0), d); }
+  if (s.msg && now < s.msg.until) { ctx.fillStyle = PAL[11]; rr(60, 70, 360, 44, 12); ctx.fill(); ctx.fillStyle = PAL[3]; ctx.font = "700 20px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(s.msg.text, 240, 93); }
+  if (s.over || s.won) {
     ctx.fillStyle = "rgba(31,27,69,.82)"; ctx.fillRect(0, 40, 480, 440);
-    ctx.fillStyle = g.won ? PAL[11] : PAL[9]; rr(80, 180, 320, 120, 18); ctx.fill();
-    ctx.fillStyle = g.won ? PAL[3] : PAL[2]; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.font = "700 32px Rubik, sans-serif";
-    ctx.fillText(g.won ? "ניצחון!" : "המשחק נגמר", 240, 225); ctx.font = "500 24px Rubik, sans-serif"; ctx.fillText(`נקודות: ${g.score}`, 240, 268);
+    ctx.fillStyle = s.won ? PAL[11] : PAL[9]; rr(80, 180, 320, 120, 18); ctx.fill();
+    ctx.fillStyle = s.won ? PAL[3] : PAL[2]; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.font = "700 32px Rubik, sans-serif";
+    ctx.fillText(s.won ? "ניצחון!" : "המשחק נגמר", 240, 225); ctx.font = "500 24px Rubik, sans-serif"; ctx.fillText(`נקודות: ${s.score}`, 240, 268);
   }
   ctx.direction = "ltr"; ctx.textAlign = "left";
-  return dirty;
+  // what a blocked memory bus looks like on an RGB panel: the picture shifts and smears for a moment
+  if (now < glitchUntil) {
+    const img = ctx.getImageData(0, 0, 800, 480);
+    for (let band = 0; band < 6; band++) { const y = (Math.random() * 440) | 0, h = 10 + ((Math.random() * 40) | 0), dx = ((Math.random() * 120) | 0) - 60; ctx.putImageData(img, dx, 0, 0, y, 800, h); }
+  }
 }
 
-/* ============ 5. Running it ============ */
+/* ============ 6. Running on the virtual device ============ */
 const EXAMPLES = {
   "Classic, built by a kid": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-classic", title: "הנחש המהיר", seed: 2026,
     design: { snakeColor: "cyan", food: "apple", shape: "round", speed: 4, startLength: 3, walls: true, obstacles: [] },
@@ -377,36 +460,116 @@ const EXAMPLES = {
       { when: "touch_wall", do: [["game_over"]] }, { when: "touch_obstacle", do: [["game_over"]] }, { when: "touch_body", do: [["game_over"]] },
       { when: "score_at", n: 15, do: [["win"]] } ] },
 };
-const $ = id => document.getElementById(id);
-let file = null, game = null, timer = null, logShown = 0;
+let file = null, fileBytes = 0, game = null, running = false, timer = null, logShown = 0, stress = 0, ideal = false, lock = true;
+let t0 = 0, nextIdeal = 0, busyUntil = 0, lastTiles = null, lastScore = 0, records = [], pressTimes = [], latencies = [], lastWork = 0;
+
+// the cost of one step on the device, in ms, from what actually changed this step
+function stepWork() {
+  const d = derived(), c = game.cost, snap = game.snapshot(stress), tiles = tileSigs(snap);
+  let dirty = 0; if (lastTiles) for (let i = 0; i < tiles.length; i++) if (tiles[i] !== lastTiles[i]) dirty++;
+  lastTiles = tiles;
+  let ms = model.stepOverheadMs + (c.checks * model.ruleUs + c.safe * model.safeUs + c.food * model.foodUs) / 1000 + dirty * d.tileMs;
+  if (game.score !== lastScore) { ms += d.topBarMs; lastScore = game.score; }
+  if (c.msgs) ms += model.textMs + 9 * d.tileMs;                    // the message box covers about 9 tiles
+  if (game.over || game.won) ms += d.fullMs + 2 * model.textMs;     // the end screen covers the board
+  return { ms, dirty, snap };
+}
+function tickOnDevice() {
+  if (!running) return;
+  // locked: the device counts refreshes, a step every R of them, so every step lasts exactly R refreshes
+  const d = derived(), vs = d.vsync, R = Math.max(1, Math.round(model.refreshHz / game.speed)), interval = lock && !ideal ? R * vs : 1000 / game.speed;
+  const idealT = nextIdeal, start = ideal ? idealT : Math.max(idealT, busyUntil);
+  const qBefore = game.q.length;
+  game.tick();
+  const w = stepWork(), work = ideal ? 0 : w.ms, end = start + work;
+  const present = ideal ? start : t0 + Math.ceil((end - t0) / vs) * vs;       // a step only shows at the next screen refresh
+  busyUntil = end; lastWork = w.ms;
+  if (game.q.length < qBefore && pressTimes.length) latencies.push(present - pressTimes.shift());
+  records.push({ work: w.ms, interval, late: start - idealT, present });
+  if (records.length > 300) records.shift();
+  const snap = w.snap;
+  setTimeout(() => { draw(snap, file); stats(w.dirty); }, Math.max(0, present - performance.now()));
+  nextIdeal = idealT + interval;
+  if (game.over || game.won) { running = false; $("runBtn").textContent = "Run"; return; }
+  timer = setTimeout(tickOnDevice, Math.max(0, (ideal ? nextIdeal : Math.max(nextIdeal, busyUntil)) - performance.now()));
+}
+function verdict() {
+  const R = records.slice(-60); if (R.length < 3) return;
+  const load = R.reduce((a, r) => a + r.work / r.interval, 0) / R.length;
+  const late = R.filter(r => r.late > 2).length / R.length;
+  const gaps = []; for (let i = 1; i < R.length; i++) gaps.push(R[i].present - R[i - 1].present);
+  const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length, jit = Math.sqrt(gaps.reduce((a, g) => a + (g - meanGap) ** 2, 0) / gaps.length);
+  const target = 1000 / R[R.length - 1].interval, real = 1000 / meanGap;
+  const kind = load < 0.5 && late < 0.02 ? "smooth" : load < 0.85 && late < 0.1 ? "tight" : "choppy";
+  $("vChip").className = "chip " + kind; $("vChip").textContent = { smooth: "Smooth", tight: "Tight", choppy: "Choppy" }[kind];
+  $("vMeter").style.width = Math.min(100, load * 100) + "%"; $("vMeter").style.background = kind === "smooth" ? "#157a55" : kind === "tight" ? "#b05a00" : "#c0392b";
+  $("vLoad").textContent = Math.round(load * 100) + "%";
+  $("vRate").textContent = `${target.toFixed(1)} → ${real.toFixed(1)}`;
+  $("vLate").textContent = Math.round(late * 100) + "%";
+  $("vJit").textContent = jit.toFixed(1) + " ms";
+  const L = latencies.slice(-10); $("vLat").textContent = L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) + " ms" : "-";
+  drawChart();
+}
+function drawChart() {
+  const c = $("chart"), g = c.getContext("2d"), W = c.width, H = c.height, R = records.slice(-60);
+  g.clearRect(0, 0, W, H); if (!R.length) return;
+  const vs = derived().vsync, top = Math.max(R[R.length - 1].interval * 1.25, ...R.map(r => r.work)) || 1, y = v => H - 6 - (v / top) * (H - 14), bw = W / 60;
+  R.forEach((r, i) => { const f = r.work / r.interval; g.fillStyle = f > 1 ? "#c0392b" : f > 0.5 ? "#b05a00" : "#157a55"; g.fillRect(i * bw + 1, y(r.work), bw - 2, H - 6 - y(r.work)); });
+  g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeStyle = "#1d1b3a"; g.beginPath(); g.moveTo(0, y(R[R.length - 1].interval)); g.lineTo(W, y(R[R.length - 1].interval)); g.stroke();
+  g.strokeStyle = "#5b3fe6"; g.beginPath(); g.moveTo(0, y(vs)); g.lineTo(W, y(vs)); g.stroke(); g.setLineDash([]);
+}
+function stats(dirty) {
+  if (!game) return;
+  $("sStep").textContent = game.step; $("sScore").textContent = game.score; $("sLen").textContent = game.body.length;
+  $("sSpeed").textContent = game.speed + "/s"; $("sFp").textContent = game.fingerprint().toString(16).padStart(8, "0");
+  if (dirty !== undefined) $("sDirty").textContent = dirty;
+  $("sWork").textContent = lastWork.toFixed(2) + " ms"; $("sRng").textContent = game.rng.toString(16).padStart(8, "0");
+  if (game.log.length !== logShown) { $("log").textContent = game.log.slice(-200).join("\n"); $("log").scrollTop = 1e9; logShown = game.log.length; }
+  verdict();
+}
+// data loading: sending over USB, saving, and opening the game on the device
+function renderLoading() {
+  const el = $("loading"); if (!el) return;
+  if (!file) { el.innerHTML = ""; return; }
+  const d = derived(), chunks = Math.ceil(fileBytes / 512);
+  const sendMs = chunks * (model.usbRttMs + 684 / 1000) + 2 * model.usbRttMs;     // base64 makes each 512-byte chunk 684 characters
+  const openMs = fileBytes / (model.storageMBps * 1000) + fileBytes * model.parseUsPerByte / 1000 + d.fullMs + model.textMs;
+  el.innerHTML = `This game file is <b>${fileBytes.toLocaleString()} bytes</b> (limit 16,384).<br>
+    Sending it over USB ≈ <b>${Math.round(sendMs)} ms</b> (${chunks} chunk${chunks > 1 ? "s" : ""}), then saving ≈ <b>${model.flashStallMs} ms</b> on the still screen.<br>
+    Opening it on the device ≈ <b>${Math.round(openMs)} ms</b> (read, check, draw the first screen).`;
+}
+function draw0() { if (game) { draw(game.snapshot(stress), file); stats(); } }
+function stop() { running = false; clearTimeout(timer); $("runBtn").textContent = "Run"; }
+function load() {
+  stop();
+  const r = validate($("file").value);
+  if (r.errors.length) { $("valid").innerHTML = `<ul class="errs">${r.errors.map(e => `<li>${e.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</li>`).join("")}</ul>`; file = null; game = null; renderLoading(); return; }
+  $("valid").innerHTML = `<div class="ok">Valid game file: ${r.file.rules.length} rules, ${r.file.design.obstacles.length} obstacles.</div>`;
+  file = r.file; fileBytes = r.bytes; reset(); renderLoading();
+}
+function reset() { stop(); if (!file) return; game = new SnakeGame(file); lastTiles = null; lastScore = 0; records = []; latencies = []; pressTimes = []; logShown = -1; lastWork = 0; $("vChip").className = "chip"; $("vChip").textContent = "Not running"; draw0(); drawChart(); }
+
 const exSel = $("example");
 Object.keys(EXAMPLES).forEach(k => exSel.add(new Option(k, k)));
 exSel.addEventListener("change", () => { $("file").value = JSON.stringify(EXAMPLES[exSel.value], null, 1); load(); });
 $("file").value = JSON.stringify(EXAMPLES[exSel.value], null, 1);
-
-function stats(dirty) {
-  $("sStep").textContent = game.step; $("sScore").textContent = game.score; $("sLen").textContent = game.body.length;
-  $("sSpeed").textContent = game.speed + "/s"; $("sFp").textContent = game.fingerprint().toString(16).padStart(8, "0");
-  $("sDirty").textContent = dirty; $("sQueue").textContent = game.q.length; $("sRng").textContent = game.rng.toString(16).padStart(8, "0");
-  if (game.log.length !== logShown) { $("log").textContent = game.log.slice(-200).join("\n"); $("log").scrollTop = 1e9; logShown = game.log.length; }
-}
-function render() { if (game) stats(draw(game, file)); }
-function stop() { clearTimeout(timer); timer = null; $("runBtn").textContent = "Run"; }
-function loop() { game.tick(); render(); if (game.over || game.won) return stop(); timer = setTimeout(loop, 1000 / game.speed); }
-function load() {
-  stop();
-  const r = validate($("file").value);
-  if (r.errors.length) { $("valid").innerHTML = `<ul class="errs">${r.errors.map(e => `<li>${e.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</li>`).join("")}</ul>`; file = null; game = null; return; }
-  $("valid").innerHTML = `<div class="ok">Valid game file: ${r.file.rules.length} rules, ${r.file.design.obstacles.length} obstacles.</div>`;
-  file = r.file; reset();
-}
-function reset() { stop(); if (!file) return; game = new SnakeGame(file); prevTiles = []; logShown = -1; render(); }
 $("loadBtn").addEventListener("click", load);
 $("resetBtn").addEventListener("click", reset);
-$("runBtn").addEventListener("click", () => { if (!game) return; if (timer) return stop(); if (game.over || game.won) reset(); $("runBtn").textContent = "Pause"; cv.focus(); loop(); });
-$("stepBtn").addEventListener("click", () => { if (!game) return; stop(); game.tick(); render(); });
-
-// determinism: same file + seed + scripted inputs, twice, must give identical fingerprints at every step
+$("runBtn").addEventListener("click", () => {
+  if (!game) return; if (running) return stop();
+  if (game.over || game.won) reset();
+  running = true; $("runBtn").textContent = "Pause"; cv.focus();
+  t0 = nextIdeal = busyUntil = performance.now(); tickOnDevice();
+});
+$("stepBtn").addEventListener("click", () => { if (!game) return; stop(); game.tick(); const w = stepWork(); lastWork = w.ms; draw(w.snap, file); stats(w.dirty); });
+$("ideal").addEventListener("click", e => { ideal = !ideal; e.currentTarget.setAttribute("aria-pressed", ideal); });
+$("lock").addEventListener("click", e => { lock = !lock; e.currentTarget.setAttribute("aria-pressed", lock); renderDerived(); });
+$("model").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); if (v >= 0) { model[k] = v; renderDerived(); } });
+$("stress").addEventListener("input", e => { stress = +e.target.value; $("stressN").textContent = stress; if (!running) draw0(); });
+document.querySelectorAll("[data-stress]").forEach(b => b.addEventListener("click", () => { stress = +b.dataset.stress; $("stress").value = stress; $("stressN").textContent = stress; if (!running) draw0(); }));
+// saving while drawing: the memory bus is blocked and the RGB panel glitches; on the still screen nothing visible happens
+$("saveBusy").addEventListener("click", () => { glitchUntil = performance.now() + model.flashStallMs; busyUntil = Math.max(busyUntil, performance.now()) + model.flashStallMs; const anim = () => { draw0(); if (performance.now() < glitchUntil) requestAnimationFrame(anim); else draw0(); }; anim(); });
+$("saveStill").addEventListener("click", () => { const was = running; stop(); stillScreen = "מקבל משחק..."; draw0(); setTimeout(() => { stillScreen = "קיבלתי!"; draw0(); setTimeout(() => { stillScreen = null; draw0(); if (was) $("runBtn").click(); }, 900); }, model.flashStallMs + 300); });
 $("detBtn").addEventListener("click", () => {
   if (!file) return;
   const script = { 3: 2, 6: 3, 9: 0, 13: 1, 17: 2, 21: 1 };
@@ -415,8 +578,12 @@ $("detBtn").addEventListener("click", () => {
   $("valid").innerHTML = `<div class="${same ? "ok" : "errs"}">${same ? "Deterministic" : "NOT deterministic"}: ${a.length} steps, final fingerprint ${(a[a.length - 1] || 0).toString(16).padStart(8, "0")}.</div>`;
 });
 
-// input: D-pad taps, swipes on the board, arrow keys (all go through the same queue of 2)
-function press(d) { if (!game) return; game.press(DIRS.indexOf(d)); pressedBtn = d; pressedUntil = performance.now() + 140; render(); setTimeout(render, 150); }
+function press(d) {
+  if (!game) return;
+  if (game.press(DIRS.indexOf(d))) pressTimes.push(performance.now());
+  pressedBtn = d; pressedUntil = performance.now() + 140;
+  if (!running) { draw0(); setTimeout(draw0, 150); }
+}
 let swipe = null;
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * 800 / r.width, y: (e.clientY - r.top) * 480 / r.height }; }
 cv.addEventListener("pointerdown", e => {
@@ -434,8 +601,9 @@ document.addEventListener("keydown", e => {
   if (!d || e.target.closest("textarea, select, input")) return;
   e.preventDefault(); press(d);
 });
-setInterval(() => { if (game && game.msg && !timer) render(); }, 500);
-document.fonts?.ready.then(render);
+setInterval(() => { if (game && game.msg && !running) draw0(); }, 500);
+renderModel();
+document.fonts?.ready.then(draw0);
 load();
 </script>
 </body>

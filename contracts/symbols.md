@@ -28,7 +28,7 @@ Icons are 32×32 on the device and use the device palette only (`device-profile.
 | Food: coin | `coin` | yellow 11, ring orange 8 |
 | Food: heart | `heart` | pink 6 |
 
-**Star is not a food** (proposal for D5, waiting for your OK): it only means points.
+**Star is not a food** (D5, decided): it only means points.
 
 ## UI icons (device screens)
 `back`, `pause`, `play`, `home`, `arrow_up`, `arrow_down`, `arrow_left`, `arrow_right`, `send`, `lock`, `add`

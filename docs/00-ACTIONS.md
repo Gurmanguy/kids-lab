@@ -44,7 +44,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
 - [x] **D3 ML unit**: one small closing activity on Flappy (learns from my play); the rest later (decided)
 - [x] **D4 Order of actions**: games use fixed phases; engine levels use fixed, numbered slots the kid fills (decided)
-- [ ] **D5 Star**: the star means score, so remove it from the food list?
+- [x] **D5 Star**: the star means score only; it's not a food (decided)
 - [ ] **D6 Teacher view**: in the POC or later?
 
 ---
@@ -61,7 +61,8 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [x] Rule menu for **Snake** (`contracts/snake-rules.md` v0.2), draft: WHEN/DO, obstacles, fixed phases, exact step algorithm, fingerprint
 - [x] Symbol dictionary (`contracts/symbols.md`), draft
 - [x] USB protocol draft (`contracts/usb-protocol.md`): hello, list, put, chunk, done, delete; save only on the still "receiving" screen
-- [x] **Emulator** (`platform/emulator.html`): runs a game file exactly as the contracts say; validation, determinism check, fingerprints, tiles-redrawn counter
+- [x] **Virtual device** (`platform/emulator.html`): runs a game file exactly as the contracts say, on a hardware model (refresh, memory bandwidth, draw cost, storage, USB); smooth/tight/choppy verdict, stress test for future content, save-while-drawing demo, sending and opening times, determinism check, fingerprints
+- [x] Finding: lock game steps to screen refreshes (no judder); recorded in `snake-rules.md` §10.5
 - [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
 
 ## Stage C · Engine and rule rows (platform)
@@ -81,6 +82,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [ ] Screen, touch, smoothness, draw speed, USB echo
 - [ ] **Save-while-drawing test:** write a 16 KB file while the screen animates, to flash vs the SD card. (Flash writes can make RGB screens glitch.)
 - [ ] **Flappy load test:** 2 pipes moving one column per step (~25–30 tiles redrawn per step) at 4, 6 and 8 steps per second. Is it smooth?
+- [ ] Measure the virtual device's model values (tile draw, full redraw, text, PSRAM bandwidth, storage read, flash stall) and type them in
 - [ ] Send photos and results
 - [ ] 🚦 **Gate D:** hardware report; device profile updated with real numbers; flash or SD chosen for storing games
 

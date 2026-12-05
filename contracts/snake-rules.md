@@ -27,7 +27,7 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 | `shape` | צורת הנחש | round, square, pixel | round |
 | `speed` | מהירות | 2–8 steps per second | 4 |
 | `startLength` | אורך התחלה | 2–5 | 3 |
-| `walls` | קירות | on (the board edge blocks the snake) / off (the snake comes out the other side) | off |
+| `walls` | קירות | off (the snake comes out the other side) / on (the board edge blocks the snake) | **off**. The kid adds walls by turning them on, then adds a `touch_wall` rule to decide what happens *(decided)* |
 | `controls` | שליטה | D-pad + swipe (both always work) | — |
 | `obstacles` | המכשולים שלי | Tiles the kid paints on the board (see §2.1) | none |
 
@@ -95,7 +95,7 @@ A rule has 1–3 actions, run left to right in reading order (right to left in H
 ## 6. Always playable (the template's safety net)
 The kid can build almost anything, and the game still works:
 - **No food on the board** after a step → the template places food (so a game never gets stuck).
-- **Walls on** → the snake can't leave the board. When it pushes into the edge it **stops** (it doesn't move that step) and `touch_wall` fires. The game ends only if the kid adds that rule, the same principle as the body and obstacles. *(Changed in v0.2 for consistency; please confirm.)*
+- **Walls on** → the snake can't leave the board. When it pushes into the edge it **stops** (it doesn't move that step) and `touch_wall` fires. The game ends only if the kid adds that rule, the same principle as the body and obstacles. *(Decided.)*
 - **Walls off** → the snake comes out the other side; `touch_wall` never fires.
 - **Touching the body with no rule** → nothing happens (the snake passes through). It ends the game only when the kid adds that rule. *(Decided.)*
 - **No input rules** → the buttons do nothing. The kid builds the controls ("כשלוחצים ↑ → פנה ↑"), as in today's level 3. It's part of the math and code thinking. *(Decided.)*
@@ -194,12 +194,17 @@ step += 1
 - Random numbers come from **xorshift32** only: `x ^= x << 13; x ^= x >>> 17; x ^= x << 5` on an unsigned 32-bit `x`, and a number below n is `x % n`.
 - To place food: list the free tiles (not snake, not obstacle) row by row (y 0→9, x 0→11 inside a row), draw one random number r, and use tile `r % count`. If there are no free tiles, there is no food (the safety step tries again next step).
 
-### 10.5 Numbers and limits
+### 10.5 Timing: steps are counted in screen refreshes
+The device starts a step every **R screen refreshes**, where `R = round(refreshHz / speed)`, instead of using a millisecond timer.
+Then every step lasts exactly the same time, and nothing judders. With a millisecond timer, a speed that doesn't divide the refresh rate (6 steps/sec at 39 Hz = 6.5 refreshes) alternates between 6 and 7 refreshes, a visible stutter (measured in the virtual device: 12.8 ms jitter, 0 ms when locked).
+At 39 Hz the real speeds are: 2→1.9 · 3→3.0 · 4→3.9 · 5→4.9 · 6→5.6 · 7→6.5 · 8→7.8 steps/sec. The platform preview uses the same R, so the game feels the same on both. Timing never affects the game logic or the fingerprint.
+
+### 10.6 Numbers and limits
 score 0–999 · length 2–40 · growPending 0–40 · speed 2–8 · every number is clamped, never wrapped.
 Growth stops at length 40: when the snake is 40 long, the tail moves as usual and `growPending` becomes 0.
 `score_at` / `length_at`: a rule fires only once, the first step its value is >= N **and** its condition (if any) is true.
 
-### 10.6 Fingerprint (for golden tests)
+### 10.7 Fingerprint (for golden tests)
 After each step, the state is hashed with **FNV-1a 32-bit** (start 2166136261, prime 16777619) over these integers, each fed as 4 bytes little-endian, in this order:
 `step, score, length, dir, next, growPending, rng, over, won, food.x, food.y`, then each snake tile `x, y` from head to tail.
 (dir/next: up 0, right 1, down 2, left 3. Booleans 0/1. No food = 255, 255.)
