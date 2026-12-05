@@ -92,7 +92,7 @@ G = {
     "loop": '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
     "every-step": '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
     "if": '<path d="M12 3l9 9-9 9-9-9z"/><path d="M10 10a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5M12 16h.01"/>',
-    "else": '<path d="M12 21v-7M12 14L6 6M12 14l6-8M4 9V6h3M20 9V6h-3"/>',
+    "else": '<path d="M12 21v-6M12 15c0-3.5-5.5-4-5.5-8.5M12 15c0-3.5 5.5-4 5.5-8.5M4 8.5l2.5-3 2.5 3M15 8.5l2.5-3 2.5 3"/>',
     "compare": '<path d="M12 3v17M7 20h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z"/>',
     "variable": '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="#fff"/><circle cx="4.5" cy="12" r="1.2" fill="#fff"/><circle cx="4.5" cy="18" r="1.2" fill="#fff"/>',

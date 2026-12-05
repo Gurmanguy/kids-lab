@@ -10,9 +10,9 @@
      "type": "image/svg+xml"
     },
     "else.svg": {
-     "blob": "1c7a2e64fff3a9d9e74663a8aa401b07",
+     "blob": "a1b41e88a59b61577300a9950023ca91",
      "name": "else.svg",
-     "size": 325,
+     "size": 387,
      "type": "image/svg+xml"
     },
     "every-step.svg": {
@@ -465,9 +465,9 @@
  ],
  "lastChange": {
   "by": "Claude",
-  "at": "2026-12-05T21:30:00Z",
+  "at": "2026-12-05T21:45:00Z",
   "via": "Claude Code",
-  "note": "Touch triggers redrawn: snake head meets the object, with impact marks"
+  "note": "'Otherwise' icon redrawn as a clean fork"
  },
  "layout": "files",
  "libraries": [],
