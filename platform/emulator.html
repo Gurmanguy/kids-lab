@@ -436,12 +436,19 @@ function draw(s, file) {
 /* ============ 6. Running on the virtual device ============ */
 const EXAMPLES = {
   "Classic, built by a kid": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-classic", title: "הנחש המהיר", seed: 2026,
-    design: { snakeColor: "cyan", food: "apple", shape: "round", speed: 4, startLength: 3, walls: true, obstacles: [] },
+    design: { snakeColor: "cyan", food: "apple", shape: "round", speed: 4, startLength: 3, walls: false, obstacles: [] },
+    rules: [
+      { when: "press_up", do: [["turn_up"]] }, { when: "press_down", do: [["turn_down"]] }, { when: "press_left", do: [["turn_left"]] }, { when: "press_right", do: [["turn_right"]] },
+      { when: "touch_food", do: [["score_add", 1], ["grow", 1], ["food_new"]] },
+      { when: "touch_body", do: [["game_over"]] },
+      { when: "score_at", n: 10, do: [["speed_up"], ["message", "יותר מהר!"]] }, { when: "score_at", n: 20, do: [["win"]] } ] },
+  "I added walls": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-walls", title: "נחש עם קירות", seed: 2026,
+    design: { snakeColor: "orange", food: "apple", shape: "round", speed: 4, startLength: 3, walls: true, obstacles: [] },
     rules: [
       { when: "press_up", do: [["turn_up"]] }, { when: "press_down", do: [["turn_down"]] }, { when: "press_left", do: [["turn_left"]] }, { when: "press_right", do: [["turn_right"]] },
       { when: "touch_food", do: [["score_add", 1], ["grow", 1], ["food_new"]] },
       { when: "touch_wall", do: [["game_over"]] }, { when: "touch_body", do: [["game_over"]] },
-      { when: "score_at", n: 10, do: [["speed_up"], ["message", "יותר מהר!"]] }, { when: "score_at", n: 20, do: [["win"]] } ] },
+      { when: "score_at", n: 20, do: [["win"]] } ] },
   "Obstacles, my map": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-maze", title: "מבוך הנחש", seed: 77,
     design: { snakeColor: "pink", food: "coin", shape: "square", speed: 5, startLength: 3, walls: false,
       obstacles: [[6, 1], [6, 2], [6, 3], [6, 6], [6, 7], [6, 8], [2, 8], [3, 8], [9, 1], [10, 1]] },
@@ -451,13 +458,13 @@ const EXAMPLES = {
       { when: "touch_obstacle", do: [["score_sub", 1], ["shrink", 1]] },
       { when: "touch_body", do: [["game_over"]] }, { when: "score_at", n: 20, do: [["win"]] } ] },
   "Autopilot (brain rules)": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-auto", title: "נחש חכם", seed: 42,
-    design: { snakeColor: "mint", food: "cherry", shape: "round", speed: 6, startLength: 3, walls: true, obstacles: [[5, 6], [6, 6], [7, 6]] },
+    design: { snakeColor: "mint", food: "cherry", shape: "round", speed: 6, startLength: 3, walls: false, obstacles: [[5, 6], [6, 6], [7, 6]] },
     rules: [
       { when: "food_dir_up", do: [["turn_up"]] }, { when: "food_dir_down", do: [["turn_down"]] },
       { when: "food_dir_left", do: [["turn_left"]] }, { when: "food_dir_right", do: [["turn_right"]] },
       { when: "danger_ahead", do: [["turn_safe"]] },
       { when: "touch_food", do: [["score_add", 1], ["grow", 1], ["food_new"]] },
-      { when: "touch_wall", do: [["game_over"]] }, { when: "touch_obstacle", do: [["game_over"]] }, { when: "touch_body", do: [["game_over"]] },
+      { when: "touch_obstacle", do: [["game_over"]] }, { when: "touch_body", do: [["game_over"]] },
       { when: "score_at", n: 15, do: [["win"]] } ] },
 };
 let file = null, fileBytes = 0, game = null, running = false, timer = null, logShown = 0, stress = 0, ideal = false, lock = true;

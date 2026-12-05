@@ -53,6 +53,7 @@ A file is **valid** only if all of these hold. Otherwise the platform won't send
 - Changing what an existing id does: never. Make a new id instead.
 
 ## 5. Example: a complete Snake game
+In this example the kid **added walls** (`walls: true`) and the rule that ends the game on a wall. By default walls are off and the snake comes out the other side.
 ```json
 {
   "formatVersion": 1, "template": "snake", "templateVersion": 1,
