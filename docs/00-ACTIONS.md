@@ -33,13 +33,14 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 | Difficulty | Set per class or group, not chosen by the kid |
 | Naming | The toolbox items are **Actions** (פעולות) |
 | Hosting | Local for the POC is fine |
-| **ML unit (D3)** | POC: (1) a Flappy brain from rules the kid writes + (2) a bird that learns from the kid's own play, ending with a match between them on the screen. (3) Learning by reward comes later in the full course |
+| **AI in the POC (D1)** | **Minimal.** No generative AI: no prompts, no AI services, no server. The Snake 'AI design' level and the prompt-builder course leave the POC |
+| **ML unit (D3)** | Kept small: one closing activity on Flappy, a bird that learns from the kid's own play, then plays by itself on the screen next to the kid's rules-brain bird. Reward-based learning and generative AI wait for the full course |
 | **Games (D2)** | **Whack-a-Mole → Snake → Flappy bird**, easiest first. Touch: tap a tile, swipe on the board, tap to flap. Flappy is the base for the ML unit |
 
 ## Open decisions (you lead, Stage A)
-- [ ] **D1 AI in the course**: what role does generative AI play, if any, for under-13s? (The research says teacher-run only.)
+- [x] **D1 AI**: minimal in the POC, no generative AI (decided)
 - [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
-- [x] **D3 ML unit**: rules brain + learns-from-my-play in the POC; reward-based later (decided)
+- [x] **D3 ML unit**: one small closing activity on Flappy (learns from my play); the rest later (decided)
 - [ ] **D4 Order of actions**: add a short "order" level, and/or let the engine run fixed phases (move → eat → body → walls)?
 - [ ] **D5 Star**: the star means score, so remove it from the food list?
 - [ ] **D6 Teacher view**: in the POC or later?
@@ -49,7 +50,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Stage A · Decisions and scope
 **You:** lead discussions D1–D6 (one per evening is fine)
 **Claude:** a one-page summary per decision with options and a recommendation; record each result here
-- [ ] 🚦 **Gate A:** D1–D3 decided (D4–D6 may wait for Stage C)
+- [x] 🚦 **Gate A:** D1–D3 decided (D4–D6 wait for the Snake sprint and later)
 
 ## Stage B · Contracts (what the platform and the device agree on)
 **Claude**
@@ -98,12 +99,13 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 1. **Snake, end to end:** rule menu, template, port the course to rule rows, content pass (order of actions D4, level 5 body, reference solutions), C++ template, swipe input
 2. Accounts: username/password and kid profiles; saved work per kid
 3. **Flappy bird, end to end:** rule menu, template, course, C++ template, tap-to-flap
-4. **ML unit on Flappy** (per D3): rules brain → learns from my play → match on the screen
-5. Golden tests: the same game, input and seed give the same result in JS and C++
-6. Teacher view (per D6)
-7. Kid tests: 2–3 kids, fixed script
-8. Pilot with a class, then a go / no-go for 15 units
-9. Classroom prep: batteries, cases, teacher guide
+4. **ML on Flappy** (per D3, kept small): the bird learns from my play and plays on the screen
+5. Remove from the POC: the Snake 'AI design' level and the prompt-builder course
+6. Golden tests: the same game, input and seed give the same result in JS and C++
+7. Teacher view (per D6)
+8. Kid tests: 2–3 kids, fixed script
+9. Pilot with a class, then a go / no-go for 15 units
+10. Classroom prep: batteries, cases, teacher guide
 
 ## Content issues found so far (for the Snake sprint)
 - Level 5 (body): order of actions is critical and hard to see; still not passing in your run
