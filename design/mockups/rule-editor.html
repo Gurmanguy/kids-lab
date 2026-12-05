@@ -545,7 +545,7 @@ function engineStep(S, rules, lvl, input){
   return ev;
 }
 // what the whole run has shown so far (goals are checked on this, never on which blocks exist)
-function newStats(){ return {eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
+function newStats(){ return {picked:{name:false,color:false,food:false}, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
 function addStats(ST, S, ev, mode){
   if(ev.input) ST.presses++;
   if(ev.input && ev.input===OPP[S.dir] && !ev.turned) ST.uturnIgnored++;
@@ -588,7 +588,7 @@ const LEVELS=[
    hint:"כתוב שם חדש בתיבה, לחץ על צבע אחר ועל אוכל אחר. אפשר להריץ ולראות.",
    win:"עיצבת משחק משלך! העיצוב יישאר בכל המשימות הבאות.",
    phases:[], palette:{when:[],do:[]}, solDesign:{name:"הנחש של דני",color:"mint",food:"cherry"},
-   goals:[{t:"נתת שם למשחק",test:(ST,D)=>D.name.trim()&&D.name!=="הנחש שלי"},{t:"בחרת צבע לנחש",test:(ST,D)=>D.color!=="cyan"},{t:"בחרת אוכל",test:(ST,D)=>D.food!=="apple"}],
+   goals:[{t:"נתת שם למשחק",test:(ST,D)=>ST.picked.name&&!!D.name.trim()},{t:"בחרת צבע לנחש",test:ST=>ST.picked.color},{t:"בחרת אוכל",test:ST=>ST.picked.food}],
    qa:{runs:[{policy:"none",steps:5}]} },
 
  { n:2, st:1, title:"ראש שזז", mode:"manual",
@@ -829,11 +829,11 @@ function renderDesign(){
     <span class="label">צבע הנחש</span><div class="chips">${Object.entries(COLORS).map(([k,v])=>`<button class="chip" type="button" data-color="${k}" aria-pressed="${D.color===k}" aria-label="${k}"><span class="sw" style="background:${v}"></span></button>`).join("")}</div>
     <span class="label">האוכל</span><div class="chips">${Object.entries(FOODS).map(([k,v])=>`<button class="chip" type="button" data-food="${k}" aria-pressed="${D.food===k}" aria-label="${k}"><svg width="30" height="30" viewBox="0 0 32 32">${v}</svg></button>`).join("")}</div>
   </div>`;
-  $("#dname").oninput=e=>{ D.name=e.target.value; $("#dTitle").textContent=D.name||"הנחש שלי"; renderGoals(); renderCode(); persist(); };
+  $("#dname").oninput=e=>{ D.name=e.target.value; ST.picked.name=true; $("#dTitle").textContent=D.name||"הנחש שלי"; renderGoals(); renderCode(); persist(); };
 }
 $("#designArea").addEventListener("click",e=>{
   const c=e.target.closest("[data-color]"), f=e.target.closest("[data-food]");
-  if(c) D.color=c.dataset.color; else if(f) D.food=f.dataset.food; else return;
+  if(c){ D.color=c.dataset.color; ST.picked.color=true; } else if(f){ D.food=f.dataset.food; ST.picked.food=true; } else return;
   renderDesign(); renderBoard(); renderGoals(); renderCode(); persist();
 });
 
@@ -1076,13 +1076,13 @@ function selftest(){
     ok(lv.goals.every(g=>g.t.length<=30), tag+" C6 goals ≤ 30 chars");
     ok(!!(lv.intro&&lv.hint&&lv.concept&&lv.win), tag+" C8 Biti intro/hint/concept/win");
     // C1 + C2 by simulation
-    const play=(rs, design, runs)=>{ let st=newStats(), ex=[];
+    const play=(rs, design, runs, picked)=>{ let st=newStats(), ex=[]; if(picked) st.picked={name:true,color:true,food:true};
       for(const run of runs||lv.qa.runs){
         if(run.train){ const m=trainModel(ex); st.trained=true; rs=rs.concat(m.rules); continue; }
         const r=simRun(lv,rs,run,st); st=r.ST; ex=ex.concat(r.ex); st.examples=ex.length; }
       return lv.goals.map(g=>!!g.test(st, design)); };
     const startD={name:"הנחש שלי",color:"cyan",food:"apple"};
-    const sg=play(lv.starter(), startD, lv.qa.starterRuns), og=play(lv.solution(), lv.solDesign||startD);
+    const sg=play(lv.starter(), startD, lv.qa.starterRuns, false), og=play(lv.solution(), lv.solDesign||startD, null, true);
     ok(!sg.every(Boolean), tag+" C1 starter is not solved ("+sg.map(b=>b?"✓":"·").join("")+")");
     ok(og.every(Boolean), tag+" C2 solution reaches all goals ("+og.map(b=>b?"✓":"·").join("")+")");
     // C3 predict is true
@@ -1107,7 +1107,8 @@ function selftest(){
         document.querySelector(`[data-rm-rule="${r.id}"]`).click(); ok(!rules.some(x=>x.id===r.id), tag+" B3 remove rule"); }
       const nb=document.querySelector("[data-n]"); if(nb){ const id=+nb.dataset.n, v0=rules.find(r=>r.id===id).n; nb.click(); ok(rules.find(r=>r.id===id).n!==v0, tag+" B4 number cycles"); }
       const mi=document.querySelector("[data-msg]"); if(mi){ mi.value="אלוף!"; mi.dispatchEvent(new Event("input",{bubbles:true}));
-        const mr=rules.find(r=>r.id==mi.dataset.msg), ev={fired:[]}; doAct(newState(),"message",ev,lv,mr); ok(mr.text==="אלוף!" && ev.msg==="אלוף!" && $("#code").textContent.includes("אלוף!"), tag+" B8 kid edits the message and the game shows it"); }
+        const mr=rules.find(r=>r.id==mi.dataset.msg), ev={fired:[]}; doAct(newState(),"message",ev,lv,mr); ok(mr.text==="אלוף!" && ev.msg==="אלוף!" && $("#code").textContent.includes("אלוף!"), tag+" B8 kid edits the message and the game shows it");
+        for(const txt of ["אלוף!","x","יאללה"]){ const st=newStats(), S0=newState(), e2={fired:[],msg:null}; doAct(S0,"message",e2,lv,{text:txt}); addStats(st,S0,e2,"manual"); ok(lv.goals.every(g=>!/הודעה/.test(g.t)||g.test(st)), tag+` C9 message '${txt}' ticks the message goal`); } }
       const pb=document.querySelector("[data-prev]"); if(pb){ const c0=document.querySelectorAll(".rule").length; pb.click(); ok(document.querySelectorAll(".rule").length>c0, tag+" earlier rules unfold"); }
       $("#resetAll").click(); ok(rules.length===lv.starter().length && !predicted && goalsDone().every(g=>!g)||lv.mode==="design", tag+" B7 reset restores starter");
       $("#codeBtn").click(); ok(!$("#code").hidden && $("#code").textContent.length>10, tag+" B6 code view shows"); $("#codeBtn").click();
@@ -1117,9 +1118,15 @@ function selftest(){
       $("#hintBtn").click(); ok($("#say").textContent===lv.hint, tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===lv.concept, tag+" C8 concept button");
       if(lv.mode==="manual"){ document.querySelector('.dp[data-d="up"]').click(); ok(S.queue[0]==="up", tag+" P1 arrow button queues a press"); }
       if(lv.mode==="auto"){ ok(document.querySelector(".dp").disabled && !$("#autoNote").hidden, tag+" P2 arrows off in autoplay"); }
-      if(lv.mode==="design"){ document.querySelector('[data-color="pink"]').click(); ok(D.color==="pink", tag+" design color"); document.querySelector('[data-food="diamond"]').click(); ok(D.food==="diamond", tag+" design food"); }
+      if(lv.mode==="design"){
+        // C9: every free choice can tick its goal (each color, each food, any name), including the defaults
+        for(const k of Object.keys(COLORS)){ $("#resetAll").click(); document.querySelector(`[data-color="${k}"]`).click(); ok(D.color===k && goalsDone()[1], tag+` C9 color '${k}' ticks the goal`); }
+        for(const k of Object.keys(FOODS)){ $("#resetAll").click(); document.querySelector(`[data-food="${k}"]`).click(); ok(D.food===k && goalsDone()[2], tag+` C9 food '${k}' ticks the goal`); }
+        for(const nm of ["הנחש שלי","נחש","a"]){ $("#resetAll").click(); const i=$("#dname"); i.value=nm; i.dispatchEvent(new Event("input",{bubbles:true})); ok(goalsDone()[0], tag+` C9 name '${nm}' ticks the goal`); }
+        $("#resetAll").click(); const i0=$("#dname"); i0.value="  "; i0.dispatchEvent(new Event("input",{bubbles:true})); ok(!goalsDone()[0], tag+" C9 an empty name does not count"); }
       // play the reference solution through the real page and check the goals tick
-      rules=withIds(lv.solution()); if(lv.solDesign) D={...lv.solDesign}; renderBuild(); ST=newStats(); newGame();
+      rules=withIds(lv.solution()); renderBuild(); ST=newStats(); newGame();
+      if(lv.solDesign){ const sd=lv.solDesign; document.querySelector(`[data-color="${sd.color}"]`).click(); document.querySelector(`[data-food="${sd.food}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); }
       for(const run of lv.qa.runs){
         if(run.train){ $("#trainBtn").click(); continue; }
         if(run.learned){ learnMode="learned"; } else if(lv.mode==="learn") learnMode="collect";

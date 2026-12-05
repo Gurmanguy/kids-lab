@@ -3,8 +3,8 @@
 Mockup: `design/mockups/rule-editor.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 247 of 247 checks** (`rule-editor.html#selftest`, headless Edge).
-Covers C1–C3, C5, C6, C8, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
+**Automatic: PASS, 267 of 267 checks** (`rule-editor.html#selftest`, headless Edge).
+Covers C1–C3, C5, C6, C8, C9, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
 | # | Mission | Kid builds | Concept | Goals |
@@ -32,6 +32,7 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C6 | "+1" showed as "1+" in Hebrew labels | Direction mark before "+1" |
 | — | "גדל ב-1" unclear (user) | Now "הגוף גדל ב-1" / "הגוף קטן ב-1" |
 | — | Message text fixed (user) | The kid types the message inside the rule; the game and the code view use it |
+| C9 | Mission 1: picking the apple (or the first color) unticked the goal, because the goal checked "not the default" | Goals now check that the kid made a choice; QA tries every color, every food, several names and message texts |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)
