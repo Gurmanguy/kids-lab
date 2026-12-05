@@ -80,6 +80,7 @@ button:disabled{cursor:default}
 /* rules */
 .rule{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .rule.fire{outline:3px solid var(--flash);outline-offset:2px}
+.rule.off{opacity:.45;filter:grayscale(.6)}
 .rule .now{position:absolute;top:-10px;left:14px;padding:1px 8px;border-radius:999px;background:var(--flash);font:700 11px var(--fb);display:none}
 .rule.fire .now{display:block}
 .rule>.x{top:50%;margin-top:-10px;left:-10px}
@@ -521,6 +522,7 @@ function doAct(S, a, ev, lvl, r){
 function fire(S, rules, ph, test, ev, lvl){
   for(const r of rules){
     if(T[r.when].ph!==ph || !r.do.length || !test(r)) continue;
+    if(lvl && lvl.mode==="learn" && ph==="brain" && !r.learned) continue;   // mission 9: the written brain is switched off
     ev.fired.push(r.id);
     for(const a of r.do){ doAct(S,a,ev,lvl,r); if(S.over||S.won) return; }
   }
@@ -578,7 +580,7 @@ const SOL={
   6:()=>[...SOL[5](),R("touch_body","game_over"),Rn("score_at",10,"win")],
   7:()=>[...SOL[6](),...BRAIN4()],
   8:()=>[...SOL[6]().map(r=>r.do.includes("win")?{...r,n:20}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
-  9:()=>SOL[8]().filter(r=>T[r.when].ph!=="brain")
+  9:()=>SOL[8]()
 };
 const LEVELS=[
  { n:1, st:0, title:"המשחק שלי", mode:"design",
@@ -678,7 +680,7 @@ const LEVELS=[
            {when:(ev,S)=>ev.win&&S.score<20,t:"ניצחת ב-10. לחץ על המספר בכלל הניצחון ושנה ל-20."}],
    qa:{runs:[{policy:"none",steps:1000}]} },
 
- { n:9, st:3, title:"הנחש לומד ממך", mode:"learn", carry:rs=>rs.filter(r=>T[r.when].ph!=="brain"),
+ { n:9, st:3, title:"הנחש לומד ממך", mode:"learn",
    concept:"למידת מכונה: במקום לכתוב כללים, נותנים למחשב דוגמאות. הוא סופר מה עשית בכל מצב, ובוחר את מה שעשית הכי הרבה.",
    intro:"הפעם לא כותבים מוח. שחק, והנחש יאסוף דוגמאות ממך. אחר כך אמן אותו, ותן לו לשחק לבד.",
    predict:{q:"אם תמיד תלך לכיוון האוכל, מה המוח ילמד?",opts:[{t:"ללכת לכיוון האוכל",id:"food"},{t:"לזוז סתם",id:"random"}],right:"food",check:null},
@@ -729,24 +731,27 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",color:"cyan",food:"apple"};
 // the kid's work is saved per mission (and between visits); each mission starts from the one before it
-// change KEY when mission content changes, so old saved work never brings back old content
-const KEY="kidslab-snake-v2"; let SAVE={}, QA=false;
-try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ SAVE=o.save||{}; DONE=new Set(o.done||[]); D=o.D||D; } }catch(e){}
+// ONE program per session: every mission shows the kid's program and adds to it. Nothing is saved between page loads.
+let PROG=[], SNAP={}, EDITED={}, QA=false;
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
-function persist(){ if(QA) return; if(LV.mode!=="design") SAVE[LV.n]=plain(rules); try{ localStorage.setItem(KEY,JSON.stringify({save:SAVE,done:[...DONE],D})); }catch(e){} }
-function startFor(lv){ const base = lv.n>1 ? (SAVE[lv.n-1] ? plain(SAVE[lv.n-1]) : SOL[lv.n-1]()) : []; return (lv.carry||(x=>x))(base); }
+function persist(){ if(LV.mode!=="design"){ PROG=plain(rules); EDITED[LV.n]=true; } }
+// the view of a mission = the kid's program + (only if he skipped earlier missions) the reference parts he is missing
+const covers=(a,b)=>a.when===b.when && b.do.every(x=>a.do.includes(x));
+function viewFor(lv){ const base=PROG.map(r=>({...r,do:[...r.do]})); if(lv.n<=1) return base;
+  const missing=SOL[lv.n-1]().filter(ref=>!base.some(r=>covers(r,ref))); return base.concat(missing); }
 let examples=[], model=null, learnMode="collect", showCode=false;
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
 function openLevel(lv, fresh, quiet){
   stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect";
-  rules = (!fresh && SAVE[lv.n]) ? withIds(SAVE[lv.n]) : withIds(startFor(lv)).map(r=>({...r,carried:true}));
+  if(fresh && SNAP[lv.n]){ rules=withIds(SNAP[lv.n]); PROG=plain(rules); EDITED[lv.n]=false; }
+  else { rules=withIds(viewFor(lv)); if(!EDITED[lv.n]) SNAP[lv.n]=plain(rules); }
   if(lv.mode==="design" && fresh) D={name:"הנחש שלי",color:"cyan",food:"apple"};
   ST=newStats(); newGame();
   $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
   $("#nextBtn").hidden=true;
-  renderPredict(); renderBuild(); renderPalette(); renderGoals(); renderRail(); renderControls();
-  say(lv.intro, true); persist();
+  renderPredict(); renderBuild(true); renderPalette(); renderGoals(); renderRail(); renderControls();
+  say(lv.intro, true);
   goalShow = quiet===true ? "none" : quiet==="next" ? "fly" : "pulse";
   if(goalShow==="fly") flyGoal(); else if(goalShow==="pulse") pulseGoal();
 }
@@ -782,14 +787,14 @@ function trigLabel(r){ const d=T[r.when]; return d.ns ? `${d.he}<button class="p
 function ruleHTML(r,i){
   const acts=r.do.map((a,j)=>tileR(A[a], a==="message"?`הודעה: <input class="msg" data-msg="${r.id}" maxlength="20" value="${esc(r.text)}" aria-label="הטקסט של ההודעה" title="לחץ כדי לכתוב הודעה משלך">`:A[a].he) + (r.learned?"":`<button class="x" type="button" data-rm-act="${r.id}:${j}" aria-label="הסר">×</button>`) + `</span>`);
   const slot = r.do.length<3 && !r.learned ? '<span class="slot">+ פעולה</span>' : '';
-  return `<div class="rule ${r.learned?"learned":""}" data-rule="${r.id}"><span class="now">רץ עכשיו</span>${r.learned?'<span class="ltag">נלמד</span>':`<button class="x" type="button" data-rm-rule="${r.id}" aria-label="מחק כלל">×</button>`}
+  return `<div class="rule ${r.learned?"learned":""} ${LV.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned?"off":""}" data-rule="${r.id}"><span class="now">רץ עכשיו</span>${r.learned?'<span class="ltag">נלמד</span>':`<button class="x" type="button" data-rm-rule="${r.id}" aria-label="מחק כלל">×</button>`}
     <span class="num">${i+1}</span><span class="kw">כאשר</span>${tileR(T[r.when],trigLabel(r))}</span>
     <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
     <div class="then ${r.do.length>=3||r.learned?"full":""} ${r.do.length?"":"empty"}" data-then="${r.id}"><span class="kw">אז</span>${acts.join(SEP)}${slot}</div></div>`;
 }
 // a phase is shown when the mission uses it or the kid already has rules in it (all earlier work stays visible)
 const shownPhases=()=>PH.filter(p=>LV.phases.includes(p.id) || (LV.mode!=="design" && rules.some(r=>T[r.when].ph===p.id)) || (p.fixed && LV.mode!=="design" && rules.length));
-function renderBuild(){
+function renderBuild(noSave){
   const design=LV.mode==="design";
   $("#designArea").hidden=!design; $("#loopNote").hidden=design; $("#trainArea").hidden=LV.mode!=="learn";
   if(design) renderDesign();
@@ -800,12 +805,12 @@ function renderBuild(){
     if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR(A.turn_right,"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
     const all=rules.filter(r=>T[r.when].ph===p.id), rs=all;
     const canDrop=LV.palette.when.some(w=>T[w].ph===p.id);
-    const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· כאן יופיע מה שהמוח למד</small>" : p.id==="press"&&LV.mode==="auto" ? "<small>· לא פועל כשהנחש משחק לבד</small>" : "";
+    const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· המוח שכתבת כבוי. כאן יופיע מה שהנחש למד ממך</small>" : p.id==="press"&&LV.mode==="auto" ? "<small>· לא פועל כשהנחש משחק לבד</small>" : "";
     return `<div class="phase" data-ph="${p.id}"><span class="pnum">${k}</span>
       <div class="ph"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>${sub}</div>
       <div class="rules">${rs.map(r=>ruleHTML(r,all.indexOf(r))).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!all.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
   }).join("");
-  renderCode(); persist();
+  renderCode(); if(!noSave) persist();
 }
 function renderCode(){
   const c=$("#code"); c.hidden=!showCode; $("#codeBtn").classList.toggle("on",showCode);
@@ -1083,8 +1088,9 @@ function canFinish(lv, S0, st0, rr){
   }
   return false;
 }
+function resetSession(){ PROG=[]; SNAP={}; EDITED={}; DONE=new Set(); }
 function selftest(){
-  QA=true; SAVE={}; DONE=new Set(); D={name:"הנחש שלי",color:"cyan",food:"apple"};
+  QA=true; resetSession(); D={name:"הנחש שלי",color:"cyan",food:"apple"};
   const out=[], fail=[]; const ok=(c,msg)=>{ out.push((c?"PASS ":"FAIL ")+msg); if(!c) fail.push(msg); };
   const errs=[]; window.addEventListener("error",e=>errs.push(e.message));
   const heb=/[֐-׿]/, latin=/[A-Za-z]{2,}/;
@@ -1200,6 +1206,19 @@ function selftest(){
       ok(DONE.has(lv.n), tag+" mission marked done in the rail");
     }catch(e){ ok(false, tag+" exception: "+e.message); }
   }
+  // C14 continuity: what the kid built in mission n is what mission n+1 starts with, even if he peeked at n+1 before finishing n
+  { const qa0=QA; QA=false; const key=r=>r.when+">"+r.do.join(",")+">"+(r.n??"")+">"+(r.text??"");
+    for(let n=2;n<=8;n++){
+      resetSession();
+      const rail=k=>$("#rail").querySelector(`[data-lv="${k}"]`).click();
+      rail(n); rail(n+1); rail(n);                                   // peek ahead, come back
+      rules=withIds(SOL[n]()); const mr=rules.find(r=>r.do.includes("message")); if(mr) mr.text="שלי!";
+      renderBuild(); const built=rules.map(key);
+      openLevel(LEVELS[n], false, "next");                           // "next mission"
+      const now=new Set(rules.map(key)), miss=built.filter(k=>!now.has(k));
+      ok(miss.length===0, `L${n}→L${n+1} C14 the next mission starts with everything built in mission ${n}`+(miss.length?" (missing: "+miss.join(" | ")+")":""));
+    }
+    QA=qa0; resetSession(); }
   $("#btnHome").click(); ok(!$("#home").hidden && $("#ljourney").children.length===4 && $("#ldemo").innerHTML.length>100, "P5 landing opens with the journey and the demo snake");
   $("#homeGo").click(); ok($("#home").hidden && LV===(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]), "P5 landing start/continue opens the next mission");
   $("#btnPrompt").click(); ok(!$("#home").hidden && $("#promptCard").classList.contains("ping"), "P5 prompt button shows 'coming soon' on the landing"); $("#btnSnake").click(); ok($("#home").hidden, "P5 snake button returns");
