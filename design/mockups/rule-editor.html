@@ -1003,6 +1003,11 @@ function flyGoal(){
   const dx=innerWidth/2-(r.left+r.width/2), dy=innerHeight/2-(r.top+r.height/2), mid=`translate(${dx}px,${dy}px) scale(1.45)`;
   flyAnim=c.animate([{transform:`translate(${dx}px,${dy}px) scale(.7)`},{transform:mid,offset:.067},{transform:mid,offset:.829},{transform:"none"}],{duration:5250,easing:"cubic-bezier(.3,.7,.2,1)"});
   dim.animate([{opacity:0},{opacity:1,offset:.067},{opacity:1,offset:.829},{opacity:0}],{duration:5250,fill:"forwards"});
+  // while the card waits in the middle, light up each task in order
+  const items=[...c.querySelectorAll(".gi")], hold=4000, each=Math.min(1100, (hold-500)/Math.max(1,items.length));
+  items.forEach((it,i)=>{ it.style.borderRadius="8px"; it.style.padding="2px 6px"; it.style.margin="0 -6px";
+    it.animate([{background:"transparent",transform:"none",color:"#e9e6ff"},{background:"rgba(255,216,77,.22)",transform:"scale(1.06)",color:"#fff",offset:.25},{background:"rgba(255,216,77,.22)",transform:"scale(1.06)",color:"#fff",offset:.75},{background:"transparent",transform:"none",color:"#e9e6ff"}],{duration:each,delay:600+i*each,easing:"ease-in-out"});
+    const bx=it.querySelector(".bx"); if(bx) bx.animate([{borderColor:"rgba(255,255,255,.4)"},{borderColor:"#ffd84d",offset:.25},{borderColor:"#ffd84d",offset:.75},{borderColor:"rgba(255,255,255,.4)"}],{duration:each,delay:600+i*each}); });
   const end=()=>{ c.remove(); dim.remove(); g.style.visibility=""; g.classList.remove("pulse"); void g.offsetWidth; g.classList.add("pulse"); flyAnim=null; };
   flyAnim.onfinish=end; c.onclick=()=>flyAnim&&flyAnim.finish(); dim.onclick=()=>flyAnim&&flyAnim.finish();
 }
