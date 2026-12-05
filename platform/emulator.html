@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Lab device emulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Varela+Round&display=swap">
+<style>
+/* Device emulator: the reference implementation of contracts/snake-rules.md + game-format.md.
+   Left: the 800x480 screen exactly as the device draws it. Right: the game file, controls and the numbers JS and C++ must agree on. */
+:root { --bg: #eef0fb; --panel: #fff; --ink: #1d1b3a; --muted: #5d5a85; --line: #d9dbf0; --accent: #5b3fe6; --good: #157a55; --bad: #c0392b; --code: #1f1b45; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 Rubik, system-ui, sans-serif; }
+.wrap { display: grid; grid-template-columns: minmax(0, 820px) minmax(320px, 1fr); gap: 16px; padding: 16px; align-items: start; }
+@media (max-width: 1100px) { .wrap { grid-template-columns: 1fr; } }
+h1 { font: 400 20px "Varela Round", Rubik, sans-serif; margin: 0 0 4px; }
+.sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.screen { background: #111; border-radius: 22px; padding: 10px; box-shadow: 0 14px 30px rgba(20, 18, 60, .25); }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 800 / 480; border-radius: 12px; touch-action: none; outline: none; }
+canvas:focus-visible { box-shadow: 0 0 0 3px #12b5cb; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, select, input { font: inherit; }
+button { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 6px 12px; cursor: pointer; }
+button.primary { background: var(--good); border-color: var(--good); color: #fff; font-weight: 700; }
+button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #12b5cb; outline-offset: 1px; }
+select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; background: var(--panel); }
+label { font-size: 12px; font-weight: 700; color: var(--muted); }
+textarea { width: 100%; min-height: 300px; resize: vertical; font: 12px/1.5 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; direction: ltr; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.stat { background: var(--bg); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.stat small { display: block; font-size: 11px; color: var(--muted); }
+.stat b { font: 700 15px ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.errs { margin: 0; padding: 8px 10px 8px 26px; border-radius: 8px; background: #fde8e6; color: var(--bad); font-size: 13px; }
+.ok { padding: 6px 10px; border-radius: 8px; background: #ddf5eb; color: var(--good); font-size: 13px; font-weight: 500; }
+.log { background: var(--code); color: #e9e6ff; border-radius: 10px; padding: 8px 10px; height: 180px; overflow: auto; font: 12px/1.6 ui-monospace, Consolas, monospace; white-space: pre; direction: ltr; }
+.hint { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Kids Lab device emulator</h1>
+    <p class="sub">Runs a game file exactly as <code>contracts/snake-rules.md</code> says. Tap the D-pad, swipe on the board, or use the arrow keys.</p>
+    <div class="screen"><canvas id="screen" width="800" height="480" tabindex="0" aria-label="Device screen, 800 by 480"></canvas></div>
+    <p class="hint">Real size 800×480. The board is 12×10 tiles of 40 px, with the D-pad (layout B) on the right.</p>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label for="example">Example</label>
+      <select id="example"></select>
+      <button type="button" id="loadBtn" class="primary">Validate &amp; load</button>
+    </div>
+    <textarea id="file" spellcheck="false" aria-label="Game file (JSON)"></textarea>
+    <div id="valid"></div>
+    <div class="row">
+      <button type="button" id="runBtn">Run</button>
+      <button type="button" id="stepBtn">Step</button>
+      <button type="button" id="resetBtn">Reset</button>
+      <button type="button" id="detBtn" title="Run the same file twice with the same scripted inputs and compare fingerprints">Determinism check</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Step</small><b id="sStep">0</b></div>
+      <div class="stat"><small>Score</small><b id="sScore">0</b></div>
+      <div class="stat"><small>Length</small><b id="sLen">0</b></div>
+      <div class="stat"><small>Speed</small><b id="sSpeed">0</b></div>
+      <div class="stat"><small>Fingerprint</small><b id="sFp">-</b></div>
+      <div class="stat"><small>Tiles redrawn</small><b id="sDirty">0</b></div>
+      <div class="stat"><small>Input queue</small><b id="sQueue">0</b></div>
+      <div class="stat"><small>Random state</small><b id="sRng">-</b></div>
+    </div>
+    <label for="log">Rules that fired (newest at the bottom)</label>
+    <div class="log" id="log" role="log"></div>
+  </div>
+</div>
+
+<script>
+/* ============ 1. The rule menu (contracts/snake-rules.md §4-5) ============ */
+const COLS = 12, ROWS = 10, CELL = 40, BOARD_Y = 60;          // board drawn at y 60..460 (top bar 40 + 20 margin)
+const PAL = ["#1F1B45", "#2A2560", "#FFFFFF", "#1D1B3A", "#6A4CFF", "#12B5CB", "#FF5FA2", "#2BC48A", "#F2A33A", "#E0435B", "#1C7ED6", "#FFD84D", "#2F9E44", "#8B5A2B", "#5C677D", "#D9DBF0"];
+const SNAKE_COLORS = { cyan: 5, mint: 7, purple: 4, orange: 8, pink: 6, yellow: 11 };
+const FOODS = ["apple", "cherry", "diamond", "coin", "heart"];
+const SHAPES = ["round", "square", "pixel"];
+const DIRS = ["up", "right", "down", "left"], DV = [[0, -1], [1, 0], [0, 1], [-1, 0]], OPP = d => (d + 2) % 4;
+const TRIGGERS = {
+  start: {}, press_up: {}, press_down: {}, press_left: {}, press_right: {},
+  food_dir_up: {}, food_dir_down: {}, food_dir_left: {}, food_dir_right: {}, danger_ahead: {},
+  touch_food: {}, touch_wall: {}, touch_obstacle: {}, touch_body: {}, every_step: {},
+  every_n: { n: [5, 10, 20] }, score_at: { n: [3, 5, 10, 15, 20] }, length_at: { n: [5, 8, 10, 15, 20] },
+};
+const CONDS = { score_ge: [0, 999], length_ge: [2, 40], speed_lt: [2, 9] };
+const ACTIONS = {
+  turn_up: {}, turn_down: {}, turn_left: {}, turn_right: {}, turn_safe: {},
+  score_add: { n: [1, 2, 5] }, score_sub: { n: [1, 2, 5] }, grow: { n: [1, 2, 3] }, shrink: { n: [1, 2, 3] },
+  food_new: {}, speed_up: {}, speed_down: {}, game_over: {}, win: {}, message: { text: 40 },
+};
+const BRAIN = new Set(["food_dir_up", "food_dir_down", "food_dir_left", "food_dir_right", "danger_ahead"]);
+const chars = s => [...String(s)].length;
+
+/* ============ 2. Validation (contracts/game-format.md §3) ============ */
+function startZone(L) { const z = new Set(); for (let i = 0; i < L; i++) z.add(4 * COLS + (L - i)); z.add(4 * COLS + L + 1); z.add(4 * COLS + L + 2); return z; }
+function validate(text) {
+  const e = [];
+  if (new TextEncoder().encode(text).length > 16384) e.push("The file is bigger than 16,384 bytes.");
+  let f; try { f = JSON.parse(text); } catch (x) { return { errors: ["Not valid JSON: " + x.message] }; }
+  const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  if (f.formatVersion !== 1) e.push("formatVersion must be 1.");
+  if (f.template !== "snake") e.push("template must be \"snake\".");
+  if (f.templateVersion !== 1) e.push("templateVersion must be 1.");
+  if (typeof f.id !== "string" || !/^[a-z0-9-]{1,12}$/.test(f.id)) e.push("id: 1-12 characters, a-z 0-9 and -.");
+  if (typeof f.title !== "string" || chars(f.title) < 1 || chars(f.title) > 20) e.push("title: 1-20 characters.");
+  if (!isInt(f.seed, 1, 4294967295)) e.push("seed: an integer from 1 to 4294967295.");
+  const d = f.design || {}; if (typeof f.design !== "object" || Array.isArray(f.design)) e.push("design must be an object.");
+  const D = { snakeColor: d.snakeColor ?? "cyan", food: d.food ?? "apple", shape: d.shape ?? "round", speed: d.speed ?? 4, startLength: d.startLength ?? 3, walls: d.walls ?? false, obstacles: d.obstacles ?? [] };
+  if (!(D.snakeColor in SNAKE_COLORS)) e.push("design.snakeColor: one of " + Object.keys(SNAKE_COLORS).join(", ") + ".");
+  if (!FOODS.includes(D.food)) e.push("design.food: one of " + FOODS.join(", ") + ".");
+  if (!SHAPES.includes(D.shape)) e.push("design.shape: one of " + SHAPES.join(", ") + ".");
+  if (!isInt(D.speed, 2, 8)) e.push("design.speed: 2-8.");
+  if (!isInt(D.startLength, 2, 5)) e.push("design.startLength: 2-5.");
+  if (typeof D.walls !== "boolean") e.push("design.walls: true or false.");
+  if (!Array.isArray(D.obstacles) || D.obstacles.length > 20) e.push("design.obstacles: a list of up to 20 tiles.");
+  else {
+    const seen = new Set(), zone = isInt(D.startLength, 2, 5) ? startZone(D.startLength) : new Set();
+    D.obstacles.forEach((t, i) => {
+      if (!Array.isArray(t) || t.length !== 2 || !isInt(t[0], 0, COLS - 1) || !isInt(t[1], 0, ROWS - 1)) { e.push(`design.obstacles[${i}]: [x 0-11, y 0-9].`); return; }
+      const k = t[1] * COLS + t[0];
+      if (seen.has(k)) e.push(`design.obstacles[${i}]: tile (${t}) is listed twice.`);
+      if (zone.has(k)) e.push(`design.obstacles[${i}]: tile (${t}) is in the start zone.`);
+      seen.add(k);
+    });
+  }
+  if (!Array.isArray(f.rules) || f.rules.length > 24) e.push("rules: a list of up to 24 rules.");
+  else f.rules.forEach((r, i) => {
+    const at = `rules[${i}]`;
+    if (!r || !(r.when in TRIGGERS)) { e.push(`${at}.when: unknown trigger "${r && r.when}".`); return; }
+    const tn = TRIGGERS[r.when].n; if (tn && !tn.includes(r.n)) e.push(`${at}.n: for ${r.when} use one of ${tn.join(", ")}.`);
+    if (r.if !== undefined) { if (!Array.isArray(r.if) || !(r.if[0] in CONDS) || !isInt(r.if[1], ...CONDS[r.if[0]])) e.push(`${at}.if: [${Object.keys(CONDS).join(" | ")}, number].`); }
+    if (!Array.isArray(r.do) || r.do.length < 1 || r.do.length > 3) { e.push(`${at}.do: 1-3 actions.`); return; }
+    r.do.forEach((a, j) => {
+      if (!Array.isArray(a) || !(a[0] in ACTIONS)) { e.push(`${at}.do[${j}]: unknown action "${a && a[0]}".`); return; }
+      const spec = ACTIONS[a[0]];
+      if (spec.n && !spec.n.includes(a[1])) e.push(`${at}.do[${j}]: ${a[0]} takes one of ${spec.n.join(", ")}.`);
+      if (spec.text && (typeof a[1] !== "string" || chars(a[1]) < 1 || chars(a[1]) > spec.text)) e.push(`${at}.do[${j}]: message text, 1-${spec.text} characters.`);
+    });
+  });
+  return { errors: e, file: e.length ? null : { ...f, design: D } };
+}
+
+/* ============ 3. The Snake template (snake-rules.md §10) ============ */
+class SnakeGame {
+  constructor(file) {
+    const d = file.design; this.f = file; this.walls = d.walls; this.speed = d.speed;
+    this.obs = new Set(d.obstacles.map(([x, y]) => y * COLS + x));
+    this.body = []; for (let i = 0; i < d.startLength; i++) this.body.push({ x: d.startLength - i, y: 4 });
+    this.dir = 1; this.next = 1; this.score = 0; this.step = 0; this.grow = 0; this.rng = (file.seed >>> 0) || 1;
+    this.over = false; this.won = false; this.q = []; this.fired = new Set(); this.food = null; this.msg = null; this.log = [];
+    this.placeFood();
+    this.runPhase(r => r.when === "start", "start");
+  }
+  rand() { let x = this.rng; x = (x ^ (x << 13)) >>> 0; x = (x ^ (x >>> 17)) >>> 0; x = (x ^ (x << 5)) >>> 0; this.rng = x; return x; }
+  get head() { return this.body[0]; }
+  onSnake(x, y, from = 0, to = this.body.length) { for (let i = from; i < to; i++) if (this.body[i].x === x && this.body[i].y === y) return true; return false; }
+  placeFood() {
+    const free = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!this.obs.has(y * COLS + x) && !this.onSnake(x, y)) free.push({ x, y });
+    this.food = free.length ? free[this.rand() % free.length] : null;
+  }
+  wrapT(t) { return { x: (t.x + COLS) % COLS, y: (t.y + ROWS) % ROWS }; }
+  ahead(d) { const h = this.head; const t = { x: h.x + DV[d][0], y: h.y + DV[d][1] }; return this.walls ? t : this.wrapT(t); }
+  unsafe(d) {
+    const t = this.ahead(d);
+    if (t.x < 0 || t.y < 0 || t.x >= COLS || t.y >= ROWS) return true;
+    if (this.obs.has(t.y * COLS + t.x)) return true;
+    const to = this.grow === 0 ? this.body.length - 1 : this.body.length;   // the tail moves away unless the snake is growing
+    return this.onSnake(t.x, t.y, 0, to);
+  }
+  dist(a, b) {
+    let dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+    if (!this.walls) { dx = Math.min(dx, COLS - dx); dy = Math.min(dy, ROWS - dy); }
+    return dx + dy;
+  }
+  condOk(r) {
+    if (!r.if) return true;
+    const [c, n] = r.if;
+    return c === "score_ge" ? this.score >= n : c === "length_ge" ? this.body.length >= n : this.speed < n;
+  }
+  brainTrue(w) {
+    if (w === "danger_ahead") return this.unsafe(this.next);
+    if (!this.food) return false;
+    const h = this.head, f = this.food;
+    return { food_dir_up: f.y < h.y, food_dir_down: f.y > h.y, food_dir_left: f.x < h.x, food_dir_right: f.x > h.x }[w];
+  }
+  // run the rules a predicate selects, in file order; true = the game ended (stop the step)
+  runPhase(pred, phase, mark) {
+    const rules = this.f.rules;
+    for (let i = 0; i < rules.length; i++) {
+      const r = rules[i];
+      if (!pred(r, i) || !this.condOk(r)) continue;
+      if (mark) this.fired.add(i);
+      this.log.push(`${String(this.step).padStart(4)}  ${phase.padEnd(6)} #${i + 1} ${r.when}${r.n ? " " + r.n : ""} → ${r.do.map(a => a.join(" ")).join(", ")}`);
+      for (const a of r.do) { this.act(a); if (this.over || this.won) return true; }
+    }
+    return false;
+  }
+  act([id, v]) {
+    const len = this.body.length;
+    switch (id) {
+      case "turn_up": case "turn_right": case "turn_down": case "turn_left": {
+        const d = DIRS.indexOf(id.slice(5));
+        if (!(d === OPP(this.dir) && len > 1)) this.next = d;
+        break;
+      }
+      case "turn_safe": {
+        let best = -1, bd = 1e9;
+        for (const d of [0, 1, 2, 3]) {
+          if (d === OPP(this.dir) || this.unsafe(d)) continue;
+          const dd = this.food ? this.dist(this.ahead(d), this.food) : 0;
+          if (dd < bd) { bd = dd; best = d; }
+        }
+        if (best >= 0) this.next = best;
+        break;
+      }
+      case "score_add": this.score = Math.min(999, this.score + v); break;
+      case "score_sub": this.score = Math.max(0, this.score - v); break;
+      case "grow": this.grow = Math.min(40, this.grow + v); break;
+      case "shrink": for (let i = 0; i < v && this.body.length > 2; i++) this.body.pop(); break;
+      case "food_new": this.placeFood(); break;
+      case "speed_up": this.speed = Math.min(8, this.speed + 1); break;
+      case "speed_down": this.speed = Math.max(2, this.speed - 1); break;
+      case "game_over": this.over = true; break;
+      case "win": this.won = true; break;
+      case "message": this.msg = { text: v, until: performance.now() + 2000 }; break;
+    }
+  }
+  press(d) { if (this.q.length < 2) this.q.push(d); }
+  tick() {
+    if (this.over || this.won) return;
+    this.step++;
+    // 1 INPUT: one press per step, the oldest
+    if (this.q.length) { const p = DIRS[this.q.shift()]; if (this.runPhase(r => r.when === "press_" + p, "input")) return; }
+    // 2 BRAIN: each brain rule's condition is checked when its turn comes
+    if (this.runPhase(r => BRAIN.has(r.when) && this.brainTrue(r.when), "brain")) return;
+    // 3 MOVE
+    this.dir = this.next;
+    let t = { x: this.head.x + DV[this.dir][0], y: this.head.y + DV[this.dir][1] }, hitWall = false;
+    if (!this.walls) t = this.wrapT(t);
+    if (t.x < 0 || t.y < 0 || t.x >= COLS || t.y >= ROWS) hitWall = true;
+    else {
+      this.body.unshift(t);
+      if (this.grow > 0 && this.body.length <= 40) this.grow--;
+      else { this.body.pop(); if (this.body.length >= 40) this.grow = 0; }
+    }
+    // 4 TOUCH: food, wall, obstacle, body; each checked once, when its turn comes
+    const h = this.head;
+    if (this.food && h.x === this.food.x && h.y === this.food.y && this.runPhase(r => r.when === "touch_food", "touch")) return;
+    if (hitWall && this.runPhase(r => r.when === "touch_wall", "touch")) return;
+    if (this.obs.has(this.head.y * COLS + this.head.x) && this.runPhase(r => r.when === "touch_obstacle", "touch")) return;
+    if (this.onSnake(this.head.x, this.head.y, 1) && this.runPhase(r => r.when === "touch_body", "touch")) return;
+    // 5 EVERY STEP, then every N
+    if (this.runPhase(r => r.when === "every_step", "every")) return;
+    if (this.runPhase(r => r.when === "every_n" && this.step % r.n === 0, "every")) return;
+    // 6 CHECKS: each fires once
+    if (this.runPhase((r, i) => !this.fired.has(i) && ((r.when === "score_at" && this.score >= r.n) || (r.when === "length_at" && this.body.length >= r.n)), "check", true)) return;
+    // 7 SAFETY: never without food
+    if (!this.food) this.placeFood();
+  }
+  fingerprint() {
+    let h = 2166136261 >>> 0;
+    const feed = v => { v = v >>> 0; for (let b = 0; b < 4; b++) { h ^= (v >>> (8 * b)) & 255; h = Math.imul(h, 16777619) >>> 0; } };
+    [this.step, this.score, this.body.length, this.dir, this.next, this.grow, this.rng, +this.over, +this.won,
+     this.food ? this.food.x : 255, this.food ? this.food.y : 255].forEach(feed);
+    this.body.forEach(s => { feed(s.x); feed(s.y); });
+    return h >>> 0;
+  }
+}
+
+/* ============ 4. Drawing the device screen ============ */
+const cv = document.getElementById("screen"), ctx = cv.getContext("2d");
+const PAD = { up: [640, 160], left: [540, 260], right: [740, 260], down: [640, 360] }, BTN = 92;
+let pressedBtn = null, pressedUntil = 0, prevTiles = [];
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function drawFood(name, cx, cy) {
+  const r = 12; ctx.save();
+  if (name === "cherry") { ctx.strokeStyle = PAL[12]; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 6, cy + 2); ctx.quadraticCurveTo(cx, cy - 14, cx + 3, cy - 13); ctx.moveTo(cx + 7, cy + 4); ctx.quadraticCurveTo(cx + 4, cy - 6, cx + 3, cy - 13); ctx.stroke(); ctx.fillStyle = PAL[9]; [[-6, 6], [7, 7]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 7, 0, 7); ctx.fill(); }); }
+  else if (name === "diamond") { ctx.fillStyle = PAL[5]; ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 12, cy); ctx.lineTo(cx, cy + 14); ctx.lineTo(cx - 12, cy); ctx.closePath(); ctx.fill(); ctx.fillStyle = PAL[2]; ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy); ctx.closePath(); ctx.fill(); }
+  else if (name === "coin") { ctx.fillStyle = PAL[11]; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.strokeStyle = PAL[8]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.stroke(); }
+  else if (name === "heart") { ctx.fillStyle = PAL[6]; ctx.beginPath(); ctx.moveTo(cx, cy + 12); ctx.bezierCurveTo(cx - 19, cy - 1, cx - 7, cy - 16, cx, cy - 4); ctx.bezierCurveTo(cx + 7, cy - 16, cx + 19, cy - 1, cx, cy + 12); ctx.fill(); }
+  else { ctx.fillStyle = PAL[9]; ctx.beginPath(); ctx.arc(cx - 4, cy + 2, 9, 0, 7); ctx.arc(cx + 4, cy + 2, 9, 0, 7); ctx.fill(); ctx.strokeStyle = PAL[13]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 2, cy - 12); ctx.stroke(); ctx.fillStyle = PAL[12]; ctx.beginPath(); ctx.ellipse(cx + 6, cy - 11, 5, 2.4, -.5, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function star(cx, cy, r, fill) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * .45 : r; ctx.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); } ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function arrow(cx, cy, d) {
+  const [dx, dy] = DV[DIRS.indexOf(d)];
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(dy, dx)); ctx.strokeStyle = PAL[2]; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.moveTo(4, -14); ctx.lineTo(18, 0); ctx.lineTo(4, 14); ctx.stroke(); ctx.restore();
+}
+function tileSig(g, x, y) {
+  const k = y * COLS + x;
+  const i = g.body.findIndex(s => s.x === x && s.y === y);   // the snake is drawn on top of an obstacle it passes through
+  if (i === 0) return "h" + g.dir;
+  if (i > 0) return "s";
+  if (g.obs.has(k)) return "o";
+  if (g.food && g.food.x === x && g.food.y === y) return "f";
+  return "";
+}
+function draw(g, file) {
+  const now = performance.now();
+  // top bar
+  ctx.fillStyle = PAL[1]; ctx.fillRect(0, 0, 800, 40);
+  ctx.fillStyle = PAL[2]; ctx.font = "700 20px Rubik, sans-serif"; ctx.textBaseline = "middle"; ctx.direction = "rtl"; ctx.textAlign = "right";
+  ctx.fillText(file.title, 784, 21);
+  ctx.direction = "ltr"; ctx.textAlign = "left"; star(28, 20, 13, PAL[11]); ctx.fillStyle = PAL[2]; ctx.font = "700 22px Rubik, sans-serif"; ctx.fillText(String(g.score), 48, 21);
+  // board area
+  ctx.fillStyle = PAL[0]; ctx.fillRect(0, 40, 800, 440);
+  const col = PAL[SNAKE_COLORS[file.design.snakeColor]], shape = file.design.shape;
+  let dirty = 0; const tiles = [];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const px = x * CELL, py = BOARD_Y + y * CELL, sig = tileSig(g, x, y);
+    tiles.push(sig); if (prevTiles.length && prevTiles[y * COLS + x] !== sig) dirty++;
+    ctx.fillStyle = (x + y) % 2 ? PAL[1] : PAL[0]; ctx.fillRect(px, py, CELL, CELL);
+    if (sig === "o") { ctx.fillStyle = PAL[14]; ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2); ctx.strokeStyle = PAL[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 20); ctx.lineTo(px + 40, py + 20); ctx.moveTo(px + 14, py); ctx.lineTo(px + 14, py + 20); ctx.moveTo(px + 28, py + 20); ctx.lineTo(px + 28, py + 40); ctx.stroke(); }
+    else if (sig === "f") drawFood(file.design.food, px + 20, py + 20);
+    else if (sig) {
+      const pad = shape === "pixel" ? 1 : 3, r = shape === "round" ? 12 : shape === "square" ? 4 : 0;
+      ctx.fillStyle = col; rr(px + pad, py + pad, CELL - pad * 2, CELL - pad * 2, r); ctx.fill();
+      if (sig[0] === "h") {
+        const [ex, ey] = DV[g.dir];
+        [-1, 1].forEach(k => { const cx = px + 20 + ex * 6 + (ey ? k * 7 : 0), cy = py + 20 + ey * 6 + (ex ? k * 7 : 0); ctx.fillStyle = PAL[2]; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill(); ctx.fillStyle = PAL[3]; ctx.beginPath(); ctx.arc(cx + ex * 2, cy + ey * 2, 2.4, 0, 7); ctx.fill(); });
+      }
+    }
+  }
+  prevTiles = tiles;
+  // D-pad (layout B)
+  for (const [d, [cx, cy]] of Object.entries(PAD)) {
+    const on = pressedBtn === d && now < pressedUntil;
+    ctx.fillStyle = on ? PAL[5] : PAL[4]; rr(cx - BTN / 2, cy - BTN / 2 + (on ? 3 : 0), BTN, BTN, 18); ctx.fill();
+    arrow(cx, cy + (on ? 3 : 0), d);
+  }
+  // message and end screens
+  if (g.msg && now < g.msg.until) {
+    ctx.fillStyle = PAL[11]; rr(60, 70, 360, 44, 12); ctx.fill(); ctx.fillStyle = PAL[3]; ctx.font = "700 20px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillText(g.msg.text, 240, 93);
+  }
+  if (g.over || g.won) {
+    ctx.fillStyle = "rgba(31,27,69,.82)"; ctx.fillRect(0, 40, 480, 440);
+    ctx.fillStyle = g.won ? PAL[11] : PAL[9]; rr(80, 180, 320, 120, 18); ctx.fill();
+    ctx.fillStyle = g.won ? PAL[3] : PAL[2]; ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.font = "700 32px Rubik, sans-serif";
+    ctx.fillText(g.won ? "ניצחון!" : "המשחק נגמר", 240, 225); ctx.font = "500 24px Rubik, sans-serif"; ctx.fillText(`נקודות: ${g.score}`, 240, 268);
+  }
+  ctx.direction = "ltr"; ctx.textAlign = "left";
+  return dirty;
+}
+
+/* ============ 5. Running it ============ */
+const EXAMPLES = {
+  "Classic, built by a kid": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-classic", title: "הנחש המהיר", seed: 2026,
+    design: { snakeColor: "cyan", food: "apple", shape: "round", speed: 4, startLength: 3, walls: true, obstacles: [] },
+    rules: [
+      { when: "press_up", do: [["turn_up"]] }, { when: "press_down", do: [["turn_down"]] }, { when: "press_left", do: [["turn_left"]] }, { when: "press_right", do: [["turn_right"]] },
+      { when: "touch_food", do: [["score_add", 1], ["grow", 1], ["food_new"]] },
+      { when: "touch_wall", do: [["game_over"]] }, { when: "touch_body", do: [["game_over"]] },
+      { when: "score_at", n: 10, do: [["speed_up"], ["message", "יותר מהר!"]] }, { when: "score_at", n: 20, do: [["win"]] } ] },
+  "Obstacles, my map": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-maze", title: "מבוך הנחש", seed: 77,
+    design: { snakeColor: "pink", food: "coin", shape: "square", speed: 5, startLength: 3, walls: false,
+      obstacles: [[6, 1], [6, 2], [6, 3], [6, 6], [6, 7], [6, 8], [2, 8], [3, 8], [9, 1], [10, 1]] },
+    rules: [
+      { when: "press_up", do: [["turn_up"]] }, { when: "press_down", do: [["turn_down"]] }, { when: "press_left", do: [["turn_left"]] }, { when: "press_right", do: [["turn_right"]] },
+      { when: "touch_food", do: [["score_add", 2], ["grow", 1], ["food_new"]] },
+      { when: "touch_obstacle", do: [["score_sub", 1], ["shrink", 1]] },
+      { when: "touch_body", do: [["game_over"]] }, { when: "score_at", n: 20, do: [["win"]] } ] },
+  "Autopilot (brain rules)": { formatVersion: 1, template: "snake", templateVersion: 1, id: "g-auto", title: "נחש חכם", seed: 42,
+    design: { snakeColor: "mint", food: "cherry", shape: "round", speed: 6, startLength: 3, walls: true, obstacles: [[5, 6], [6, 6], [7, 6]] },
+    rules: [
+      { when: "food_dir_up", do: [["turn_up"]] }, { when: "food_dir_down", do: [["turn_down"]] },
+      { when: "food_dir_left", do: [["turn_left"]] }, { when: "food_dir_right", do: [["turn_right"]] },
+      { when: "danger_ahead", do: [["turn_safe"]] },
+      { when: "touch_food", do: [["score_add", 1], ["grow", 1], ["food_new"]] },
+      { when: "touch_wall", do: [["game_over"]] }, { when: "touch_obstacle", do: [["game_over"]] }, { when: "touch_body", do: [["game_over"]] },
+      { when: "score_at", n: 15, do: [["win"]] } ] },
+};
+const $ = id => document.getElementById(id);
+let file = null, game = null, timer = null, logShown = 0;
+const exSel = $("example");
+Object.keys(EXAMPLES).forEach(k => exSel.add(new Option(k, k)));
+exSel.addEventListener("change", () => { $("file").value = JSON.stringify(EXAMPLES[exSel.value], null, 1); load(); });
+$("file").value = JSON.stringify(EXAMPLES[exSel.value], null, 1);
+
+function stats(dirty) {
+  $("sStep").textContent = game.step; $("sScore").textContent = game.score; $("sLen").textContent = game.body.length;
+  $("sSpeed").textContent = game.speed + "/s"; $("sFp").textContent = game.fingerprint().toString(16).padStart(8, "0");
+  $("sDirty").textContent = dirty; $("sQueue").textContent = game.q.length; $("sRng").textContent = game.rng.toString(16).padStart(8, "0");
+  if (game.log.length !== logShown) { $("log").textContent = game.log.slice(-200).join("\n"); $("log").scrollTop = 1e9; logShown = game.log.length; }
+}
+function render() { if (game) stats(draw(game, file)); }
+function stop() { clearTimeout(timer); timer = null; $("runBtn").textContent = "Run"; }
+function loop() { game.tick(); render(); if (game.over || game.won) return stop(); timer = setTimeout(loop, 1000 / game.speed); }
+function load() {
+  stop();
+  const r = validate($("file").value);
+  if (r.errors.length) { $("valid").innerHTML = `<ul class="errs">${r.errors.map(e => `<li>${e.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</li>`).join("")}</ul>`; file = null; game = null; return; }
+  $("valid").innerHTML = `<div class="ok">Valid game file: ${r.file.rules.length} rules, ${r.file.design.obstacles.length} obstacles.</div>`;
+  file = r.file; reset();
+}
+function reset() { stop(); if (!file) return; game = new SnakeGame(file); prevTiles = []; logShown = -1; render(); }
+$("loadBtn").addEventListener("click", load);
+$("resetBtn").addEventListener("click", reset);
+$("runBtn").addEventListener("click", () => { if (!game) return; if (timer) return stop(); if (game.over || game.won) reset(); $("runBtn").textContent = "Pause"; cv.focus(); loop(); });
+$("stepBtn").addEventListener("click", () => { if (!game) return; stop(); game.tick(); render(); });
+
+// determinism: same file + seed + scripted inputs, twice, must give identical fingerprints at every step
+$("detBtn").addEventListener("click", () => {
+  if (!file) return;
+  const script = { 3: 2, 6: 3, 9: 0, 13: 1, 17: 2, 21: 1 };
+  const run = () => { const g = new SnakeGame(file), fps = []; for (let s = 0; s < 300 && !g.over && !g.won; s++) { if (script[s] !== undefined) g.press(script[s]); g.tick(); fps.push(g.fingerprint()); } return fps; };
+  const a = run(), b = run(), same = a.length === b.length && a.every((v, i) => v === b[i]);
+  $("valid").innerHTML = `<div class="${same ? "ok" : "errs"}">${same ? "Deterministic" : "NOT deterministic"}: ${a.length} steps, final fingerprint ${(a[a.length - 1] || 0).toString(16).padStart(8, "0")}.</div>`;
+});
+
+// input: D-pad taps, swipes on the board, arrow keys (all go through the same queue of 2)
+function press(d) { if (!game) return; game.press(DIRS.indexOf(d)); pressedBtn = d; pressedUntil = performance.now() + 140; render(); setTimeout(render, 150); }
+let swipe = null;
+function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * 800 / r.width, y: (e.clientY - r.top) * 480 / r.height }; }
+cv.addEventListener("pointerdown", e => {
+  const p = toCanvas(e);
+  for (const [d, [cx, cy]] of Object.entries(PAD)) if (Math.abs(p.x - cx) <= BTN / 2 && Math.abs(p.y - cy) <= BTN / 2) { press(d); return; }
+  if (p.x < 480 && p.y > 40) { swipe = p; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener("pointerup", e => {
+  if (!swipe) return; const p = toCanvas(e), dx = p.x - swipe.x, dy = p.y - swipe.y; swipe = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+  press(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+});
+document.addEventListener("keydown", e => {
+  const d = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
+  if (!d || e.target.closest("textarea, select, input")) return;
+  e.preventDefault(); press(d);
+});
+setInterval(() => { if (game && game.msg && !timer) render(); }, 500);
+document.fonts?.ready.then(render);
+load();
+</script>
+</body>
+</html>

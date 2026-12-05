@@ -1,4 +1,4 @@
-# Snake · Rule menu (Block Book v0.1, draft for review)
+# Snake · Rule menu (Block Book v0.2, draft for review)
 
 This is the contract for the Snake game: what the kid can build, and exactly what each piece does.
 The platform (JS) and the device (C++) both implement this document, and nothing else.
@@ -21,20 +21,20 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 ## 2. Design (settings)
 | Setting | Hebrew label | Options | Default |
 |---|---|---|---|
-| `title` | שם המשחק | Text, up to 20 characters | "הנחש שלי" |
+| `title` | שם המשחק | Text, up to 20 characters (stored at the top of the file, `game-format.md`) | "הנחש שלי" |
 | `snakeColor` | צבע הנחש | Palette colors: cyan, mint, purple, orange, pink, yellow | cyan |
 | `food` | האוכל | apple, cherry, diamond, coin, heart (star is the score symbol) | apple |
 | `shape` | צורת הנחש | round, square, pixel | round |
 | `speed` | מהירות | 2–8 steps per second | 4 |
 | `startLength` | אורך התחלה | 2–5 | 3 |
-| `walls` | קירות | on (hitting a wall ends the game) / off (the snake comes out the other side) | off |
+| `walls` | קירות | on (the board edge blocks the snake) / off (the snake comes out the other side) | off |
 | `controls` | שליטה | D-pad + swipe (both always work) | — |
 | `obstacles` | המכשולים שלי | Tiles the kid paints on the board (see §2.1) | none |
 
 ### 2.1 Obstacles: the kid builds the map
 In the design section, the kid opens a small board editor and taps tiles to place or remove **obstacles**. They are drawn as walls (brick symbol, gray, from the symbol dictionary).
 - Up to **20** obstacle tiles. This keeps the device within its limit of 64 things on the board: snake up to 40, food 1, obstacles 20.
-- The snake's start row and the 2 tiles in front of its head stay clear: the editor won't let the kid paint there, so the game can always start.
+- The **start zone** stays clear: the tiles under the starting snake and the 2 tiles in front of its head (§10.1). The editor won't let the kid paint there, so the game can always start.
 - Food is never placed on an obstacle.
 - Touching an obstacle fires `touch_obstacle`. Like the body, **nothing happens unless the kid adds a rule** (for example "כשהראש נוגע במכשול → סוף המשחק" or "→ נקודות −1").
 - Ready-made shapes to start from: empty, a box in the middle, two lines, a maze corner. The kid can change them tile by tile.
@@ -95,7 +95,7 @@ A rule has 1–3 actions, run left to right in reading order (right to left in H
 ## 6. Always playable (the template's safety net)
 The kid can build almost anything, and the game still works:
 - **No food on the board** after a step → the template places food (so a game never gets stuck).
-- **Walls on, but no `touch_wall` rule** → hitting a wall still ends the game (the template's default).
+- **Walls on** → the snake can't leave the board. When it pushes into the edge it **stops** (it doesn't move that step) and `touch_wall` fires. The game ends only if the kid adds that rule, the same principle as the body and obstacles. *(Changed in v0.2 for consistency; please confirm.)*
 - **Walls off** → the snake comes out the other side; `touch_wall` never fires.
 - **Touching the body with no rule** → nothing happens (the snake passes through). It ends the game only when the kid adds that rule. *(Decided.)*
 - **No input rules** → the buttons do nothing. The kid builds the controls ("כשלוחצים ↑ → פנה ↑"), as in today's level 3. It's part of the math and code thinking. *(Decided.)*
@@ -109,9 +109,9 @@ The kid can build almost anything, and the game still works:
 ## 8. How it is stored (example)
 ```json
 {
-  "formatVersion": 1,
-  "template": "snake",
-  "design": { "title": "הנחש המהיר", "snakeColor": "cyan", "food": "apple", "shape": "round", "speed": 4, "startLength": 3, "walls": true,
+  "formatVersion": 1, "template": "snake", "templateVersion": 1,
+  "id": "g-demo02", "title": "הנחש המהיר",
+  "design": { "snakeColor": "cyan", "food": "apple", "shape": "round", "speed": 4, "startLength": 3, "walls": true,
               "obstacles": [[5,2],[5,3],[5,4],[8,6],[8,7]] },
   "seed": 12345,
   "rules": [
@@ -147,3 +147,60 @@ The kid can build almost anything, and the game still works:
      5. קירות (walls)
    - The kid fills each slot with actions and conditions. The slots can't be moved, so the math and code thinking stays and the ordering trap goes.
    - No separate "order" level.
+
+---
+
+## 10. Exact behavior (what JS and C++ must do identically)
+Everything below is integer-only and deterministic: the same game file, seed and inputs always give the same result.
+
+### 10.1 Start
+1. The board is 12 columns (x 0–11, left to right) × 10 rows (y 0–9, top to bottom). Directions are never mirrored for Hebrew.
+2. The snake starts on row **y = 4**, heading **right**. The head is at x = `startLength` and the body runs left: for length 3 the tiles are (3,4), (2,4), (1,4).
+3. **Start zone** (always clear of obstacles): the snake's tiles plus the 2 tiles in front of the head.
+4. Score 0, step 0, `growPending` 0, random state = `seed` (if 0, use 1).
+5. The template places the food (§10.4).
+6. `start` rules run, in file order.
+
+### 10.2 One step
+```
+step += 1
+1 INPUT   if the input queue is not empty: take the OLDEST press; run every rule whose trigger is that press
+2 BRAIN   run every food_dir_* / danger_ahead rule whose condition is true (looking from the head, toward `next`)
+3 MOVE    dir = next
+          target = head + dir
+          walls off: wrap target around the board
+          walls on and target is off the board: hitWall = true, the snake does not move this step
+          otherwise: add target as the new head; if growPending > 0 then growPending -= 1, else remove the tail
+4 TOUCH   in this order; each trigger is checked once, when its turn comes:
+          touch_food      (head == food)
+          touch_wall      (hitWall)
+          touch_obstacle  (head is on an obstacle)
+          touch_body      (head is on any other snake tile)
+5 EVERY   every_step rules, then every_n rules where step % N == 0
+6 CHECKS  score_at / length_at rules, each fires once, the first step its value is >= N
+7 SAFETY  if there is no food, place food (§10.4)
+```
+- Inside a phase, rules run in file order (the editor's numbers 1, 2, 3…), and each rule's actions run in order.
+- An extra condition (`if`) is checked when the rule's turn comes, with the current values.
+- `game_over` or `win` stops the step immediately; nothing after it runs.
+
+### 10.3 Turning and input
+- The input queue holds at most **2** presses (button or swipe). A third press while it is full is dropped. Each step takes **one** press, so two quick presses turn on two consecutive steps.
+- `turn_X` sets `next = X`, **unless** X is the opposite of the current `dir` and the snake is longer than 1 (no U-turn into yourself). Then it is ignored.
+- `turn_safe`: look at up, right, down, left (in that order); skip the opposite of `dir`; skip a direction whose next tile is an obstacle, a snake tile (not counting the tail when `growPending` is 0), or (walls on) off the board. Of the rest, pick the one with the smallest distance to the food (|dx| + |dy|, measured with wrap-around when walls are off); on a tie, the first in that order. If none is safe, `next` doesn't change.
+- `danger_ahead` is true when the tile in direction `next` is one `turn_safe` would skip.
+
+### 10.4 Random and food
+- Random numbers come from **xorshift32** only: `x ^= x << 13; x ^= x >>> 17; x ^= x << 5` on an unsigned 32-bit `x`, and a number below n is `x % n`.
+- To place food: list the free tiles (not snake, not obstacle) row by row (y 0→9, x 0→11 inside a row), draw one random number r, and use tile `r % count`. If there are no free tiles, there is no food (the safety step tries again next step).
+
+### 10.5 Numbers and limits
+score 0–999 · length 2–40 · growPending 0–40 · speed 2–8 · every number is clamped, never wrapped.
+Growth stops at length 40: when the snake is 40 long, the tail moves as usual and `growPending` becomes 0.
+`score_at` / `length_at`: a rule fires only once, the first step its value is >= N **and** its condition (if any) is true.
+
+### 10.6 Fingerprint (for golden tests)
+After each step, the state is hashed with **FNV-1a 32-bit** (start 2166136261, prime 16777619) over these integers, each fed as 4 bytes little-endian, in this order:
+`step, score, length, dir, next, growPending, rng, over, won, food.x, food.y`, then each snake tile `x, y` from head to tail.
+(dir/next: up 0, right 1, down 2, left 3. Booleans 0/1. No food = 255, 255.)
+The same file + seed + input list must give the same fingerprint in JS and C++ at every step.

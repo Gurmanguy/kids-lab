@@ -56,11 +56,12 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 
 ## Stage B · Contracts (what the platform and the device agree on)
 **Claude**
-- [ ] Device profile v1 (`contracts/device-profile.json`): 12×10, layout B, limits from `01-DEVICE-CONSTRAINTS.md`
-- [ ] Game file format v1: template id + settings + rule table + version
-- [ ] Rule menu (the Block Book) for **Snake** (`contracts/snake-rules.md`): every WHEN and DO, and what it does exactly. Whack-a-Mole and Flappy get theirs in their own sprints
-- [ ] Symbol dictionary final (`03-DESIGN-SYSTEM.md` §6.1)
-- [ ] USB protocol draft: hello, list, put game, delete
+- [x] Device profile v1 (`contracts/device-profile.json`), draft: 12×10, layout B, limits, palette
+- [x] Game file format v1 (`contracts/game-format.md`), draft: shape, validation, versions
+- [x] Rule menu for **Snake** (`contracts/snake-rules.md` v0.2), draft: WHEN/DO, obstacles, fixed phases, exact step algorithm, fingerprint
+- [x] Symbol dictionary (`contracts/symbols.md`), draft
+- [x] USB protocol draft (`contracts/usb-protocol.md`): hello, list, put, chunk, done, delete; save only on the still "receiving" screen
+- [x] **Emulator** (`platform/emulator.html`): runs a game file exactly as the contracts say; validation, determinism check, fingerprints, tiles-redrawn counter
 - [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
 
 ## Stage C · Engine and rule rows (platform)

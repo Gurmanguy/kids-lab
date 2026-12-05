@@ -1,0 +1,53 @@
+{
+  "id": "waveshare-s3-lcd5-800x480",
+  "version": 1,
+  "status": "draft: values marked 'estimate' are measured on Day 1",
+  "screen": { "width": 800, "height": 480, "refreshHz": 39, "refreshHzSource": "estimate", "topBar": 40 },
+  "layout": {
+    "name": "B",
+    "board": { "x": 0, "y": 40, "width": 480, "height": 440, "cols": 12, "rows": 10, "cellPx": 40, "offsetY": 20 },
+    "pad": { "x": 480, "y": 40, "width": 320, "height": 440, "buttonPx": 92, "gapPx": 8, "kind": "dpad_cross" },
+    "swipeOnBoard": true,
+    "swapSides": "planned (left-handed option)"
+  },
+  "tick": { "minPerSec": 2, "maxPerSec": 8 },
+  "limits": {
+    "thingsOnBoard": 64,
+    "snakeLength": 40,
+    "obstacles": 20,
+    "rules": 24,
+    "actionsPerRule": 3,
+    "conditionsPerRule": 1,
+    "nesting": 0,
+    "titleChars": 20,
+    "messageChars": 40,
+    "fileBytes": 16384,
+    "storedGames": 50
+  },
+  "input": { "queue": 2, "minTouchTargetPx": 75, "swipeMinPx": 30 },
+  "palette": [
+    { "i": 0, "name": "night", "hex": "#1F1B45" },
+    { "i": 1, "name": "nightLight", "hex": "#2A2560" },
+    { "i": 2, "name": "white", "hex": "#FFFFFF" },
+    { "i": 3, "name": "ink", "hex": "#1D1B3A" },
+    { "i": 4, "name": "purple", "hex": "#6A4CFF" },
+    { "i": 5, "name": "cyan", "hex": "#12B5CB" },
+    { "i": 6, "name": "pink", "hex": "#FF5FA2" },
+    { "i": 7, "name": "mint", "hex": "#2BC48A" },
+    { "i": 8, "name": "orange", "hex": "#F2A33A" },
+    { "i": 9, "name": "red", "hex": "#E0435B" },
+    { "i": 10, "name": "blue", "hex": "#1C7ED6" },
+    { "i": 11, "name": "yellow", "hex": "#FFD84D" },
+    { "i": 12, "name": "green", "hex": "#2F9E44" },
+    { "i": 13, "name": "brown", "hex": "#8B5A2B" },
+    { "i": 14, "name": "gray", "hex": "#5C677D" },
+    { "i": 15, "name": "lightGray", "hex": "#D9DBF0" }
+  ],
+  "iconPx": 32,
+  "font": { "sizes": [16, 24, 32], "scripts": ["hebrew", "digits", "basic-latin"], "direction": "rtl" },
+  "templates": { "snake": 1 },
+  "formatVersions": [1],
+  "storage": { "where": "decided on Day 1: SD card or internal flash (see the save-while-drawing test)" },
+  "network": false,
+  "sound": false
+}
