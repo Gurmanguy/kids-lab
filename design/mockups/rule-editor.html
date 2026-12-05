@@ -970,8 +970,8 @@ function flyGoal(){
   const dim=document.createElement("div"); dim.className="dim";
   document.body.append(dim,c); g.style.visibility="hidden";
   const dx=innerWidth/2-(r.left+r.width/2), dy=innerHeight/2-(r.top+r.height/2), mid=`translate(${dx}px,${dy}px) scale(1.45)`;
-  flyAnim=c.animate([{transform:`translate(${dx}px,${dy}px) scale(.7)`},{transform:mid,offset:.12},{transform:mid,offset:.62},{transform:"none"}],{duration:2800,easing:"cubic-bezier(.3,.7,.2,1)"});
-  dim.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.55},{opacity:0}],{duration:2800,fill:"forwards"});
+  flyAnim=c.animate([{transform:`translate(${dx}px,${dy}px) scale(.7)`},{transform:mid,offset:.067},{transform:mid,offset:.829},{transform:"none"}],{duration:5250,easing:"cubic-bezier(.3,.7,.2,1)"});
+  dim.animate([{opacity:0},{opacity:1,offset:.067},{opacity:1,offset:.829},{opacity:0}],{duration:5250,fill:"forwards"});
   const end=()=>{ c.remove(); dim.remove(); g.style.visibility=""; g.classList.remove("pulse"); void g.offsetWidth; g.classList.add("pulse"); flyAnim=null; };
   flyAnim.onfinish=end; c.onclick=()=>flyAnim&&flyAnim.finish(); dim.onclick=()=>flyAnim&&flyAnim.finish();
 }
