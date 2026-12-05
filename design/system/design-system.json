@@ -151,7 +151,7 @@
      "type": "image/svg+xml"
     },
     "grow.svg": {
-     "blob": "424b44773e172cb82adadd0333931c76",
+     "blob": "67d4f5c7e1b3398e853cc19afff337f3",
      "name": "grow.svg",
      "size": 427,
      "type": "image/svg+xml"
@@ -175,7 +175,7 @@
      "type": "image/svg+xml"
     },
     "shrink.svg": {
-     "blob": "4a358beebc609e6f392458f5791d9194",
+     "blob": "92b06703bbe0b64e0ee1553435f32481",
      "name": "shrink.svg",
      "size": 420,
      "type": "image/svg+xml"
@@ -465,9 +465,9 @@
  ],
  "lastChange": {
   "by": "Claude",
-  "at": "2026-12-05T20:45:00Z",
+  "at": "2026-12-05T21:00:00Z",
   "via": "Claude Code",
-  "note": "Simpler grow/shrink icons; programmer-mode icon is a head and a laptop"
+  "note": "More space between the snake head and +/- in grow and shrink"
  },
  "layout": "files",
  "libraries": [],
