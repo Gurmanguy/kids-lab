@@ -1,6 +1,7 @@
 # 00 · Action Plan
 
 How we work: **waterfall for the foundations** (stages A–E, in order, each ending with a gate you approve), **then 1-week sprints**.
+We build **one game at a time, end to end** (template → rules → course → device). Whack-a-Mole goes first and proves the whole chain; Snake and Flappy follow.
 No calendar dates. Tasks are sized for one evening.
 Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage starts)
 
@@ -32,12 +33,13 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 | Difficulty | Set per class or group, not chosen by the kid |
 | Naming | The toolbox items are **Actions** (פעולות) |
 | Hosting | Local for the POC is fine |
+| **ML unit (D3)** | POC: (1) a Flappy brain from rules the kid writes + (2) a bird that learns from the kid's own play, ending with a match between them on the screen. (3) Learning by reward comes later in the full course |
 | **Games (D2)** | **Whack-a-Mole → Snake → Flappy bird**, easiest first. Touch: tap a tile, swipe on the board, tap to flap. Flappy is the base for the ML unit |
 
 ## Open decisions (you lead, Stage A)
 - [ ] **D1 AI in the course**: what role does generative AI play, if any, for under-13s? (The research says teacher-run only.)
 - [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
-- [ ] **D3 ML unit in the POC**: with Flappy, a bird that learns when to flap from the kid's own play? Plus rules-vs-learned and reward-based variants, or less?
+- [x] **D3 ML unit**: rules brain + learns-from-my-play in the POC; reward-based later (decided)
 - [ ] **D4 Order of actions**: add a short "order" level, and/or let the engine run fixed phases (move → eat → body → walls)?
 - [ ] **D5 Star**: the star means score, so remove it from the food list?
 - [ ] **D6 Teacher view**: in the POC or later?
@@ -53,7 +55,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **Claude**
 - [ ] Device profile v1 (`contracts/device-profile.json`): 12×10, layout B, limits from `01-DEVICE-CONSTRAINTS.md`
 - [ ] Game file format v1: template id + settings + rule table + version
-- [ ] Rule menu per template (the Block Book), starting with Snake, then Whack-a-Mole and Flappy: every WHEN and DO, and what it does exactly
+- [ ] Rule menu (the Block Book) for **Whack-a-Mole**: every WHEN and DO, and what it does exactly. Snake and Flappy get theirs in their own sprints
 - [ ] Symbol dictionary final (`03-DESIGN-SYSTEM.md` §6.1)
 - [ ] USB protocol draft: hello, list, put game, delete
 - [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
@@ -61,13 +63,13 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Stage C · Engine and rule rows (platform)
 **Claude**
 - [ ] Grid engine with no UI: integers only, seeded random, fixed step order
-- [ ] Snake template on the engine
+- [ ] **Whack-a-Mole template** on the engine (tap a tile, random moles, timer, score)
 - [ ] WHEN → DO rule-row editor, in the builder's look and layout
 - [ ] Step mode that runs one action at a time, with numbered actions in the loop
 - [ ] Constraint checker against the device profile
+- [ ] **Whack-a-Mole course** (the kids' first project, easiest first)
 - [ ] Reference solution per level + an automated "every level passes" check
-- [ ] Port the Snake course to rule rows (content fixes wait for the sprints)
-- [ ] 🚦 **Gate C:** you play it start to finish and approve the design
+- [ ] 🚦 **Gate C:** you play Whack-a-Mole start to finish and approve the design
 
 ## Stage D · Device Day 1 (as soon as the screen arrives; can run alongside B or C)
 **Claude (before it arrives):** test firmware + a flash-from-Chrome page (no installs)
@@ -81,11 +83,11 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Stage E · Device player 0.1
 **Claude**
 - [ ] Screens: boot, menu, my games, game, receive
-- [ ] Snake template in C++, reading the same game file
-- [ ] Input: D-pad, swipe, input queue of 2
+- [ ] Whack-a-Mole template in C++, reading the same game file
+- [ ] Input: tap a tile, input queue of 2
 - [ ] Receive a game over USB and store it
 **You:** flash each build and report
-- [ ] 🚦 **Gate E:** a game built on the platform is sent and plays on the screen
+- [ ] 🚦 **Gate E:** a Whack-a-Mole game built on the platform is sent and plays on the screen
 
 ---
 
@@ -93,18 +95,17 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **Rhythm:** at the start of the week you pick from the backlog; Claude builds during the week; at the weekend you try it and send notes (a screenshot + one sentence each). Every sprint ends with something you can click.
 
 **Backlog** (top = next)
-1. Snake content pass: order of actions (D4), level 5 body (still failing in your test), reference solutions
+1. **Snake, end to end:** rule menu, template, port the course to rule rows, content pass (order of actions D4, level 5 body, reference solutions), C++ template, swipe input
 2. Accounts: username/password and kid profiles; saved work per kid
-3. Whack-a-Mole: template, rule menu, course (the first project kids meet)
-4. Flappy bird: template, rule menu, course
-5. ML unit on Flappy (per D3)
-6. Golden tests: the same game, input and seed give the same result in JS and C++
-7. Teacher view (per D6)
-8. Kid tests: 2–3 kids, fixed script
-9. Pilot with a class, then a go / no-go for 15 units
-10. Classroom prep: batteries, cases, teacher guide
+3. **Flappy bird, end to end:** rule menu, template, course, C++ template, tap-to-flap
+4. **ML unit on Flappy** (per D3): rules brain → learns from my play → match on the screen
+5. Golden tests: the same game, input and seed give the same result in JS and C++
+6. Teacher view (per D6)
+7. Kid tests: 2–3 kids, fixed script
+8. Pilot with a class, then a go / no-go for 15 units
+9. Classroom prep: batteries, cases, teacher guide
 
-## Content issues found so far (for the content sprint)
+## Content issues found so far (for the Snake sprint)
 - Level 5 (body): order of actions is critical and hard to see; still not passing in your run
 - Conditions inside conditions are blocked for now; revisit with rule rows
 - Level 4 (eating): the snake doesn't grow yet; Biti explains, but kids may still expect it
