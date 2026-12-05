@@ -32,11 +32,12 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 | Difficulty | Set per class or group, not chosen by the kid |
 | Naming | The toolbox items are **Actions** (פעולות) |
 | Hosting | Local for the POC is fine |
+| **Games (D2)** | **Whack-a-Mole → Snake → Flappy bird**, easiest first. Touch: tap a tile, swipe on the board, tap to flap. Flappy is the base for the ML unit |
 
 ## Open decisions (you lead, Stage A)
 - [ ] **D1 AI in the course**: what role does generative AI play, if any, for under-13s? (The research says teacher-run only.)
-- [ ] **D2 Games 2 and 3**: Whack-a-Mole + Catch the Fruit, or swap one for a Pac-Man-lite chase (the best fit for ML)?
-- [ ] **D3 ML unit in the POC**: the "three snake brains" (rules → learns from my play → learns from reward), or less?
+- [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
+- [ ] **D3 ML unit in the POC**: with Flappy, a bird that learns when to flap from the kid's own play? Plus rules-vs-learned and reward-based variants, or less?
 - [ ] **D4 Order of actions**: add a short "order" level, and/or let the engine run fixed phases (move → eat → body → walls)?
 - [ ] **D5 Star**: the star means score, so remove it from the food list?
 - [ ] **D6 Teacher view**: in the POC or later?
@@ -52,7 +53,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **Claude**
 - [ ] Device profile v1 (`contracts/device-profile.json`): 12×10, layout B, limits from `01-DEVICE-CONSTRAINTS.md`
 - [ ] Game file format v1: template id + settings + rule table + version
-- [ ] Rule menu for the Snake template (the Block Book for one game): every WHEN and DO, and what it does exactly
+- [ ] Rule menu per template (the Block Book), starting with Snake, then Whack-a-Mole and Flappy: every WHEN and DO, and what it does exactly
 - [ ] Symbol dictionary final (`03-DESIGN-SYSTEM.md` §6.1)
 - [ ] USB protocol draft: hello, list, put game, delete
 - [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
@@ -73,6 +74,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **You (about 2 hours):** run the checklist in `01-DEVICE-CONSTRAINTS.md` §7, plus:
 - [ ] Screen, touch, smoothness, draw speed, USB echo
 - [ ] **Save-while-drawing test:** write a 16 KB file while the screen animates, to flash vs the SD card. (Flash writes can make RGB screens glitch.)
+- [ ] **Flappy load test:** 2 pipes moving one column per step (~25–30 tiles redrawn per step) at 4, 6 and 8 steps per second. Is it smooth?
 - [ ] Send photos and results
 - [ ] 🚦 **Gate D:** hardware report; device profile updated with real numbers; flash or SD chosen for storing games
 
@@ -93,9 +95,9 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 **Backlog** (top = next)
 1. Snake content pass: order of actions (D4), level 5 body (still failing in your test), reference solutions
 2. Accounts: username/password and kid profiles; saved work per kid
-3. Game 2 (per D2): template, rule menu, course
-4. Game 3 (per D2)
-5. ML unit (per D3)
+3. Whack-a-Mole: template, rule menu, course (the first project kids meet)
+4. Flappy bird: template, rule menu, course
+5. ML unit on Flappy (per D3)
 6. Golden tests: the same game, input and seed give the same result in JS and C++
 7. Teacher view (per D6)
 8. Kid tests: 2–3 kids, fixed script
