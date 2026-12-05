@@ -196,9 +196,14 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .gi .bx{width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.4);flex:none;display:grid;place-items:center}
 .gi.ok{color:#fff}.gi.ok .bx{background:#2bc48a;border-color:#2bc48a}
 /* toolbox */
-.seg{display:flex;padding:3px;border-radius:12px;background:var(--ws);border:1px solid var(--line)}
-.seg button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;font:500 14px var(--fb);color:var(--muted)}
-.seg button.on{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(20,18,60,.12)}
+.pp{display:flex;flex-direction:column;gap:8px}
+.ph2{display:flex;align-items:center;gap:8px}
+.kwb{padding:2px 10px;border-radius:999px;background:var(--ink);color:#fff;font:700 13px var(--fb)}
+.ph2 small{color:var(--muted);font-size:12px}
+.pdiv{position:relative;display:grid;place-items:center;height:32px}
+.pdiv::before{content:"";position:absolute;inset:50% 0 auto;height:1.5px;background:var(--line)}
+.pdiv .arrow{position:relative;width:28px;height:28px}
+.pdiv .arrow svg{width:17px;height:17px}
 .grp{display:flex;flex-direction:column;gap:8px}
 .tiles{display:flex;flex-wrap:wrap;gap:8px}
 .code{margin:0;padding:12px 14px;border-radius:12px;background:#1f1b45;color:#e9e6ff;font:13px/1.6 var(--fm);direction:ltr;text-align:left;white-space:pre;overflow:auto}
@@ -376,11 +381,6 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
     <section class="card" id="toolbox" aria-label="פעולות" style="padding:14px;display:flex;flex-direction:column;gap:14px">
       <div style="display:flex;align-items:center;justify-content:space-between">
         <span style="font:400 19px var(--fd)">פעולות</span>
-        <span class="label">גרור לכלל</span>
-      </div>
-      <div class="seg" role="tablist" aria-label="סוג">
-        <button type="button" role="tab" data-k="when">כאשר</button>
-        <button type="button" role="tab" data-k="do" class="on">אז</button>
       </div>
       <div id="palette" style="display:flex;flex-direction:column;gap:14px"></div>
     </section>
@@ -734,14 +734,13 @@ try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ SAVE=o.save||
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
 function persist(){ if(QA) return; if(LV.mode!=="design") SAVE[LV.n]=plain(rules); try{ localStorage.setItem(KEY,JSON.stringify({save:SAVE,done:[...DONE],D})); }catch(e){} }
 function startFor(lv){ const base = lv.n>1 ? (SAVE[lv.n-1] ? plain(SAVE[lv.n-1]) : SOL[lv.n-1]()) : []; return (lv.carry||(x=>x))(base); }
-let examples=[], model=null, learnMode="collect", showCode=false, palKind="do";
+let examples=[], model=null, learnMode="collect", showCode=false;
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
 function openLevel(lv, fresh, quiet){
   stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; showPrev={};
   rules = (!fresh && SAVE[lv.n]) ? withIds(SAVE[lv.n]) : withIds(startFor(lv)).map(r=>({...r,carried:true}));
   if(lv.mode==="design" && fresh) D={name:"הנחש שלי",color:"cyan",food:"apple"};
-  palKind = lv.palette.do.length ? "do" : "when";
   ST=newStats(); newGame();
   $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
   $("#nextBtn").hidden=true;
@@ -863,14 +862,18 @@ $("#trainArea").addEventListener("click",e=>{
 });
 
 /* ---------- palette + drag and drop ---------- */
+// one panel, two parts in the order of a rule: WHEN on top, an arrow, THEN below
 function renderPalette(){
-  const ids=LV.palette[palKind]||[], defs=palKind==="do"?A:T;
-  $("#toolbox").hidden = !LV.palette.do.length && !LV.palette.when.length;
-  document.querySelectorAll(".seg button").forEach(b=>{ b.classList.toggle("on",b.dataset.k===palKind); b.disabled=!LV.palette[b.dataset.k].length; });
-  $("#palette").innerHTML = ids.length ? `<div class="tiles">${ids.map(id=>{const d=defs[id], nw=(LV.newIds||[]).includes(id);
-    return `<span class="tt ${nw?"new":""}" draggable="true" data-kind="${palKind}" data-id="${id}" style="--c:${CAT[d.cat]}" title="${nw?"חדש במשימה הזו":""}"><span class="s">${glyph(d.icon)}</span><span class="l">${arrowify(d.ns?d.he+d.n:d.he)}</span><span class="grip"></span></span>`}).join("")}</div>` : '<span class="label">אין כאן פעולות מהסוג הזה</span>';
+  const has={when:LV.palette.when.length>0, do:LV.palette.do.length>0};
+  $("#toolbox").hidden = !has.when && !has.do;
+  const tile=(kind,id)=>{ const d=(kind==="do"?A:T)[id], nw=(LV.newIds||[]).includes(id);
+    return `<span class="tt ${nw?"new":""}" draggable="true" data-kind="${kind}" data-id="${id}" style="--c:${CAT[d.cat]}" title="${nw?"חדש במשימה הזו":""}"><span class="s">${glyph(d.icon)}</span><span class="l">${arrowify(d.ns?d.he+d.n:d.he)}</span><span class="grip"></span></span>`; };
+  const part=(kind,word,where)=>`<div class="pp"><div class="ph2"><span class="kwb">${word}</span><small>${where}</small></div><div class="tiles">${LV.palette[kind].map(id=>tile(kind,id)).join("")}</div></div>`;
+  $("#palette").innerHTML =
+    (has.when ? part("when","כאשר","גרור לשלב כדי להתחיל כלל") : "") +
+    (has.when&&has.do ? '<div class="pdiv" aria-hidden="true"><span class="arrow"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></div>' : "") +
+    (has.do ? part("do","אז","גרור לתוך כלל") : "");
 }
-document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ palKind=b.dataset.k; renderPalette(); });
 let drag=null;
 document.addEventListener("dragstart",e=>{ const t=e.target.closest(".tt"); if(!t) return;
   drag={kind:t.dataset.kind,id:t.dataset.id}; e.dataTransfer.setData("text/plain",t.dataset.id); e.dataTransfer.effectAllowed="copy";
