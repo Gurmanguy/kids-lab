@@ -104,7 +104,7 @@ G = {
     "loop": '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
     "every-step": '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
     "if": '<path d="M12 3l9 9-9 9-9-9z"/><path d="M10 10a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5M12 16h.01"/>',
-    "else": '<path d="M12 21v-6M12 15c0-4-5.5-4.5-5.5-10.5M12 15c0-4 5.5-4.5 5.5-10.5M3.5 7.5l3-3 3 3M14.5 7.5l3-3 3 3"/>',
+    "else": '<path d="M9 21v-8a3 3 0 0 1 3-3h8"/><path d="M16.5 6.5L20 10l-3.5 3.5"/><path d="M9 7V3" stroke-dasharray="1.5 3"/>',
     "compare": '<path d="M12 3v17M7 20h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z"/>',
     "variable": '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="#fff"/><circle cx="4.5" cy="12" r="1.2" fill="#fff"/><circle cx="4.5" cy="18" r="1.2" fill="#fff"/>',
@@ -318,18 +318,24 @@ def rrow(n, trig, acts, cond=None, running=False, slot=False):
         cnd = ('<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border-radius:999px;background:color-mix(in srgb,var(--cat-condition) 10%,var(--panel));border:1.5px solid color-mix(in srgb,var(--cat-condition) 40%,var(--line));font:500 13px var(--font-body);flex:none">'
                '<span style="width:20px;height:20px;border-radius:6px;background:var(--cat-condition);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + G["if"] + '</svg></span>' + cond + '</span>')
     arrow = '<span aria-hidden="true" style="width:32px;height:32px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--panel)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>'
-    empty = '<span style="display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--muted);font:500 13px var(--font-body);flex:none">+ פעולה</span>' if slot else ''
+    empty = '<span style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--muted);font:500 13px var(--font-body);flex:none;background:var(--panel)">+ פעולה</span>' if slot else ''
     ring = 'outline:3px solid var(--flash);outline-offset:2px;' if running else ''
     tag = '<span style="position:absolute;top:-10px;left:14px;padding:1px 8px;border-radius:999px;background:var(--flash);color:var(--ink);font:700 11px var(--font-body)">רץ עכשיו</span>' if running else ''
-    return ('<div style="position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);width:100%;box-sizing:border-box;' + ring + '">' + tag +
-            num + LBL("כאשר") + mtile(*trig) + cnd + arrow + LBL("אז") + "".join(mtile(*a) for a in acts) + empty + '</div>')
-comp("RuleRow", "Actions", 230,
+    sep = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M15 6l-6 6 6 6"/></svg>'
+    items = sep.join(mtile(*x) for x in acts) + ((sep + empty) if empty else '')
+    # the THEN zone: one container the arrow points into; actions that wrap stay inside it, in order
+    then = ('<div style="flex:1 1 0;min-width:170px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--ws);border:1.5px solid var(--line)">'
+            + LBL("אז") + items + '</div>')
+    return ('<div style="position:relative;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);width:100%;box-sizing:border-box;' + ring + '">' + tag +
+            num + LBL("כאשר") + mtile(*trig) + cnd + arrow + then + '</div>')
+comp("RuleRow", "Actions", 360,
      '<div style="display:flex;flex-direction:column;gap:14px;width:100%">'
      + rrow(1, ("touch-food", "condition", "הראש נוגע באוכל"), [("score-add", "score", "נקודות +1"), ("grow", "list", "גדל ב-1"), ("food-new", "game", "אוכל חדש")], running=True)
      + rrow(2, ("press-up", "keys", "לוחצים ↑"), [("turn-up", "move", "פנה ↑")])
      + rrow(3, ("touch-food", "condition", "הראש נוגע באוכל"), [("speed-up", "time", "מהירות +1")], cond="אם נקודות ≥ 10", slot=True)
+     + '<div style="max-width:620px">' + rrow(4, ("touch-food", "condition", "הראש נוגע באוכל"), [("score-add", "score", "נקודות +1"), ("grow", "list", "גדל ב-1"), ("food-new", "game", "אוכל חדש")]) + '</div>'
      + '</div>',
-     "# RuleRow\nOne rule: WHEN (one trigger, optionally one condition) then DO (1-3 actions), built from the same tiles as the actions panel. A quiet number shows its order inside its phase; an empty dashed slot takes the next action; the rule that just fired gets the yellow outline and the 'running now' tag. No nesting.\n")
+     "# RuleRow\nOne rule: WHEN (one trigger, optionally one condition) then DO (1-3 actions), built from the same tiles as the actions panel. The DO actions sit in one THEN container that the arrow points into, with small arrows between them showing their order; when there is no room they wrap inside the container, so they always stay part of the flow. A quiet number shows its order inside its phase; an empty dashed slot takes the next action; the rule that just fired gets the yellow outline and the 'running now' tag. No nesting.\n")
 tag = lambda k, he: f'<span style="display:inline-flex;align-items:center;padding:2px 8px 2px 17px;position:relative;border-radius:var(--radius-tag);background:var(--var-{k});color:#fff;font-weight:700;font-size:13px">{he}<i style="position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--panel)"></i></span>'
 comp("VariableTag", "Variables", 80, tag("score", "נקודות") + tag("x", "x") + tag("y", "y") + tag("direction", "כיוון") + tag("length", "אורך"),
      "# VariableTag\nA variable's name: a square tag with a punched hole, in the variable's fixed `var-*` color.\n\n- Never rounded (rounded means a button).\n- Same color in the actions, the build area, game memory and the code view.\n")

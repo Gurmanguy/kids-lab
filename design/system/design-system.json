@@ -10,9 +10,9 @@
      "type": "image/svg+xml"
     },
     "else.svg": {
-     "blob": "b634f1efd947b6cbf21266399e61ae01",
+     "blob": "3ce39c73e685eb72f34b6cd3bcc583a1",
      "name": "else.svg",
-     "size": 385,
+     "size": 404,
      "type": "image/svg+xml"
     },
     "every-step.svg": {
@@ -465,9 +465,9 @@
  ],
  "lastChange": {
   "by": "Claude",
-  "at": "2026-12-05T22:00:00Z",
+  "at": "2026-12-05T22:15:00Z",
   "via": "Claude Code",
-  "note": "Icon strips fit every icon; bold rule-row arrow; else arrows aligned; measurements added"
+  "note": "New 'otherwise' icon (turn + road not taken); rule row THEN container keeps wrapped actions in the flow"
  },
  "layout": "files",
  "libraries": [],
