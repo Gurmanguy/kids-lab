@@ -77,6 +77,18 @@ tokens = {
         {"name": "radius-button", "value": "12px", "usage": "Buttons and icon buttons (rounded = 'press me')."},
         {"name": "radius-card", "value": "16px", "usage": "Panels and cards."},
         {"name": "radius-round", "value": "999px", "usage": "Level dots and counters."}]},
+    "size": {"tokens": [
+        {"name": "size-badge", "value": "32px", "usage": "Icon badge (the SVG files): 32x32, glyph drawn in a 24x24 area, 2px strokes."},
+        {"name": "size-tile", "value": "44px", "usage": "Action tile height in the actions panel."},
+        {"name": "size-tile-strip", "value": "44px", "usage": "Width of the colored icon strip in a panel action tile."},
+        {"name": "size-tile-icon", "value": "24px", "usage": "Glyph size inside a panel action tile."},
+        {"name": "size-rule-tile", "value": "40px", "usage": "Tile height inside a rule row; its icon strip is 40px wide."},
+        {"name": "size-rule-icon", "value": "22px", "usage": "Glyph size inside a rule-row tile. Every icon in the set must fit, including the wide touch icons."},
+        {"name": "size-rule-arrow", "value": "32px", "usage": "The WHEN to THEN connector: ink circle, 20px white arrow, 3px stroke."},
+        {"name": "size-button", "value": "40px", "usage": "Icon buttons and the minimum touch target on the platform."},
+        {"name": "size-button-sm", "value": "34px", "usage": "Small icon buttons inside Biti's bubble."},
+        {"name": "size-device-touch", "value": "75px", "usage": "Minimum touch target on the device screen."},
+        {"name": "size-memory-tile", "value": "52px", "usage": "Game-memory tile height (fixed, so the page never moves)."}]},
     "shadow": {"tokens": [
         {"name": "shadow-action", "value": "0 2px 0 rgba(29,27,58,.18)", "usage": "The small 'lift' under an action tile."},
         {"name": "shadow-pop", "value": "0 22px 48px rgba(20,18,60,.22)", "usage": "Open side rail and menus."}]},
@@ -92,7 +104,7 @@ G = {
     "loop": '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
     "every-step": '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
     "if": '<path d="M12 3l9 9-9 9-9-9z"/><path d="M10 10a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5M12 16h.01"/>',
-    "else": '<path d="M12 21v-6M12 15c0-3.5-5.5-4-5.5-8.5M12 15c0-3.5 5.5-4 5.5-8.5M4 8.5l2.5-3 2.5 3M15 8.5l2.5-3 2.5 3"/>',
+    "else": '<path d="M12 21v-6M12 15c0-4-5.5-4.5-5.5-10.5M12 15c0-4 5.5-4.5 5.5-10.5M3.5 7.5l3-3 3 3M14.5 7.5l3-3 3 3"/>',
     "compare": '<path d="M12 3v17M7 20h10M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z"/>',
     "variable": '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="#fff"/><circle cx="4.5" cy="12" r="1.2" fill="#fff"/><circle cx="4.5" cy="18" r="1.2" fill="#fff"/>',
@@ -250,6 +262,21 @@ star (points), heart (lives), clock (time), target (goal), question (predict), c
 
 **New projects** (Whack-a-Mole, Flappy) add their own action and trigger sets in the same grammar, reusing the code-idea icons and the category colors.
 
+## Measurements
+| Thing | Size |
+|---|---|
+| Icon badge (SVG) | 32×32, glyph in a 24×24 area, 2px round strokes, badge radius 8 |
+| Action tile (panel) | 44 high, 44-wide icon strip, 24px icon, radius 10 |
+| Rule-row tile | 40 high, 40-wide icon strip, 22px icon (fits every icon, including the wide touch icons) |
+| Rule-row arrow | 32px ink circle, 20px white arrow, 3px stroke |
+| Icon button | 40×40 (34 inside Biti's bubble), radius 12 |
+| Game-memory tile | 52 high, fixed width |
+| Touch targets | 40px on the platform, 75px on the device |
+| Spacing | 4 · 8 · 12 · 16 · 24 |
+| Radius | tag 3 · action 8 · tile 10 · button 12 · card 16 · round 999 |
+
+The same values are the `size-*`, `space-*` and `radius-*` tokens.
+
 ## Components
 Action tile · Rule row · Variable tag · Memory chip · Icon button · Run button · Predict card · Goal card · Biti bubble · Stage badge. Each has a live preview and its rules on the Components page.
 
@@ -268,20 +295,20 @@ def comp(name, group, height, html, readme_text):
     w(P("components", name, "preview.html"), f'<!-- @dsCard group="{group}" height={height} -->\n<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">{BASE}</head><body><div class="wrap">{html}</div></body></html>\n')
     w(P("components", name, "README.md"), readme_text)
 def tile(name, cat, label, extra=""):
-    glyph = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G[name] + '</svg>'
+    glyph = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G[name] + '</svg>'
     grip = '<span aria-hidden="true" style="width:8px;height:16px;align-self:center;margin-inline:10px 8px;opacity:.35;background-image:radial-gradient(var(--ink) 1.4px,transparent 1.5px);background-size:4px 5.3px;flex:none"></span>'
     return ('<div style="display:inline-flex;align-items:stretch;height:44px;border-radius:10px;background:var(--panel);'
             'border:1.5px solid color-mix(in srgb,var(--cat-' + cat + ') 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--cat-' + cat + ') 35%,transparent);overflow:hidden' + extra + '">'
-            '<span style="width:40px;flex:none;display:grid;place-items:center;background:var(--cat-' + cat + ')">' + glyph + '</span>'
+            '<span style="width:44px;flex:none;display:grid;place-items:center;background:var(--cat-' + cat + ')">' + glyph + '</span>'
             '<span style="display:flex;align-items:center;padding-inline-start:10px;font:500 15px/1 var(--font-body);color:var(--ink);white-space:nowrap">' + label + '</span>' + grip + '</div>')
 comp("ActionTile", "Actions", 120,
      tile("score-add", "score", "נקודות +1") + tile("turn-right", "move", "פנה ימינה") + tile("grow", "list", "הנחש גדל ב-1") + tile("game-over", "end", "סוף המשחק", ";outline:3px solid var(--flash);outline-offset:2px"),
      "# ActionTile\nOne action the kid drags or taps into a rule: a solid category-color strip with the icon on the start side, one short Hebrew verb, and a grip on the end.\n\n- White body, a border and a small lift in the category color, radius 10.\n- A yellow `flash` outline means 'running now'.\n- The explanation is a tooltip, never text on the tile.\n- A purple border marks an action that's new in this level.\n")
 def mtile(name, cat, label):
-    glyph = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G[name] + '</svg>'
-    return ('<span style="display:inline-flex;align-items:stretch;height:38px;border-radius:9px;background:var(--panel);overflow:hidden;flex:none;'
+    glyph = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G[name] + '</svg>'
+    return ('<span style="display:inline-flex;align-items:stretch;height:40px;border-radius:9px;background:var(--panel);overflow:hidden;flex:none;'
             'border:1.5px solid color-mix(in srgb,var(--cat-' + cat + ') 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--cat-' + cat + ') 30%,transparent)">'
-            '<span style="width:34px;display:grid;place-items:center;background:var(--cat-' + cat + ')">' + glyph + '</span>'
+            '<span style="width:40px;flex:none;display:grid;place-items:center;background:var(--cat-' + cat + ')">' + glyph + '</span>'
             '<span style="display:flex;align-items:center;padding:0 10px;font:500 14px/1 var(--font-body);color:var(--ink);white-space:nowrap">' + label + '</span></span>')
 LBL = lambda t: '<span style="font:700 12px var(--font-body);color:var(--muted);flex:none">' + t + '</span>'
 def rrow(n, trig, acts, cond=None, running=False, slot=False):
@@ -290,7 +317,7 @@ def rrow(n, trig, acts, cond=None, running=False, slot=False):
     if cond:
         cnd = ('<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border-radius:999px;background:color-mix(in srgb,var(--cat-condition) 10%,var(--panel));border:1.5px solid color-mix(in srgb,var(--cat-condition) 40%,var(--line));font:500 13px var(--font-body);flex:none">'
                '<span style="width:20px;height:20px;border-radius:6px;background:var(--cat-condition);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + G["if"] + '</svg></span>' + cond + '</span>')
-    arrow = '<span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;background:var(--ws);display:grid;place-items:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>'
+    arrow = '<span aria-hidden="true" style="width:32px;height:32px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--panel)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>'
     empty = '<span style="display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--muted);font:500 13px var(--font-body);flex:none">+ פעולה</span>' if slot else ''
     ring = 'outline:3px solid var(--flash);outline-offset:2px;' if running else ''
     tag = '<span style="position:absolute;top:-10px;left:14px;padding:1px 8px;border-radius:999px;background:var(--flash);color:var(--ink);font:700 11px var(--font-body)">רץ עכשיו</span>' if running else ''

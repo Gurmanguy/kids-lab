@@ -92,6 +92,21 @@ star (points), heart (lives), clock (time), target (goal), question (predict), c
 
 **New projects** (Whack-a-Mole, Flappy) add their own action and trigger sets in the same grammar, reusing the code-idea icons and the category colors.
 
+## Measurements
+| Thing | Size |
+|---|---|
+| Icon badge (SVG) | 32×32, glyph in a 24×24 area, 2px round strokes, badge radius 8 |
+| Action tile (panel) | 44 high, 44-wide icon strip, 24px icon, radius 10 |
+| Rule-row tile | 40 high, 40-wide icon strip, 22px icon (fits every icon, including the wide touch icons) |
+| Rule-row arrow | 32px ink circle, 20px white arrow, 3px stroke |
+| Icon button | 40×40 (34 inside Biti's bubble), radius 12 |
+| Game-memory tile | 52 high, fixed width |
+| Touch targets | 40px on the platform, 75px on the device |
+| Spacing | 4 · 8 · 12 · 16 · 24 |
+| Radius | tag 3 · action 8 · tile 10 · button 12 · card 16 · round 999 |
+
+The same values are the `size-*`, `space-*` and `radius-*` tokens.
+
 ## Components
 Action tile · Rule row · Variable tag · Memory chip · Icon button · Run button · Predict card · Goal card · Biti bubble · Stage badge. Each has a live preview and its rules on the Components page.
 
