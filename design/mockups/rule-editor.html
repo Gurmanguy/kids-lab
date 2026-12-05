@@ -2,321 +2,1050 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Kids Lab — rule editor mockup</title>
-
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&amp;family=Varela+Round&amp;display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Lab — Snake (mockup)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Varela+Round&display=swap">
 <style>
-:root{--bg:#eef0fb;--panel:#ffffff;--ws:#f6f7ff;--ink:#1d1b3a;--muted:#5d5a85;--line:#d9dbf0;--accent:#5b3fe6;--go:#157a55;--flash:#ffd84d;--question:#0b6e7c;--night:#1f1b45;--fd:"Varela Round",Rubik,sans-serif;--fb:Rubik,system-ui,sans-serif;--fm:ui-monospace,Consolas,monospace}
+:root{--bg:#eef0fb;--panel:#fff;--ws:#f6f7ff;--ink:#1d1b3a;--muted:#5d5a85;--line:#d9dbf0;--accent:#5b3fe6;--go:#157a55;--flash:#ffd84d;--question:#0b6e7c;--night:#1f1b45;--bad:#c0392b;
+--fd:"Varela Round",Rubik,sans-serif;--fb:Rubik,system-ui,sans-serif;--fm:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--fb)}
-a{color:var(--accent)}a:hover{color:#3f27b8}
 button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+[hidden]{display:none!important}
+.shell{display:grid;grid-template-columns:minmax(380px,430px) minmax(0,1fr) 300px;gap:16px;padding:16px;padding-right:92px;min-height:100vh;align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 10px rgba(20,18,60,.05)}
 .label{font:700 12px var(--fb);color:var(--muted)}
 .ibtn{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0;flex:none}
+.ibtn:hover{border-color:var(--accent)}
+.ibtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.g{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.g24{width:24px;height:24px}
-.t{display:inline-flex;align-items:stretch;height:40px;border-radius:9px;background:var(--panel);overflow:hidden;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--c) 30%,transparent)}
-.t .s{width:40px;flex:none;display:grid;place-items:center;background:var(--c)}
-.t .l{display:flex;align-items:center;padding:0 10px;font:500 14px/1 var(--fb);white-space:nowrap}
-.tt{display:inline-flex;align-items:stretch;height:44px;border-radius:10px;background:var(--panel);overflow:hidden;position:relative;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--c) 35%,transparent)}
+.ibtn.sm{width:34px;height:34px}
+.g{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;overflow:visible}
+.run{display:inline-flex;align-items:center;gap:6px;height:40px;background:var(--go);color:#fff;border:0;border-radius:12px;padding:0 16px;font:700 15px var(--fb);box-shadow:0 3px 0 #0e5a3e}
+.run:active{transform:translateY(2px);box-shadow:0 1px 0 #0e5a3e}
+.run .q{width:20px;height:20px;border-radius:6px;background:#12b5cb;display:grid;place-items:center;font-size:13px}
+.run.stop{background:var(--bad);box-shadow:0 3px 0 #8e2a20}
+/* rail */
+.rail{position:fixed;z-index:60;top:12px;bottom:12px;right:12px;width:64px;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 10px rgba(20,18,60,.06);transition:width .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.rail:hover,.rail:focus-within{width:280px;box-shadow:0 26px 60px rgba(20,18,60,.24),0 2px 8px rgba(20,18,60,.08)}
+.rail .hide{opacity:0;transform:translateX(8px);transition:opacity .14s,transform .2s;white-space:nowrap}
+.rail:is(:hover,:focus-within) .hide{opacity:1;transform:none;transition-delay:.08s}
+.rtop{display:flex;align-items:center;gap:10px;padding:0 4px 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.rlogo{width:38px;height:38px;border-radius:11px;background:var(--accent);display:grid;place-items:center;flex:none}
+.rname{font:400 18px var(--fd)}
+.rstage{--sc:#888;display:flex;flex-direction:column;gap:2px;padding:2px 0}
+.rstage+.rstage{border-top:1px dashed var(--line);padding-top:5px;margin-top:2px}
+.rsl{font:700 12px var(--fb);color:var(--sc);padding-inline-start:4px;height:0;overflow:hidden;transition:height .2s}
+.rail:is(:hover,:focus-within) .rsl{height:18px}
+.lv{display:flex;align-items:center;gap:10px;width:100%;padding:2px 6px;border:0;background:transparent;border-radius:10px;text-align:start;font:500 14px var(--fb)}
+.lv:hover{background:var(--ws)}
+.lv .dot{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid color-mix(in srgb,var(--sc) 55%,transparent);background:var(--panel);color:var(--sc);display:grid;place-items:center;font:700 14px var(--fd);font-variant-numeric:tabular-nums;position:relative}
+.lv.done .dot{background:var(--sc);border-color:var(--sc);color:#fff}
+.lv.done .dot::after{content:"";position:absolute;top:-4px;left:-4px;width:13px;height:13px;border-radius:50%;background:#2bc48a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/9px no-repeat;border:2px solid var(--panel)}
+.lv.now{background:color-mix(in srgb,var(--sc) 12%,var(--panel))}
+.lv.now .dot{width:34px;height:34px;margin-inline:-2px;background:var(--sc);border-color:var(--sc);color:#fff;font-size:16px;box-shadow:0 0 0 3px color-mix(in srgb,var(--sc) 30%,transparent)}
+.rprog{flex:1;min-height:90px;width:46px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 8px;font-size:12px;color:var(--muted)}
+.rprog b{color:var(--ink)}
+.pstar svg{width:24px;height:24px;fill:transparent;stroke:var(--line);stroke-width:1.6;stroke-linejoin:round;display:block;transition:fill .4s,stroke .4s}
+.rail.gold .pstar svg{fill:#ffd84d;stroke:#b07800}
+.tube{position:relative;flex:1;width:12px;max-height:260px;border-radius:99px;overflow:hidden;background:linear-gradient(to top,#0b7a7a 0%,#12b5cb 20%,#f2a33a 42%,#1c7ed6 68%,#ff5fa2 92%);box-shadow:inset 0 0 0 1px rgba(20,18,60,.08)}
+.tube i{position:absolute;inset:0 0 auto 0;background:var(--line);transition:height .8s cubic-bezier(.2,.8,.2,1)}
+.rbtn{display:flex;align-items:center;gap:10px;width:100%;padding:6px;border:0;background:transparent;border-radius:11px;font:500 14px var(--fb);text-align:start}
+.rbtn:hover{background:var(--ws)}
+.rbtn .ci{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff}
+.rbtn .ci svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rbtn[aria-pressed=true] .ci{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.rbtn .cp{margin-inline-start:auto;font-size:12px;color:var(--muted)}
+.rbtns{border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px}
+/* tiles */
+.t{position:relative;display:inline-flex;align-items:stretch;height:40px;border-radius:9px;background:var(--panel);flex:none;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--c) 30%,transparent)}
+.t .s{width:40px;flex:none;display:grid;place-items:center;background:var(--c);border-radius:0 7px 7px 0}
+.t .l{display:flex;align-items:center;gap:4px;padding:0 10px;font:500 14px/1 var(--fb);white-space:nowrap}
+.pn{min-width:26px;height:24px;padding:0 6px;border-radius:7px;border:1.5px solid color-mix(in srgb,var(--c) 50%,var(--line));background:color-mix(in srgb,var(--c) 10%,var(--panel));font:700 14px var(--fm)}
+.pn:hover{border-color:var(--c)}
+.msg{width:110px;height:26px;border-radius:7px;border:1.5px dashed color-mix(in srgb,var(--c) 55%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--panel));padding:0 6px;font:500 14px var(--fb);color:var(--ink)}
+.msg:focus{outline:none;border-style:solid;border-color:var(--c)}
+.x{position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:700 12px/20px var(--fb);padding:0;display:none;z-index:2}
+.t:hover>.x,.rule:hover>.x{display:block}
+.tt{display:inline-flex;align-items:stretch;height:44px;border-radius:10px;background:var(--panel);overflow:hidden;cursor:grab;user-select:none;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--c) 35%,transparent)}
+.tt:hover{transform:translateY(-1px)}
 .tt .s{width:44px;flex:none;display:grid;place-items:center;background:var(--c)}
+.tt .s .g{width:24px;height:24px}
 .tt .l{display:flex;align-items:center;padding-inline-start:10px;font:500 15px/1 var(--fb);white-space:nowrap}
 .tt .grip{width:8px;height:16px;align-self:center;margin-inline:10px 8px;opacity:.35;background-image:radial-gradient(var(--ink) 1.4px,transparent 1.5px);background-size:4px 5.3px;flex:none}
+.tt.new{border:2px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+/* rules */
 .rule{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.rule.fire{outline:3px solid var(--flash);outline-offset:2px}
+.rule .now{position:absolute;top:-10px;left:14px;padding:1px 8px;border-radius:999px;background:var(--flash);font:700 11px var(--fb);display:none}
+.rule.fire .now{display:block}
+.rule>.x{top:50%;margin-top:-10px;left:-10px}
+.rule.learned{border-color:color-mix(in srgb,#b4245b 45%,var(--line));background:color-mix(in srgb,#b4245b 4%,var(--panel))}
+.ltag{position:absolute;top:-10px;right:44px;padding:1px 8px;border-radius:999px;background:#b4245b;color:#fff;font:700 11px var(--fb)}
 .num{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);color:var(--muted);display:grid;place-items:center;font:700 11px var(--fb);flex:none}
 .kw{font:700 12px var(--fb);color:var(--muted);flex:none}
 .arrow{width:32px;height:32px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .arrow svg{width:20px;height:20px;fill:none;stroke:var(--panel);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.then{flex:1 1 0;min-width:170px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--ws);border:1.5px solid var(--line)}
+.then{flex:1 1 0;min-width:170px;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--ws);border:1.5px solid var(--line)}
+.then.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.then.full.over{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--panel))}
 .sep{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .slot{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--muted);font:500 13px var(--fb);background:var(--panel);flex:none}
+.then .slot{display:none}
+.then.empty .slot{display:inline-flex}
+body.drag-act .then:not(.full) .slot{display:inline-flex;border-color:var(--accent);color:var(--accent)}
+/* phases */
 .phase{position:relative;padding-inline-start:44px;padding-bottom:18px}
 .phase::before{content:"";position:absolute;right:14px;top:30px;bottom:0;width:2px;background:var(--line)}
-.phase.last::before{display:none}
-.pnum{position:absolute;right:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;font:700 13px var(--fb);color:var(--muted)}
+.phase:last-child::before{display:none}
+.pnum{position:absolute;right:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;font:700 13px var(--fb);color:var(--muted);transition:.15s}
+.phase.cur .pnum{border-color:var(--flash);background:var(--flash);color:var(--ink)}
 .ph{display:flex;align-items:center;gap:10px;min-height:30px;margin-bottom:8px}
 .ph .b{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
-.ph .b svg{width:18px;height:18px}
+.ph .b .g{width:18px;height:18px}
 .ph h4{margin:0;font:400 18px var(--fd)}
-.rules{display:flex;flex-direction:column;gap:8px}
-.add{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1.5px dashed color-mix(in srgb,var(--accent) 50%,var(--line));background:transparent;color:var(--accent);font:500 14px var(--fb)}
-.lock{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:repeating-linear-gradient(-45deg,var(--ws) 0 8px,#eceefb 8px 16px);border:1px dashed var(--line);color:var(--muted);font:500 14px var(--fb)}
-.lock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.mt{display:flex;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-width:0}
-.mt .n{display:flex;align-items:center;gap:6px;font:500 12px var(--fb);color:var(--muted);white-space:nowrap}
+.ph small{color:var(--muted);font-size:13px}
+.rules{display:flex;flex-direction:column;gap:10px}
+.drop{height:44px;border-radius:12px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--muted);font:500 13px var(--fb)}
+body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.phase.ok.over .drop{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.fixed{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--ws);border:1px solid var(--line);font:500 13px var(--fb);color:var(--muted)}
+.fixed .t{height:32px}.fixed .t .s{width:32px}.fixed .t .g{width:18px;height:18px}.fixed .t .l{font-size:13px;color:var(--ink)}
+/* design + training cards */
+.dcard{display:flex;flex-direction:column;gap:14px;padding:14px;border-radius:14px;background:var(--ws);border:1px solid var(--line)}
+.dcard input{height:40px;border-radius:10px;border:2px solid var(--line);padding:0 12px;font:500 16px var(--fb);width:100%;max-width:320px}
+.dcard input:focus{outline:none;border-color:var(--accent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0}
+.chip[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.sw{width:28px;height:28px;border-radius:8px}
+.train{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,#b4245b 40%,var(--line));background:color-mix(in srgb,#b4245b 5%,var(--panel))}
+.trow{display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:6px;align-items:center;font-size:13px}
+.trow .c{height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:4px;font:700 13px var(--fm)}
+.trow .c.best{background:#b4245b;border-color:#b4245b;color:#fff}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn2{height:40px;padding:0 14px;border-radius:12px;border:2px solid #b4245b;background:var(--panel);color:#8e1c48;font:700 14px var(--fb)}
+.btn2.fill{background:#b4245b;color:#fff}
+.btn2:disabled{opacity:.45}
+/* device */
+.device{container-type:inline-size;width:100%;aspect-ratio:800/480;background:#1f1b45;border:6px solid #2a2560;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;direction:ltr;box-shadow:0 10px 26px rgba(20,18,60,.25)}
+.dtop{height:6cqw;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 2.4cqw;background:#2a2560;color:#fff;font-size:3cqw}
+.dtitle{font:700 3cqw var(--fb);direction:rtl}
+.dscore{display:inline-flex;align-items:center;gap:.8cqw;font-weight:700;font-variant-numeric:tabular-nums}
+.dscore svg{width:3cqw;height:3cqw}
+.dbody{flex:1;min-height:0;display:grid;grid-template-columns:60% 40%;align-items:center}
+.dscreen{display:grid;grid-template-columns:3cqw minmax(0,1fr);column-gap:.5cqw;row-gap:.3cqw;padding:0 0 0 1.5cqw}
+.axx{grid-column:2;display:grid;grid-template-columns:repeat(12,1fr)}
+.axy{grid-column:1;display:grid;grid-template-rows:repeat(10,1fr)}
+.axx span,.axy span{display:grid;place-items:center;font:700 2.2cqw/1.4 var(--fm);border-radius:1cqw}
+.axx span{color:#ffb37a}.axy span{color:#8cc4ff}
+.axx span.on{background:#c2410c;color:#fff}.axy span.on{background:#1666b0;color:#fff}
+.bwrap{position:relative;grid-column:2}
+.bwrap svg{display:block;width:100%;height:auto}
+.overlay{position:absolute;inset:0;display:none;place-items:center;background:rgba(31,27,69,.75);color:#fff;text-align:center;font:400 4cqw var(--fd)}
+.overlay.show{display:grid}
+.overlay small{display:block;font:500 2.4cqw var(--fb);opacity:.85;margin-top:.6cqw}
+.toast{position:absolute;top:1cqw;left:50%;transform:translateX(-50%);padding:.4cqw 2cqw;border-radius:999px;background:#ffd84d;color:#1f1b45;font:700 2.8cqw var(--fb);direction:rtl;display:none;white-space:nowrap}
+.toast.show{display:block}
+.dpad{justify-self:center;display:grid;grid-template-columns:repeat(3,11.5cqw);grid-template-rows:repeat(3,11.5cqw);gap:1cqw}
+.dpad [data-d=up]{grid-column:2;grid-row:1}.dpad [data-d=left]{grid-column:1;grid-row:2}.dpad [data-d=right]{grid-column:3;grid-row:2}.dpad [data-d=down]{grid-column:2;grid-row:3}
+.dp{width:100%;height:100%;border:0;border-radius:2.4cqw;background:#6a4cff;color:#fff;display:grid;place-items:center;padding:0;box-shadow:0 .8cqw 0 #3f27b8}
+.dp svg{width:5.5cqw;height:5.5cqw;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dp:active,.dp.hit{transform:translateY(.6cqw);box-shadow:0 .2cqw 0 #3f27b8;background:#12b5cb}
+.dp:disabled{opacity:.35;transform:none}
+.auto{grid-column:1/-1;justify-self:center;font:700 2.4cqw var(--fb);color:#ffd84d;direction:rtl}
+/* memory */
+.mem{background:var(--ws);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.mt{display:flex;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0 8px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-width:0;transition:background .3s}
+.mt .n{display:flex;align-items:center;gap:5px;font:500 12px var(--fb);color:var(--muted);white-space:nowrap}
 .mt .n i{width:7px;height:7px;border-radius:50%;flex:none}
-.mt .v{display:flex;align-items:baseline;gap:6px}
+.mt .v{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .mt b{font:700 18px/1 var(--fm);font-variant-numeric:tabular-nums}
+.mt small{font-size:11px;color:var(--muted)}
 .mt.hl{background:color-mix(in srgb,var(--flash) 22%,var(--panel));border-color:color-mix(in srgb,var(--flash) 70%,var(--line))}
-.cell{position:absolute;width:18px;height:18px}
-.dp{width:40px;height:40px;min-width:40px;box-sizing:border-box;margin:0;border-radius:10px;background:#2a2560;border:0;display:grid;place-items:center;padding:0;position:static;transform:none;animation:none;transition:none}
-.dp svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.sb{width:36px;height:36px;border-radius:10px;border:2px solid var(--c);display:grid;place-items:center;font:700 16px var(--fd);color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--panel));position:relative}
-.sb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* predict */
+.predict{border:2px solid var(--question);border-radius:14px;padding:10px 12px;background:color-mix(in srgb,#12b5cb 9%,var(--panel));display:flex;flex-direction:column;gap:8px}
+.predict.done{padding:6px 12px}
+.predict.done .opts{display:none}
+.predict.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.opts{display:flex;gap:6px}
+.opts button{flex:1;min-height:40px;border:2px solid var(--line);border-radius:8px;background:var(--panel)}
+.opts button:hover{border-color:var(--question)}
+/* biti */
+.bubble{flex:1;border:3px solid var(--accent);border-radius:16px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));transition:box-shadow .3s}
+.bubble.glow{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 25%,transparent)}
+.next{height:36px;padding:0 14px;border-radius:10px;border:0;background:var(--go);color:#fff;font:700 14px var(--fb);box-shadow:0 3px 0 #0e5a3e}
+/* goal */
+.goal{background:#1f1b45;color:#fff;border-radius:16px;padding:14px 16px;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(31,27,69,.3);transition:box-shadow .3s}
+.goal::after{content:"";position:absolute;inset-inline-end:-30px;top:-30px;width:120px;height:120px;border-radius:50%;border:18px solid rgba(255,216,77,.08);pointer-events:none}
+.goal .gic{width:32px;height:32px;border-radius:9px;background:#ffd84d;display:grid;place-items:center;flex:none}
+.goal.all{box-shadow:0 0 0 3px #2bc48a,0 10px 24px rgba(31,27,69,.3)}
+.goal.all #gCount{background:#2bc48a;color:#1f1b45}
+.gi{display:flex;align-items:center;gap:10px;color:#e9e6ff}
+.gi .bx{width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.4);flex:none;display:grid;place-items:center}
+.gi.ok{color:#fff}.gi.ok .bx{background:#2bc48a;border-color:#2bc48a}
+/* toolbox */
 .seg{display:flex;padding:3px;border-radius:12px;background:var(--ws);border:1px solid var(--line)}
 .seg button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;font:500 14px var(--fb);color:var(--muted)}
 .seg button.on{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(20,18,60,.12)}
 .grp{display:flex;flex-direction:column;gap:8px}
 .tiles{display:flex;flex-wrap:wrap;gap:8px}
+.code{margin:0;padding:12px 14px;border-radius:12px;background:#1f1b45;color:#e9e6ff;font:13px/1.6 var(--fm);direction:ltr;text-align:left;white-space:pre;overflow:auto}
+.code .k{color:#ffd84d}.code .c{color:#9fe8f2}.code .cm{color:#8f8abf}
+/* home screen */
+.home{position:fixed;inset:0;z-index:80;background:var(--bg);display:grid;place-items:center;padding:24px}
+.hcards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.hcard{width:300px;padding:20px;border-radius:20px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;text-align:start;box-shadow:0 8px 24px rgba(20,18,60,.08)}
+.hcard .hi{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.hcard .hi svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hcard h3{margin:0;font:400 22px var(--fd)}
+.hcard.locked{opacity:.75}
+/* QA report */
+#qaOut{position:fixed;z-index:99;inset:10px 10px auto auto;max-width:720px;max-height:80vh;overflow:auto;margin:0;padding:14px;border-radius:12px;background:#111;color:#bfffcf;font:12px/1.5 var(--fm);direction:ltr;text-align:left;white-space:pre-wrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<nav class="rail" id="rail" aria-label="המסלול והפרויקטים">
+  <div class="rtop">
+    <span class="rlogo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="4"/></svg></span>
+    <span class="rname hide">סדנת הבונים</span>
+  </div>
+  <div id="path"></div>
+  <div class="rprog" title="משימות שהושלמו. בסוף מחכה כוכב זהב!">
+    <span class="pstar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.3 6.3L12 16.8 6.4 20l1.3-6.3-4.8-4.3 6.4-.7z"/></svg></span>
+    <span class="tube" aria-hidden="true"><i id="tubeCover"></i></span>
+    <span dir="ltr"><b id="progN">0</b>/9</span>
+  </div>
+  <div class="rbtns">
+    <button class="rbtn" id="btnSnake" type="button" aria-pressed="true"><span class="ci" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/><circle cx="8" cy="6.5" r=".9" fill="#b05a00" stroke="none"/></svg></span><span class="hide">משחק הסנייק</span><span class="cp hide" id="snakeProg">0/9</span></button>
+    <button class="rbtn" id="btnPrompt" type="button" aria-pressed="false"><span class="ci" style="background:#b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 7.5l.9 1.8 1.9.3-1.4 1.3.3 1.9-1.7-.9-1.7.9.3-1.9-1.4-1.3 1.9-.3z" fill="currentColor" stroke="none"/></svg></span><span class="hide">המתכון לפרומפט</span><span class="cp hide">0/1</span></button>
+    <button class="rbtn" id="btnHome" type="button"><span class="ci" style="background:var(--ws);color:var(--ink);border:1px solid var(--line)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="hide">מסך הפתיחה</span></button>
+  </div>
+</nav>
 
-<div style="display: flex; gap: 16px; padding: 16px; box-sizing: border-box; min-height: 1010px; direction: rtl; align-items: flex-start">
-
-  <!-- side rail (closed) -->
-  <nav aria-label="המסלול" style="flex: none; width: 64px; box-sizing: border-box; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; align-self: stretch">
-    <span style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); display: grid; place-items: center; margin-bottom: 8px">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="סדנת הבונים"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="4"/></svg>
-    </span>
-    <span class="sb" style="--c: var(--go); background: var(--go); color: #fff">1</span>
-    <span class="sb" style="--c: #b05a00; background: #b05a00; color: #fff; outline: 3px solid color-mix(in srgb,#b05a00 30%,transparent); outline-offset: 2px">5</span>
-    <span class="sb" style="--c: #1666b0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></span>
-    <span class="sb" style="--c: #b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/></svg></span>
-  </nav>
-
-  <!-- right column: the game -->
-  <aside style="flex: 1 1 380px; max-width: 410px; min-width: 340px; display: flex; flex-direction: column; gap: 14px">
-    <section class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
-      <div style="display: flex; align-items: center; gap: 8px">
-        <span class="label" style="flex: 1">המשחק שלך</span>
-        <button class="ibtn" type="button" aria-label="עצור"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
-        <button class="ibtn" type="button" aria-label="צעד אחד"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg></button>
-        <button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; background: var(--go); color: #fff; border: 0; border-radius: 12px; padding: 0 16px; font: 700 15px var(--fb); box-shadow: 0 3px 0 #0e5a3e"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z" fill="#fff"/></svg>הרץ<span style="width: 20px; height: 20px; border-radius: 6px; background: #12b5cb; display: grid; place-items: center; font-weight: 700; font-size: 13px">?</span></button>
+<section class="home" id="home" hidden aria-label="מסך הפתיחה">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:22px">
+    <h1 style="margin:0;font:400 34px var(--fd)">סדנת הבונים</h1>
+    <div class="hcards">
+      <div class="hcard">
+        <span class="hi" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/></svg></span>
+        <h3>משחק הסנייק</h3>
+        <span style="color:var(--muted)">בונים משחק נחש, שולחים למסך, ומלמדים את הנחש לשחק לבד.</span>
+        <span class="label" id="homeProg"></span>
+        <button class="next" type="button" id="homeGo">המשך לבנות</button>
       </div>
-
-      <!-- predict before run -->
-      <div style="border: 2px solid var(--question); border-radius: 14px; padding: 10px 12px; background: color-mix(in srgb,#12b5cb 9%,var(--panel)); display: flex; flex-direction: column; gap: 8px">
-        <div style="display: flex; align-items: center; gap: 10px">
-          <span style="width: 32px; height: 32px; border-radius: 10px; background: var(--question); color: #fff; display: grid; place-items: center; font: 700 19px var(--fd); flex: none">?</span>
-          <span><small style="display: block; font-size: 12px; font-weight: 700; color: var(--question)">נחש לפני שמריצים</small><b style="font-weight: 500">מה יקרה כשהראש יעבור על האוכל?</b></span>
-        </div>
-        <div style="display: flex; gap: 6px">
-          <button type="button" style="flex: 1; min-height: 40px; border: 2px solid var(--question); border-radius: 8px; background: color-mix(in srgb,#12b5cb 18%,var(--panel))">יגדל ויקבל נקודה</button>
-          <button type="button" style="flex: 1; min-height: 40px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel)">לא יקרה כלום</button>
-        </div>
+      <div class="hcard locked" id="promptCard">
+        <span class="hi" style="background:#b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4z"/></svg></span>
+        <h3>המתכון לפרומפט</h3>
+        <span style="color:var(--muted)">לומדים לכתוב הוראות טובות ל-AI.</span>
+        <span class="label">נפתח אחרי שמסיימים את הסנייק</span>
+        <button class="next" type="button" disabled style="opacity:.5">נעול</button>
       </div>
+    </div>
+  </div>
+</section>
 
-      <!-- the device, layout B: board + D-pad -->
-      <div style="background: var(--night); border-radius: 18px; padding: 10px; direction: ltr">
-        <div style="display: flex; align-items: center; justify-content: space-between; color: #fff; padding: 0 4px 8px; font: 500 13px var(--fb)">
-          <span style="display: inline-flex; align-items: center; gap: 5px; font: 700 15px var(--fm)"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5" stroke-linejoin="round"/></svg>3</span>
-          <span dir="rtl" style="font: 400 15px var(--fd)">הנחש המהיר</span>
+<main class="shell">
+  <!-- the game -->
+  <aside style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    <section class="card" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="label" style="flex:1">המשחק שלך</span>
+        <button class="ibtn" id="resetGame" type="button" aria-label="המשחק מההתחלה" title="המשחק מההתחלה"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+        <button class="ibtn" id="stepBtn" type="button" aria-label="צעד אחד" title="צעד אחד: רואים איזה כלל רץ"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg></button>
+        <button class="run" id="runBtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z" fill="#fff"/></svg><span id="runTxt">הרץ</span><span class="q" id="runQ" aria-hidden="true">?</span></button>
+      </div>
+      <div class="predict" id="predict">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="width:32px;height:32px;border-radius:10px;background:var(--question);color:#fff;display:grid;place-items:center;font:700 19px var(--fd);flex:none">?</span>
+          <span><small style="display:block;font-size:12px;font-weight:700;color:var(--question)">נחש לפני שמריצים</small><b style="font-weight:500" id="pq"></b></span>
         </div>
-        <div style="display: flex; align-items: center; gap: 14px">
-          <div style="position: relative; width: 216px; height: 180px; border-radius: 6px; background-color: #2a2560; background-image: linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px); background-size: 18px 18px; flex: none">
-            <span class="cell" style="left: 54px; top: 90px; background: #12b5cb; border-radius: 5px; opacity: .7"></span>
-            <span class="cell" style="left: 72px; top: 90px; background: #12b5cb; border-radius: 5px; opacity: .82"></span>
-            <span class="cell" style="left: 90px; top: 90px; background: #12b5cb; border-radius: 5px; opacity: .92"></span>
-            <span class="cell" style="left: 108px; top: 90px; background: #12b5cb; border-radius: 6px; box-shadow: 0 0 0 2px #1f1b45 inset"></span>
-            <span class="cell" style="left: 113px; top: 94px; width: 4px; height: 4px; border-radius: 50%; background: #1f1b45"></span>
-            <svg class="cell" style="left: 162px; top: 54px" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 10c-4-3-11-.5-11 7.5S10 29 13.5 29c1.4 0 1.9-.7 2.5-.7s1.1.7 2.5.7C22 29 27 25 27 17.5S20 7 16 10z" fill="#E0435B"/><path d="M16 10c0-3 1.5-5 4-6" stroke="#8B5A2B" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="6.5" rx="3.5" ry="1.7" fill="#2F9E44" transform="rotate(-25 21 6.5)"/></svg>
+        <div class="opts" id="opts"></div>
+      </div>
+      <div class="device">
+        <div class="dtop">
+          <span class="dscore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" fill="#ffd84d"/></svg><span id="dScore">0</span></span>
+          <span class="dtitle" id="dTitle">הנחש שלי</span>
+        </div>
+        <div class="dbody">
+          <div class="dscreen">
+            <div class="axx" id="axx"></div>
+            <div class="axy" id="axy"></div>
+            <div class="bwrap">
+              <svg id="board" viewBox="0 0 120 100" role="img" aria-label="לוח המשחק"></svg>
+              <div class="toast" id="toast"></div>
+              <div class="overlay" id="overlay"><div><span id="ovT"></span><small id="ovS"></small></div></div>
+            </div>
           </div>
-          <div style="flex: none; width: 128px; height: 128px; display: grid; grid-template-columns: 40px 40px 40px; grid-template-rows: 40px 40px 40px; gap: 4px; margin-inline: auto">
-            <span></span>
-            <button class="dp" type="button" aria-label="למעלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-            <span></span>
-            <button class="dp" type="button" aria-label="שמאלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-            <span style="border-radius: 50%; background: #1f1b45; border: 2px solid #2a2560"></span>
-            <button class="dp" type="button" aria-label="ימינה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            <span></span>
-            <button class="dp" type="button" aria-label="למטה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
-            <span></span>
+          <div class="dpad">
+            <button class="dp" data-d="up" type="button" aria-label="למעלה"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            <button class="dp" data-d="left" type="button" aria-label="שמאלה"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <button class="dp" data-d="right" type="button" aria-label="ימינה"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button class="dp" data-d="down" type="button" aria-label="למטה"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+            <span class="auto" id="autoNote" hidden>הנחש משחק לבד</span>
           </div>
         </div>
       </div>
-
-      <!-- game memory -->
-      <div style="background: var(--ws); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
-        <div style="display: flex; align-items: center; gap: 8px" class="label">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>זיכרון המשחק
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
-          <div class="mt"><span class="n"><svg width="13" height="13" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5" stroke-linejoin="round"/></svg>נקודות</span><span class="v"><b>3</b></span></div>
-          <div class="mt hl"><span class="n"><i style="background: #c2410c"></i>x</span><span class="v"><b>6</b><small style="font-size: 11px; color: var(--muted)">היה 5</small></span></div>
-          <div class="mt"><span class="n"><i style="background: #1666b0"></i>y</span><span class="v"><b>5</b></span></div>
-          <div class="mt"><span class="n"><i style="background: #b4245b"></i>אורך</span><span class="v"><b>4</b></span></div>
-        </div>
+      <div class="mem">
+        <div class="label" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>זיכרון המשחק</div>
+        <div class="mgrid" id="mem"></div>
       </div>
     </section>
 
-    <!-- Biti -->
-    <div style="display: flex; gap: 10px; align-items: flex-start">
-      <svg width="58" height="58" viewBox="0 0 52 52" role="img" aria-label="ביטי" style="flex: none"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>
-      <div style="flex: 1; border: 3px solid var(--accent); border-radius: 16px; padding: 10px 12px; background: color-mix(in srgb,var(--accent) 8%,var(--panel))">
-        <small style="color: var(--muted)">שלב א׳ · משימה 5</small>
-        <div style="font: 400 17px var(--fd)">אוכלים וגדלים</div>
-        <div style="font-weight: 500">הנחש אוכל, אבל לא גדל. מה חסר בכלל?</div>
-        <div style="display: flex; gap: 6px; margin-top: 8px">
-          <button class="ibtn" type="button" aria-label="מה זה אומר?" style="width: 34px; height: 34px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17h.01"/></svg></button>
-          <button class="ibtn" type="button" aria-label="רמז" style="width: 34px; height: 34px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <svg width="58" height="58" viewBox="0 0 52 52" role="img" aria-label="ביטי" style="flex:none"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>
+      <div class="bubble" id="bubble">
+        <small style="color:var(--muted)" id="bStage"></small>
+        <div style="font:400 17px var(--fd)" id="bTitle"></div>
+        <div style="font-weight:500" id="say" aria-live="polite"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+          <button class="ibtn sm" id="conceptBtn" type="button" aria-label="מה זה אומר?" title="מה זה אומר?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17h.01"/></svg></button>
+          <button class="ibtn sm" id="hintBtn" type="button" aria-label="רמז" title="רמז"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
+          <span style="flex:1"></span>
+          <button class="next" id="nextBtn" type="button" hidden>למשימה הבאה ←</button>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- middle: build area, one step top to bottom -->
-  <section class="card" aria-label="אזור הבנייה" style="flex: 999 1 560px; min-width: 0; padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 14px">
-    <div style="display: flex; align-items: center; gap: 8px">
-      <h3 style="margin: 0; flex: 1; font: 400 21px var(--fd)">אזור הבנייה</h3>
-      <button class="ibtn" type="button" aria-label="מצב מתכנת"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3.5"/><rect x="5" y="12" width="14" height="8" rx="1.5"/><path d="M3 22h18"/></svg></button>
-      <button class="ibtn" type="button" aria-label="התחל מחדש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+  <!-- build area -->
+  <section class="card" aria-label="אזור הבנייה" style="padding:14px 16px 6px;display:flex;flex-direction:column;gap:14px;min-width:0">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h3 style="margin:0;flex:1;font:400 21px var(--fd)">אזור הבנייה</h3>
+      <button class="ibtn" id="codeBtn" type="button" aria-label="מצב מתכנת" title="מצב מתכנת: הקוד האמיתי"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3.5"/><rect x="5" y="12" width="14" height="8" rx="1.5"/><path d="M3 22h18"/></svg></button>
+      <button class="ibtn" id="resetAll" type="button" aria-label="התחל את המשימה מחדש" title="התחל את המשימה מחדש"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
     </div>
-
-    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb,#b05a00 8%,var(--panel)); border: 1px solid color-mix(in srgb,#b05a00 30%,var(--line)); font: 500 14px var(--fb)">
-      <span style="width: 28px; height: 28px; border-radius: 8px; background: #b05a00; display: grid; place-items: center; flex: none"><svg class="g" style="width: 18px; height: 18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></span>
+    <div id="loopNote" style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#b05a00 8%,var(--panel));border:1px solid color-mix(in srgb,#b05a00 30%,var(--line));font:500 14px var(--fb)">
+      <span style="width:28px;height:28px;border-radius:8px;background:#b05a00;display:grid;place-items:center;flex:none" id="loopIc"></span>
       כל צעד במשחק עובר על הכללים מלמעלה למטה
     </div>
-
-    <div>
-      <!-- 1. press -->
-      <div class="phase">
-        <span class="pnum">1</span>
-        <div class="ph"><span class="b" style="background: #0b6e7c"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg></span><h4>כשלוחצים</h4></div>
-        <div class="rules">
-          <div class="rule"><span class="num">1</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg></span><span class="l">לוחצים ↑</span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg></span><span class="l">פנה ↑</span></span></div>
-          </div>
-          <div class="rule"><span class="num">2</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/></svg></span><span class="l">לוחצים ↓</span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span><span class="l">פנה ↓</span></span></div>
-          </div>
-          <div class="rule"><span class="num">3</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8M12.5 8.5L16 12l-3.5 3.5"/></svg></span><span class="l">לוחצים →</span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="l">פנה →</span></span></div>
-          </div>
-          <div class="rule"><span class="num">4</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M16 12H8M11.5 8.5L8 12l3.5 3.5"/></svg></span><span class="l">לוחצים ←</span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></span><span class="l">פנה ←</span></span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. move: fixed by the template -->
-      <div class="phase">
-        <span class="pnum" style="background: var(--ws)">2</span>
-        <div class="lock" style="background: var(--ws); border-style: solid; color: var(--ink)">
-          <span class="t" style="--c: #1666b0; height: 32px"><span class="s" style="width: 32px"><svg class="g" style="width: 18px; height: 18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="l" style="font-size: 13px">הנחש זז משבצת</span></span>
-          <span style="color: var(--muted); font-size: 13px">קורה לבד בכל צעד</span>
-        </div>
-      </div>
-
-      <!-- 4. touch -->
-      <div class="phase">
-        <span class="pnum" style="border-color: var(--flash); background: var(--flash); color: var(--ink)">3</span>
-        <div class="ph"><span class="b" style="background: #157a55"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><path d="M19.5 9.6c-2-1.3-4.3 0-4.3 3.2s1.8 5.2 3.3 5.2c.6 0 .7-.3 1-.3s.4.3 1 .3c1.5 0 3.3-2 3.3-5.2s-2.3-4.5-4.3-3.2z"/><path d="M19.5 9.6c0-1.2.6-2.1 1.7-2.6"/></svg></span><h4>כשנוגעים</h4></div>
-        <div class="rules">
-          <div class="rule" style="outline: 3px solid var(--flash); outline-offset: 2px">
-            <span style="position: absolute; top: -10px; left: 14px; padding: 1px 8px; border-radius: 999px; background: var(--flash); font: 700 11px var(--fb)">רץ עכשיו</span>
-            <span class="num">1</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #157a55"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><path d="M19.5 9.6c-2-1.3-4.3 0-4.3 3.2s1.8 5.2 3.3 5.2c.6 0 .7-.3 1-.3s.4.3 1 .3c1.5 0 3.3-2 3.3-5.2s-2.3-4.5-4.3-3.2z"/><path d="M19.5 9.6c0-1.2.6-2.1 1.7-2.6"/></svg></span><span class="l">הראש נוגע באוכל</span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span>
-              <span class="t" style="--c: #a34f00"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M19.5 8v8M15.5 12h8"/></svg></span><span class="l">נקודות +1</span></span>
-              <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-              <span class="slot" style="border-color: var(--accent); color: var(--accent); background: color-mix(in srgb,var(--accent) 6%,var(--panel))">+ פעולה</span>
-              <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-              <span class="t" style="--c: #8a4fd6"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9c-3-2-7 0-7 5s3 8 5 8c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z"/><path d="M9 9c0-2 1-3.5 2.5-4"/><path d="M19 2v6M16 5h6"/></svg></span><span class="l">אוכל חדש</span></span>
-            </div>
-          </div>
-          <div class="rule"><span class="num">2</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #157a55"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><rect x="16" y="8.5" width="3" height="7" rx="1.2"/><rect x="20.3" y="8.5" width="3" height="7" rx="1.2"/></svg></span><span class="l">הראש נוגע בגוף</span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #c0392b"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg></span><span class="l">סוף המשחק</span></span></div>
-          </div>
-          <button type="button" class="add">+ כלל חדש</button>
-        </div>
-      </div>
-
-      <!-- 5. every step: empty -->
-      <div class="phase">
-        <span class="pnum">4</span>
-        <div class="ph"><span class="b" style="background: #b05a00"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></span><h4>בכל צעד</h4></div>
-        <div style="height: 48px; border-radius: 12px; border: 1.5px dashed var(--line); display: grid; place-items: center; color: var(--muted); font: 500 14px var(--fb)">גרור לכאן פעולה</div>
-      </div>
-
-      <!-- 6. checks -->
-      <div class="phase last">
-        <span class="pnum">5</span>
-        <div class="ph"><span class="b" style="background: #a34f00"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1-3.8-3.5 5.1-.6z"/><path d="M5 21h14"/></svg></span><h4>בדיקות</h4></div>
-        <div class="rules">
-          <div class="rule"><span class="num">1</span><span class="kw">כאשר</span>
-            <span class="t" style="--c: #a34f00"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1-3.8-3.5 5.1-.6z"/><path d="M5 21h14"/></svg></span><span class="l">נקודות מגיעות ל-<b style="font-family: var(--fm); margin-inline-start: 2px">10</b></span></span>
-            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
-            <div class="then"><span class="kw">אז</span>
-              <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg></span><span class="l">מהירות +1</span></span>
-              <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-              <span class="t" style="--c: #5b3fe6"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><span class="l">הודעה: ״יותר מהר!״</span></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div id="designArea" hidden></div>
+    <div id="trainArea" hidden></div>
+    <div id="phases"></div>
+    <pre class="code" id="code" hidden></pre>
   </section>
 
-  <!-- left column: goal + actions -->
-  <aside style="flex: 1 1 280px; max-width: 300px; display: flex; flex-direction: column; gap: 14px">
-    <div style="background: var(--night); color: #fff; border-radius: 16px; padding: 14px 16px">
-      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px">
-        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1F1B45"/><circle cx="16" cy="16" r="10" fill="none" stroke="#FFD84D" stroke-width="2.5"/><circle cx="16" cy="16" r="5" fill="none" stroke="#FFD84D" stroke-width="2.5"/><circle cx="16" cy="16" r="1.8" fill="#FFD84D"/></svg>
-        <span style="font: 400 19px var(--fd); flex: 1">המטרה</span>
-        <b style="background: rgba(255,255,255,.14); border-radius: 999px; padding: 2px 10px; font-size: 13px">1/3</b>
+  <!-- goal + actions -->
+  <aside style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    <div class="goal" id="goal">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span class="gic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1b45" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#1f1b45"/></svg></span>
+        <span style="font:400 19px var(--fd);flex:1">המטרה</span>
+        <b style="background:rgba(255,255,255,.14);border-radius:999px;padding:2px 10px;font-size:13px" id="gCount">0/0</b>
       </div>
-      <div style="display: flex; flex-direction: column; gap: 8px">
-        <div style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 6px; background: #2bc48a; display: grid; place-items: center; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>הנחש אוכל ומקבל נקודה</div>
-        <div style="display: flex; align-items: center; gap: 10px; color: #e9e6ff"><span style="width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.4); box-sizing: border-box; flex: none"></span>הנחש גדל כשהוא אוכל</div>
-        <div style="display: flex; align-items: center; gap: 10px; color: #e9e6ff"><span style="width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.4); box-sizing: border-box; flex: none"></span>10 נקודות → יותר מהר</div>
-      </div>
+      <div style="display:flex;flex-direction:column;gap:8px" id="goals"></div>
     </div>
-
-    <section class="card" aria-label="פעולות" style="padding: 14px; display: flex; flex-direction: column; gap: 14px">
-      <div style="display: flex; align-items: center; justify-content: space-between">
-        <span style="font: 400 19px var(--fd)">פעולות</span>
+    <section class="card" id="toolbox" aria-label="פעולות" style="padding:14px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font:400 19px var(--fd)">פעולות</span>
         <span class="label">גרור לכלל</span>
       </div>
       <div class="seg" role="tablist" aria-label="סוג">
-        <button type="button" role="tab" aria-selected="false">כאשר</button>
-        <button type="button" role="tab" aria-selected="true" class="on">אז</button>
+        <button type="button" role="tab" data-k="when">כאשר</button>
+        <button type="button" role="tab" data-k="do" class="on">אז</button>
       </div>
-
-      <div class="grp">
-        <span class="label">תנועה</span>
-        <div class="tiles">
-          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg></span><span class="l">פנה ↑</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span><span class="l">פנה ↓</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="l">פנה →</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></span><span class="l">פנה ←</span><span class="grip"></span></span>
-        </div>
-      </div>
-
-      <div class="grp">
-        <span class="label">הגוף</span>
-        <div class="tiles">
-          <span class="tt" style="--c: #c2410c; border: 2px solid var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="7" width="10" height="10" rx="4"/><circle cx="7.6" cy="11" r="1.3" fill="#fff" stroke="none"/><path d="M19 8v8M15 12h8"/></svg></span><span class="l">גדל ב-1</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #c2410c"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="7" width="10" height="10" rx="4"/><circle cx="7.6" cy="11" r="1.3" fill="#fff" stroke="none"/><path d="M15 12h8"/></svg></span><span class="l">קטן ב-1</span><span class="grip"></span></span>
-        </div>
-        <span style="align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 11px var(--fb); margin-top: -4px">חדש בשלב הזה</span>
-      </div>
-
-      <div class="grp">
-        <span class="label">המשחק</span>
-        <div class="tiles">
-          <span class="tt" style="--c: #8a4fd6"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9c-3-2-7 0-7 5s3 8 5 8c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z"/><path d="M9 9c0-2 1-3.5 2.5-4"/><path d="M19 2v6M16 5h6"/></svg></span><span class="l">אוכל חדש</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #a34f00"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M19.5 8v8M15.5 12h8"/></svg></span><span class="l">נקודות +1</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #0b6e7c"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg></span><span class="l">מהירות +1</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #5b3fe6"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><span class="l">הודעה</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #c0392b"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg></span><span class="l">סוף המשחק</span><span class="grip"></span></span>
-          <span class="tt" style="--c: #157a55"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4"/></svg></span><span class="l">ניצחון</span><span class="grip"></span></span>
-        </div>
-      </div>
+      <div id="palette" style="display:flex;flex-direction:column;gap:14px"></div>
     </section>
   </aside>
-</div>
+</main>
+
+<script>
+/* =====================================================================
+   1. ICONS (the design system's glyphs)
+   ===================================================================== */
+const G = {
+  "every-step":'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
+  "turn-up":'<path d="M12 20V4M6 10l6-6 6 6"/>',"turn-down":'<path d="M12 4v16M6 14l6 6 6-6"/>',
+  "turn-left":'<path d="M20 12H4M10 6l-6 6 6 6"/>',"turn-right":'<path d="M4 12h16M14 6l6 6-6 6"/>',
+  "turn-safe":'<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  "grow":'<rect x="1" y="7" width="10" height="10" rx="4"/><circle cx="7.6" cy="11" r="1.3" fill="#fff" stroke="none"/><path d="M19 8v8M15 12h8"/>',
+  "shrink":'<rect x="1" y="7" width="10" height="10" rx="4"/><circle cx="7.6" cy="11" r="1.3" fill="#fff" stroke="none"/><path d="M15 12h8"/>',
+  "food-new":'<path d="M9 9c-3-2-7 0-7 5s3 8 5 8c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z"/><path d="M9 9c0-2 1-3.5 2.5-4"/><path d="M19 2v6M16 5h6"/>',
+  "speed-up":'<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>',
+  "score-add":'<g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M19.5 8v8M15.5 12h8"/>',
+  "game-over":'<rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/>',
+  "win":'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4"/>',
+  "message":'<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  "press-up":'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/>',
+  "press-down":'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/>',
+  "press-left":'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M16 12H8M11.5 8.5L8 12l3.5 3.5"/>',
+  "press-right":'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8M12.5 8.5L16 12l-3.5 3.5"/>',
+  "food-dir-up":'<path d="M12 21V10M7 15l5-5 5 5"/><circle cx="12" cy="4.5" r="2.5" fill="#fff"/>',
+  "food-dir-down":'<path d="M12 3v11M7 9l5 5 5-5"/><circle cx="12" cy="19.5" r="2.5" fill="#fff"/>',
+  "food-dir-left":'<path d="M21 12H10M15 7l-5 5 5 5"/><circle cx="4.5" cy="12" r="2.5" fill="#fff"/>',
+  "food-dir-right":'<path d="M3 12h11M9 7l5 5-5 5"/><circle cx="19.5" cy="12" r="2.5" fill="#fff"/>',
+  "danger-ahead":'<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>',
+  "touch-food":'<rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><path d="M19.5 9.6c-2-1.3-4.3 0-4.3 3.2s1.8 5.2 3.3 5.2c.6 0 .7-.3 1-.3s.4.3 1 .3c1.5 0 3.3-2 3.3-5.2s-2.3-4.5-4.3-3.2z"/><path d="M19.5 9.6c0-1.2.6-2.1 1.7-2.6"/>',
+  "touch-body":'<rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><rect x="16" y="8.5" width="3" height="7" rx="1.2"/><rect x="20.3" y="8.5" width="3" height="7" rx="1.2"/>',
+  "score-at":'<path d="M12 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1-3.8-3.5 5.1-.6z"/><path d="M5 21h14"/>',
+  "length-at":'<path d="M3 15L15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/>',
+  "spark":'<path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/>',
+  "brush":'<path d="M19 3l-9 9M14 8l2 2"/><path d="M9 13c-3 0-4 2-4 4s-1 3-2 3c2 1 6 1 7-2 .6-1.8 0-3-1-5z"/>'
+};
+const CAT = {keys:"#0b6e7c",move:"#1666b0",condition:"#157a55",score:"#a34f00",list:"#c2410c",game:"#8a4fd6",end:"#c0392b",win:"#157a55",time:"#0b6e7c",order:"#5b3fe6",loop:"#b05a00",brain:"#c0392b",ai:"#b4245b",design:"#0b7a7a"};
+const glyph = (n, st="") => `<svg class="g" ${st?`style="${st}"`:""} viewBox="0 0 24 24" aria-hidden="true">${G[n]}</svg>`;
+const FOODS = {
+  apple:'<path d="M16 10c-4-3-11-.5-11 7.5S10 29 13.5 29c1.4 0 1.9-.7 2.5-.7s1.1.7 2.5.7C22 29 27 25 27 17.5S20 7 16 10z" fill="#E0435B"/><path d="M16 10c0-3 1.5-5 4-6" stroke="#8B5A2B" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="6.5" rx="3.5" ry="1.7" fill="#2F9E44" transform="rotate(-25 21 6.5)"/>',
+  cherry:'<path d="M10 18C12 10 16 6 20 4M22 19c-1-6-1-10-2-15" stroke="#2F9E44" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="10" cy="22" r="6" fill="#E0435B"/><circle cx="22" cy="23" r="6" fill="#E0435B"/>',
+  diamond:'<path d="M16 3l11 13-11 13L5 16z" fill="#12B5CB"/><path d="M16 3l4 13h-4z" fill="#FFFFFF" opacity=".6"/>'
+};
+const COLORS = {cyan:"#12B5CB",mint:"#2BC48A",orange:"#F2A33A",pink:"#FF5FA2"};
+
+/* =====================================================================
+   2. THE RULE MENU (contracts/snake-rules.md)
+   ===================================================================== */
+const PH = [
+  {id:"press", he:"כשלוחצים", icon:"press-up", cat:"keys"},
+  {id:"brain", he:"המוח של הנחש", icon:"food-dir-right", cat:"brain"},
+  {id:"move",  he:"הנחש זז", fixed:true},
+  {id:"touch", he:"כשנוגעים", icon:"touch-food", cat:"condition"},
+  {id:"every", he:"בכל צעד", icon:"every-step", cat:"loop"},
+  {id:"check", he:"בדיקות", icon:"score-at", cat:"score"}
+];
+const T = {
+  press_up:{he:"לוחצים ↑",icon:"press-up",cat:"keys",ph:"press",code:'pressed == "up"'},
+  press_down:{he:"לוחצים ↓",icon:"press-down",cat:"keys",ph:"press",code:'pressed == "down"'},
+  press_right:{he:"לוחצים →",icon:"press-right",cat:"keys",ph:"press",code:'pressed == "right"'},
+  press_left:{he:"לוחצים ←",icon:"press-left",cat:"keys",ph:"press",code:'pressed == "left"'},
+  food_up:{he:"האוכל למעלה",icon:"food-dir-up",cat:"brain",ph:"brain",code:"food.y < head.y"},
+  food_down:{he:"האוכל למטה",icon:"food-dir-down",cat:"brain",ph:"brain",code:"food.y > head.y"},
+  food_right:{he:"האוכל מימין",icon:"food-dir-right",cat:"brain",ph:"brain",code:"food.x > head.x"},
+  food_left:{he:"האוכל משמאל",icon:"food-dir-left",cat:"brain",ph:"brain",code:"food.x < head.x"},
+  danger_ahead:{he:"יש סכנה לפניי",icon:"danger-ahead",cat:"brain",ph:"brain",code:"danger(ahead)"},
+  main_up:{he:"האוכל בעיקר למעלה",icon:"food-dir-up",cat:"ai",ph:"brain",code:'model.see() == "up"',learned:true},
+  main_down:{he:"האוכל בעיקר למטה",icon:"food-dir-down",cat:"ai",ph:"brain",code:'model.see() == "down"',learned:true},
+  main_right:{he:"האוכל בעיקר מימין",icon:"food-dir-right",cat:"ai",ph:"brain",code:'model.see() == "right"',learned:true},
+  main_left:{he:"האוכל בעיקר משמאל",icon:"food-dir-left",cat:"ai",ph:"brain",code:'model.see() == "left"',learned:true},
+  touch_food:{he:"הראש נוגע באוכל",icon:"touch-food",cat:"condition",ph:"touch",code:"head == food"},
+  touch_body:{he:"הראש נוגע בגוף",icon:"touch-body",cat:"condition",ph:"touch",code:"body.includes(head)"},
+  every_step:{he:"בכל צעד",icon:"every-step",cat:"loop",ph:"every",code:"true"},
+  score_at:{he:"נקודות מגיעות ל-",icon:"score-at",cat:"score",ph:"check",code:"score == N",ns:[3,5,10,20],n:5},
+  length_at:{he:"אורך מגיע ל-",icon:"length-at",cat:"list",ph:"check",code:"length == N",ns:[5,8,10],n:8}
+};
+const A = {
+  turn_up:{he:"פנה ↑",icon:"turn-up",cat:"move",code:'turn("up")'},
+  turn_down:{he:"פנה ↓",icon:"turn-down",cat:"move",code:'turn("down")'},
+  turn_right:{he:"פנה →",icon:"turn-right",cat:"move",code:'turn("right")'},
+  turn_left:{he:"פנה ←",icon:"turn-left",cat:"move",code:'turn("left")'},
+  turn_safe:{he:"פנה לכיוון בטוח",icon:"turn-safe",cat:"move",code:"turnSafe()"},
+  grow:{he:"הגוף גדל ב-1",icon:"grow",cat:"list",code:"grow(1)"},
+  shrink:{he:"הגוף קטן ב-1",icon:"shrink",cat:"list",code:"shrink(1)"},
+  food_new:{he:"אוכל חדש",icon:"food-new",cat:"game",code:"newFood()"},
+  score_add:{he:"נקודות ‎+1",icon:"score-add",cat:"score",code:"score += 1"},
+  speed_up:{he:"מהירות ‎+1",icon:"speed-up",cat:"time",code:"speed += 1"},
+  message:{he:"הודעה",icon:"message",cat:"order",code:"say(MSG)"},
+  game_over:{he:"סוף המשחק",icon:"game-over",cat:"end",code:"gameOver()"},
+  win:{he:"ניצחון",icon:"win",cat:"win",code:"win()"}
+};
+
+/* =====================================================================
+   3. THE ENGINE: one step = the fixed phases, in order. No DOM here.
+   ===================================================================== */
+const W=12, H=10, DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}, OPP={up:"down",down:"up",left:"right",right:"left"};
+function xorshift(seed){ let x=seed>>>0||1; return ()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x; }; }
+function newState(){
+  return {snake:[[2,5],[1,5],[0,5]], dir:"right", next:"right", queue:[], food:[8,2], score:0, speed:3, grow:0, steps:0, over:false, won:false, rng:xorshift(2026)};
+}
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const wrapT=([x,y])=>[(x+W)%W,(y+H)%H];
+const ahead=(S,d)=>{ const [dx,dy]=DIRS[d]; return wrapT([S.snake[0][0]+dx,S.snake[0][1]+dy]); };
+const bodyAt=(S,t)=>S.snake.slice(0, S.grow>0?S.snake.length:S.snake.length-1).some(s=>same(s,t));
+function mainDir(S){ const dx=S.food[0]-S.snake[0][0], dy=S.food[1]-S.snake[0][1]; if(!dx&&!dy) return null; return Math.abs(dx)>=Math.abs(dy)? (dx>0?"right":"left") : (dy>0?"down":"up"); }
+function trig(S, r, input){
+  const [hx,hy]=S.snake[0], [fx,fy]=S.food;
+  switch(r.when){
+    case "press_up": return input==="up"; case "press_down": return input==="down";
+    case "press_left": return input==="left"; case "press_right": return input==="right";
+    case "food_up": return fy<hy; case "food_down": return fy>hy; case "food_left": return fx<hx; case "food_right": return fx>hx;
+    case "danger_ahead": return bodyAt(S, ahead(S,S.next));
+    case "main_up": case "main_down": case "main_left": case "main_right": return mainDir(S)===r.when.slice(5);
+  }
+  return false;
+}
+function freeCell(S){ for(let k=0;k<500;k++){ const c=[S.rng()%W, S.rng()%H]; if(!S.snake.some(s=>same(s,c)) && !same(c,S.food)) return c; } return [0,0]; }
+function doAct(S, a, ev, lvl, r){
+  switch(a){
+    case "turn_up": case "turn_down": case "turn_left": case "turn_right": { const d=a.slice(5); if(d!==OPP[S.dir]) S.next=d; break; }
+    case "turn_safe": {
+      const opts=Object.keys(DIRS).filter(d=>d!==OPP[S.dir] && !bodyAt(S, ahead(S,d)));
+      if(!opts.length) break;
+      const dist=t=>{ const dx=Math.abs(t[0]-S.food[0]), dy=Math.abs(t[1]-S.food[1]); return Math.min(dx,W-dx)+Math.min(dy,H-dy); };
+      opts.sort((p,q)=>dist(ahead(S,p))-dist(ahead(S,q)) || (q===S.next)-(p===S.next)); S.next=opts[0]; break; }
+    case "grow": S.grow+=1; ev.grew=true; break;
+    case "shrink": if(S.snake.length>2) S.snake.pop(); break;
+    case "food_new": S.food=freeCell(S); ev.foodMoved=true; break;
+    case "score_add": S.score=Math.min(999,S.score+1); break;
+    case "speed_up": S.speed=Math.min(8,S.speed+1); ev.speedUp=true; break;
+    case "message": ev.msg=(r&&r.text)||(lvl&&lvl.msg)||"כל הכבוד!"; break;
+    case "game_over": S.over=true; ev.over=true; break;
+    case "win": S.won=true; ev.win=true; break;
+  }
+}
+function fire(S, rules, ph, test, ev, lvl){
+  for(const r of rules){
+    if(T[r.when].ph!==ph || !r.do.length || !test(r)) continue;
+    ev.fired.push(r.id);
+    for(const a of r.do){ doAct(S,a,ev,lvl,r); if(S.over||S.won) return; }
+  }
+}
+function engineStep(S, rules, lvl, input){
+  const ev={fired:[], ate:false, grew:false, foodMoved:false, speedUp:false, msg:null, over:false, win:false, hitBody:false, turned:null, input};
+  if(S.over||S.won) return ev;
+  const score0=S.score, len0=S.snake.length+S.grow, dir0=S.dir;
+  fire(S,rules,"press",r=>trig(S,r,input),ev,lvl); if(S.over||S.won) return ev;            // 1 press
+  fire(S,rules,"brain",r=>trig(S,r,input),ev,lvl); if(S.over||S.won) return ev;            // 2 brain
+  S.dir=S.next; const nh=ahead(S,S.dir);                                                     // 3 move
+  S.snake.unshift(nh); if(S.grow>0) S.grow--; else S.snake.pop(); S.steps++;
+  if(S.dir!==dir0) ev.turned=S.dir;
+  if(same(nh,S.food)){ ev.ate=true; fire(S,rules,"touch",r=>r.when==="touch_food",ev,lvl); } // 4 touch
+  if(!S.over&&!S.won && S.snake.slice(1).some(s=>same(s,nh))){ ev.hitBody=true; fire(S,rules,"touch",r=>r.when==="touch_body",ev,lvl); }
+  if(S.over||S.won) return ev;
+  fire(S,rules,"every",()=>true,ev,lvl); if(S.over||S.won) return ev;                       // 5 every step
+  const len=S.snake.length+S.grow;                                                           // 6 checks
+  fire(S,rules,"check",r=> r.when==="score_at" ? (score0<r.n && S.score>=r.n) : (len0<r.n && len>=r.n), ev, lvl);
+  ev.scoreGain=S.score-score0;
+  return ev;
+}
+// what the whole run has shown so far (goals are checked on this, never on which blocks exist)
+function newStats(){ return {eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
+function addStats(ST, S, ev, mode){
+  if(ev.input) ST.presses++;
+  if(ev.input && ev.input===OPP[S.dir] && !ev.turned) ST.uturnIgnored++;
+  if(ev.turned) ST.dirs.add(ev.turned);
+  if(ev.ate){ ST.eaten++; if(ev.scoreGain>0||ev.fired.length) {} if(S.score===0||!ev.fired.length) ST.ateNoPoint++; if(ev.grew) ST.grewOnEat++; else ST.ateNoGrow++; if(mode==="auto") ST.autoEaten++; if(mode==="learned") ST.learnedEaten++; }
+  if(ev.foodMoved && ev.ate) ST.foodMoved++;
+  if(ev.speedUp) ST.speedUps++;
+  if(ev.msg) ST.msgs++;
+  if(ev.hitBody){ if(ev.over) ST.overBody++; else ST.passedBody++; }
+  if(ev.win) ST.wins++;
+  ST.maxScore=Math.max(ST.maxScore,S.score); ST.maxLen=Math.max(ST.maxLen,S.snake.length);
+}
+
+/* =====================================================================
+   4. THE MISSIONS. Each has the full flow: intro, predict, concept, hint, nudges, goals, win.
+      starter = what the kid gets; solution = a reference answer built only from the panel.
+   ===================================================================== */
+const R=(when,...d)=>({when,do:d});
+const Rn=(when,n,...d)=>({when,n,do:d});
+const PRESS4=()=>[R("press_up","turn_up"),R("press_down","turn_down"),R("press_right","turn_right"),R("press_left","turn_left")];
+const STAGES=[
+  {name:"מעצבים",col:"#0b7a7a"},{name:"בונים את המנוע",col:"#b05a00"},{name:"מלמדים את הנחש",col:"#1666b0"},{name:"AI",col:"#b4245b"}
+];
+const LEVELS=[
+ { n:1, st:0, title:"המשחק שלי", mode:"design",
+   concept:"לפני שמתכנתים, מחליטים איך המשחק ייראה. ההחלטות נשמרות בהגדרות, והמסך מצייר לפיהן.",
+   intro:"לפני שבונים, מעצבים. תן שם למשחק, בחר צבע לנחש ובחר אוכל.",
+   hint:"כתוב שם חדש בתיבה, לחץ על צבע אחר ועל אוכל אחר. אפשר להריץ ולראות.",
+   win:"עיצבת משחק משלך! עכשיו נלמד את הנחש לזוז.",
+   phases:[], palette:{when:[],do:[]},
+   starter:()=>[], solution:()=>[], solDesign:{name:"הנחש של דני",color:"mint",food:"cherry"},
+   goals:[{t:"נתת שם למשחק",test:(ST,D)=>D.name.trim()&&D.name!=="הנחש שלי"},{t:"בחרת צבע לנחש",test:(ST,D)=>D.color!=="cyan"},{t:"בחרת אוכל",test:(ST,D)=>D.food!=="apple"}],
+   qa:{runs:[{policy:"none",steps:5}]} },
+
+ { n:2, st:1, title:"ראש שזז", mode:"manual",
+   concept:"אירוע: משהו שקורה, כמו לחיצה על חץ. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.",
+   intro:"הנחש זז ימינה לבד. יש כבר כלל ל-↑ ול-→. בנה כלל שיפנה אותו למטה.",
+   predict:{q:"מה יקרה כשתלחץ ↓?",opts:[{t:"הנחש יפנה למטה",id:"turn"},{t:"לא יקרה כלום",id:"none"}],right:"none",
+            check:ST=>ST.dirs.has("down")?"turn":"none", script:{1:"down"}, steps:4},
+   hint:"גרור ״לוחצים ↓״ לאזור ״כשלוחצים״. אחר כך גרור ״פנה ↓״ לתוך הכלל.",
+   win:"בנית כלל: כאשר לוחצים ↓, אז הנחש פונה למטה!",
+   phases:["press","move"], palette:{when:["press_down"],do:["turn_down"]}, newIds:["press_down","turn_down"],
+   starter:()=>[R("press_up","turn_up"),R("press_right","turn_right")],
+   solution:()=>[R("press_up","turn_up"),R("press_right","turn_right"),R("press_down","turn_down")],
+   goals:[{t:"הנחש פונה למעלה",test:ST=>ST.dirs.has("up")},{t:"הנחש פונה למטה",test:ST=>ST.dirs.has("down")}],
+   nudges:[{when:(ev,S,ST,rules)=>ev.input==="down"&&!rules.some(r=>r.when==="press_down"&&r.do.length),t:"לחצת ↓ ולא קרה כלום. אין עדיין כלל ל-↓."}],
+   qa:{runs:[{policy:"script",steps:8,script:{1:"up",3:"right",5:"down"}}]} },
+
+ { n:3, st:1, title:"כיוון וחצים", mode:"manual",
+   concept:"הנחש לא יכול לחזור אחורה לתוך עצמו. אם הוא זז ימינה ולוחצים ←, המחשב מתעלם.",
+   intro:"חסר כלל לחץ ←. בנה אותו, ואז נסה לזוז לכל ארבעת הכיוונים.",
+   predict:{q:"הנחש זז ימינה ותלחץ ←. מה יקרה?",opts:[{t:"יפנה שמאלה",id:"turn"},{t:"ימשיך ימינה",id:"keep"}],right:"keep",
+            check:ST=>ST.dirs.has("left")?"turn":"keep", script:{1:"left"}, steps:3, rules:"solution"},
+   hint:"גרור ״לוחצים ←״ לאזור ״כשלוחצים״, ולתוכו ״פנה ←״. כדי לפנות שמאלה, פנה קודם למעלה או למטה.",
+   win:"עכשיו הנחש זז לכל הכיוונים, ולא נכנס לתוך עצמו!",
+   phases:["press","move"], palette:{when:["press_up","press_down","press_right","press_left"],do:["turn_up","turn_down","turn_right","turn_left"]}, newIds:["press_left","turn_left"],
+   starter:()=>[R("press_up","turn_up"),R("press_down","turn_down"),R("press_right","turn_right")],
+   solution:()=>PRESS4(),
+   goals:[{t:"הנחש זז שמאלה",test:ST=>ST.dirs.has("left")},{t:"הנחש זז לכל הכיוונים",test:ST=>ST.dirs.size===4}],
+   nudges:[{when:(ev,S,ST)=>ev.input==="left"&&S.dir==="right"&&!ev.turned,t:"הנחש זז ימינה, אז ← היא אחורה. פנה קודם למעלה או למטה."}],
+   qa:{runs:[{policy:"script",steps:10,script:{1:"up",3:"left",5:"down",7:"right"}}]} },
+
+ { n:4, st:1, title:"אוכלים", mode:"manual",
+   concept:"המחשב לא רואה אוכל. הוא משווה מספרים: אם המקום של הראש שווה למקום של האוכל, הראש נוגע באוכל.",
+   intro:"הראש עובר על האוכל ולא קורה כלום. בנה כלל: כאשר הראש נוגע באוכל, אז נקודה ואוכל חדש.",
+   predict:{q:"מה יקרה כשהראש יגיע לאוכל?",opts:[{t:"יקבל נקודה",id:"point"},{t:"יעבור דרכו",id:"none"}],right:"none",
+            check:ST=>ST.maxScore>0?"point":"none", policy:"greedy", steps:40},
+   hint:"גרור ״הראש נוגע באוכל״ לאזור ״כשנוגעים״. לתוכו: ״נקודות +1״ ואחר כך ״אוכל חדש״.",
+   win:"הנחש אוכל! כאשר הראש נוגע באוכל, הוא מקבל נקודה והאוכל קופץ.",
+   phases:["press","move","touch"], palette:{when:["touch_food"],do:["score_add","food_new"]}, newIds:["touch_food","score_add","food_new"],
+   starter:()=>PRESS4(),
+   solution:()=>[...PRESS4(),R("touch_food","score_add","food_new")],
+   goals:[{t:"קיבלת נקודה",test:ST=>ST.maxScore>=1},{t:"האוכל קופץ למקום חדש",test:ST=>ST.foodMoved>=1},{t:"3 נקודות",test:ST=>ST.maxScore>=3}],
+   nudges:[{when:(ev,S,ST,rules)=>ev.ate&&!rules.some(r=>r.when==="touch_food"&&r.do.length),t:"הראש עבר על האוכל ולא קרה כלום. אין כלל ל״הראש נוגע באוכל״."},
+           {when:(ev,S)=>ev.ate&&!ev.foodMoved&&ev.fired.length,t:"קיבלת נקודה, אבל האוכל נשאר במקום. מה חסר בכלל?"}],
+   qa:{runs:[{policy:"greedy",steps:150}]} },
+
+ { n:5, st:1, title:"אוכלים וגדלים", mode:"manual", msg:"יותר מהר!",
+   concept:"משתנה הוא קופסה עם שם שזוכרת מספר. ״אורך״ זוכר כמה חלקים יש לנחש. ״הגוף גדל ב-1״ מגדיל אותו.",
+   intro:"הנחש אוכל, אבל לא גדל. מה חסר בכלל?",
+   predict:{q:"מה יקרה כשהראש יגיע לאוכל?",opts:[{t:"יגדל ויקבל נקודה",id:"grow"},{t:"רק יקבל נקודה",id:"point"}],right:"point",
+            check:ST=>ST.grewOnEat>0?"grow":"point", policy:"greedy", steps:40},
+   hint:"גרור ״הגוף גדל ב-1״ לתוך הכלל ״הראש נוגע באוכל״. תסתכל על ״אורך״ בזיכרון המשחק.",
+   win:"בנית את זה! הנחש גדל, והמשחק נהיה מהיר יותר ב-5 נקודות.",
+   phases:["press","move","touch","check"], palette:{when:["score_at"],do:["grow","shrink","speed_up","message"]}, newIds:["grow"],
+   starter:()=>[...PRESS4(),R("touch_food","score_add","food_new"),Rn("score_at",5,"speed_up","message")],
+   solution:()=>[...PRESS4(),R("touch_food","score_add","grow","food_new"),Rn("score_at",5,"speed_up","message")],
+   goals:[{t:"הנחש אוכל ומקבל נקודה",test:ST=>ST.maxScore>=1},{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"5 נקודות ← יותר מהר",test:ST=>ST.speedUps>=1}],
+   nudges:[{when:(ev)=>ev.ate&&!ev.grew,t:"הנחש קיבל נקודה אבל לא גדל. גרור ״הגוף גדל ב-1״ לכלל של האוכל."}],
+   qa:{runs:[{policy:"greedy",steps:200}]} },
+
+ { n:6, st:1, title:"סוף המשחק", mode:"manual",
+   concept:"משחק צריך סוף. ״הראש נוגע בגוף״ בודק אם הראש נמצא על אחד מחלקי הגוף. אם כן, המשחק נגמר.",
+   intro:"הנחש עובר דרך עצמו, ואין ניצחון. בנה סוף למשחק, ואז ניצחון ב-10 נקודות.",
+   predict:{q:"מה יקרה כשהראש ייגע בגוף?",opts:[{t:"המשחק ייגמר",id:"over"},{t:"הנחש ימשיך",id:"keep"}],right:"keep",
+            check:ST=>ST.overBody?"over":"keep", policy:"crash", steps:60},
+   hint:"גרור ״הראש נוגע בגוף״ ל״כשנוגעים״ ולתוכו ״סוף המשחק״. אחר כך ״נקודות מגיעות ל-״ ל״בדיקות״, שנה ל-10 ותן ״ניצחון״.",
+   win:"עכשיו יש למשחק סוף וניצחון. זה משחק אמיתי!",
+   phases:["press","move","touch","check"], palette:{when:["touch_body","score_at"],do:["game_over","win","grow","speed_up"]}, newIds:["touch_body","game_over","win"],
+   starter:()=>[...PRESS4(),R("touch_food","score_add","grow","food_new")],
+   solution:()=>[...PRESS4(),R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),Rn("score_at",10,"win")],
+   goals:[{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1},{t:"ניצחון ב-10 נקודות",test:ST=>ST.wins>=1&&ST.maxScore>=10}],
+   nudges:[{when:(ev)=>ev.hitBody&&!ev.over,t:"הראש עבר דרך הגוף והמשחק ממשיך. איזה כלל חסר?"},
+           {when:(ev,S)=>ev.win&&S.score<10,t:"ניצחת, אבל לפני 10 נקודות. לחץ על המספר בכלל ושנה ל-10."}],
+   qa:{runs:[{policy:"crash",steps:120},{policy:"careful",steps:600}]} },
+
+ { n:7, st:2, title:"הנחש מקבל מוח", mode:"auto",
+   concept:"עכשיו הנחש משחק לבד. בכל צעד ״המוח״ בודק איפה האוכל, ומחליט לאן לפנות. אלה כללים שאתה כותב.",
+   intro:"הנחש משחק לבד, אבל יודע רק לפנות ימינה. למד אותו לפנות לכל כיוון שבו נמצא האוכל.",
+   predict:{q:"האוכל למעלה מהנחש. מה יעשה הנחש?",opts:[{t:"יפנה למעלה",id:"up"},{t:"ימשיך ישר",id:"keep"}],right:"keep",
+            check:ST=>ST.dirs.has("up")?"up":"keep", policy:"none", steps:12},
+   hint:"גרור ״האוכל למעלה״ ל״המוח של הנחש״ ולתוכו ״פנה ↑״. עשה אותו דבר ל-↓ ול-←.",
+   win:"הנחש מוצא אוכל לבד! כתבת לו מוח מכללים.",
+   phases:["brain","move","touch"], palette:{when:["food_up","food_down","food_right","food_left"],do:["turn_up","turn_down","turn_right","turn_left"]}, newIds:["food_up","food_down","food_left","food_right"],
+   starter:()=>[R("food_right","turn_right"),R("touch_food","score_add","food_new")],
+   solution:()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),R("touch_food","score_add","food_new")],
+   goals:[{t:"הנחש אוכל לבד",test:ST=>ST.autoEaten>=1},{t:"3 נקודות לבד",test:ST=>ST.autoEaten>=3}],
+   nudges:[],
+   qa:{runs:[{policy:"none",steps:150}]} },
+
+ { n:8, st:2, title:"נחש זהיר", mode:"auto",
+   concept:"סדר חשוב: במוח, הכללים רצים מלמעלה למטה, והכלל האחרון שפוגע קובע. כלל הזהירות צריך להיות אחרון.",
+   intro:"עכשיו הנחש גדל, ולפעמים נכנס בעצמו. למד אותו להיזהר.",
+   predict:{q:"בלי כלל זהירות, מה יקרה?",opts:[{t:"יגיע ל-20 נקודות",id:"twenty"},{t:"ייכנס בעצמו",id:"crash"}],right:"crash",
+            check:ST=>ST.overBody?"crash":"twenty", policy:"none", steps:800},
+   hint:"גרור ״יש סכנה לפניי״ לסוף ״המוח של הנחש״, ולתוכו ״פנה לכיוון בטוח״.",
+   win:"הנחש זהיר! הכלל האחרון במוח שומר עליו.",
+   phases:["brain","move","touch","check"], palette:{when:["danger_ahead","food_up","food_down","food_right","food_left"],do:["turn_safe","turn_up","turn_down","turn_right","turn_left"]}, newIds:["danger_ahead","turn_safe"],
+   starter:()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),Rn("score_at",20,"win")],
+   solution:()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),R("danger_ahead","turn_safe"),R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),Rn("score_at",20,"win")],
+   goals:[{t:"20 נקודות בלי להיפסל",test:ST=>ST.wins>=1&&ST.maxScore>=20}],
+   nudges:[{when:(ev)=>ev.over,t:"הנחש נכנס בעצמו. מה הוא צריך לבדוק לפני כל צעד?"}],
+   qa:{runs:[{policy:"none",steps:1000}]} },
+
+ { n:9, st:3, title:"הנחש לומד ממך", mode:"learn",
+   concept:"למידת מכונה: במקום לכתוב כללים, נותנים למחשב דוגמאות. הוא סופר מה עשית בכל מצב, ובוחר את מה שעשית הכי הרבה.",
+   intro:"הפעם לא כותבים מוח. שחק, והנחש יאסוף דוגמאות ממך. אחר כך אמן אותו, ותן לו לשחק לבד.",
+   predict:{q:"אם תמיד תלך לכיוון האוכל, מה המוח ילמד?",opts:[{t:"ללכת לכיוון האוכל",id:"food"},{t:"לזוז סתם",id:"random"}],right:"food",check:null},
+   hint:"לחץ על החצים ותוביל את הנחש לאוכל, עד 12 דוגמאות. אחר כך ״אמן את המוח״ ו״הנחש משחק לבד״.",
+   win:"הנחש למד ממך! זו למידת מכונה: דוגמאות במקום כללים.",
+   phases:["press","brain","move","touch"], palette:{when:[],do:[]}, newIds:[],
+   starter:()=>[...PRESS4(),R("touch_food","score_add","food_new")],
+   solution:()=>[...PRESS4(),R("touch_food","score_add","food_new")],
+   goals:[{t:"אספת 12 דוגמאות",test:ST=>ST.examples>=12},{t:"אימנת את המוח",test:ST=>ST.trained},{t:"3 נקודות עם המוח שלמד",test:ST=>ST.learnedEaten>=3}],
+   nudges:[],
+   qa:{runs:[{policy:"greedy",steps:120,collect:true},{train:true},{policy:"none",steps:150,learned:true}], starterRuns:[{policy:"none",steps:150,learned:true}]} }
+];
+
+/* play policies (used by the QA run and by predict checks) */
+function greedyInput(S){
+  const want=mainDir(S); if(!want) return null;
+  if(want===S.dir) return null;
+  if(want!==OPP[S.dir]) return want;
+  return (S.dir==="left"||S.dir==="right") ? (S.food[1]<S.snake[0][1]?"up":"down") : (S.food[0]<S.snake[0][0]?"left":"right");
+}
+function crashInput(S, i){ if(S.snake.length<5) return greedyInput(S); const cyc={right:"up",up:"left",left:"down",down:"right"}; return cyc[S.dir]; }
+function policyInput(p, S, i, script){
+  if(p==="greedy") return greedyInput(S);
+  if(p==="crash") return crashInput(S,i);
+  if(p==="careful"){ const g=greedyInput(S)||S.dir; if(!bodyAt(S,ahead(S,g))) return g===S.dir?null:g;
+    const safe=Object.keys(DIRS).filter(d=>d!==OPP[S.dir]&&!bodyAt(S,ahead(S,d))); return safe.length?(safe[0]===S.dir?null:safe[0]):null; }
+  if(p==="script") return (script&&script[i])||null;
+  return null;
+}
+/* learning from examples: count what the kid pressed in each situation, keep the most common */
+function trainModel(examples){
+  const table={up:{},down:{},left:{},right:{}};
+  for(const e of examples){ table[e.sit][e.label]=(table[e.sit][e.label]||0)+1; }
+  const rules=[];
+  for(const sit of ["up","down","right","left"]){
+    const c=table[sit], best=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+    if(best) rules.push({when:"main_"+sit, do:["turn_"+best], learned:true});
+  }
+  return {table, rules};
+}
+
+/* =====================================================================
+   5. THE PAGE
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",color:"cyan",food:"apple"};
+let examples=[], model=null, learnMode="collect", showCode=false, palKind="do";
+
+function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
+function openLevel(lv){
+  stop(); LV=lv; rules=withIds(lv.starter()); predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect";
+  if(lv.mode==="design") D={name:"הנחש שלי",color:"cyan",food:"apple"};
+  palKind = lv.palette.do.length ? "do" : "when";
+  ST=newStats(); newGame();
+  $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
+  $("#nextBtn").hidden=true;
+  renderPredict(); renderBuild(); renderPalette(); renderGoals(); renderRail(); renderControls();
+  say(lv.intro, true);
+}
+function newGame(){ S=newState(); overlay(null); renderBoard(); renderMem(true); highlight([]); }
+
+/* ---------- predict ---------- */
+function renderPredict(){
+  const p=LV.predict; $("#predict").hidden=!p; $("#runQ").style.display=p&&!predicted?"":"none";
+  if(!p) return;
+  $("#predict").classList.toggle("done",!!predicted);
+  $("#pq").textContent = predicted ? `ניחשת: ${p.opts.find(o=>o.id===predicted).t}. עכשיו הרץ ובדוק.` : p.q;
+  $("#opts").innerHTML=p.opts.map(o=>`<button type="button" data-a="${o.id}">${esc(o.t)}</button>`).join("");
+}
+$("#opts").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; predicted=b.dataset.a; renderPredict(); });
+function judgePredict(){
+  const p=LV.predict; if(!p||!predicted||said.has("predict")) return;
+  if(p.check===null){ if(!ST.trained) return; said.add("predict"); const ok=model && model.rules.every(r=>r.do[0]==="turn_"+r.when.slice(5));
+    say((predicted==="food")===ok ? "ניחשת נכון! המוח למד בדיוק מה שעשית." : "המוח למד מה שעשית בפועל. תסתכל בטבלה."); return; }
+  said.add("predict");
+  const happened=p.check(ST);
+  say(happened===p.right ? (predicted===p.right ? "ניחשת נכון! "+p.opts.find(o=>o.id===p.right).t+"." : "לא בדיוק. "+p.opts.find(o=>o.id===p.right).t+".") : "");
+}
+
+/* ---------- build area ---------- */
+const tileR=(d,label,extra="")=>`<span class="t" style="--c:${CAT[d.cat]}" ${extra}><span class="s">${glyph(d.icon)}</span><span class="l">${label}</span>`;
+const SEP='<svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+function trigLabel(r){ const d=T[r.when]; return d.ns ? `${d.he}<button class="pn" type="button" data-n="${r.id}" title="לחץ כדי לשנות">${r.n}</button>` : d.he; }
+function ruleHTML(r,i){
+  const acts=r.do.map((a,j)=>tileR(A[a], a==="message"?`הודעה: <input class="msg" data-msg="${r.id}" maxlength="20" value="${esc(r.text)}" aria-label="הטקסט של ההודעה" title="לחץ כדי לכתוב הודעה משלך">`:A[a].he) + (r.learned?"":`<button class="x" type="button" data-rm-act="${r.id}:${j}" aria-label="הסר">×</button>`) + `</span>`);
+  const slot = r.do.length<3 && !r.learned ? '<span class="slot">+ פעולה</span>' : '';
+  return `<div class="rule ${r.learned?"learned":""}" data-rule="${r.id}"><span class="now">רץ עכשיו</span>${r.learned?'<span class="ltag">נלמד</span>':`<button class="x" type="button" data-rm-rule="${r.id}" aria-label="מחק כלל">×</button>`}
+    <span class="num">${i+1}</span><span class="kw">כאשר</span>${tileR(T[r.when],trigLabel(r))}</span>
+    <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+    <div class="then ${r.do.length>=3||r.learned?"full":""} ${r.do.length?"":"empty"}" data-then="${r.id}"><span class="kw">אז</span>${acts.join(SEP)}${slot}</div></div>`;
+}
+function renderBuild(){
+  const design=LV.mode==="design";
+  $("#designArea").hidden=!design; $("#loopNote").hidden=design; $("#trainArea").hidden=LV.mode!=="learn";
+  if(design) renderDesign();
+  if(LV.mode==="learn") renderTrain();
+  let k=0;
+  $("#phases").innerHTML=PH.filter(p=>LV.phases.includes(p.id)).map(p=>{
+    k++;
+    if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR(A.turn_right,"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
+    const rs=rules.filter(r=>T[r.when].ph===p.id);
+    const canDrop=LV.palette.when.some(w=>T[w].ph===p.id);
+    const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· כאן יופיע מה שהמוח למד</small>" : "";
+    return `<div class="phase" data-ph="${p.id}"><span class="pnum">${k}</span>
+      <div class="ph"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>${sub}</div>
+      <div class="rules">${rs.map(ruleHTML).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!rs.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
+  }).join("");
+  renderCode();
+}
+function renderCode(){
+  const c=$("#code"); c.hidden=!showCode; $("#codeBtn").classList.toggle("on",showCode);
+  if(LV.mode==="design"){ c.innerHTML=`<span class="k">const</span> settings = { name: "${esc(D.name)}", color: "${D.color}", food: "${D.food}" };`; return; }
+  const out=['<span class="k">function</span> step() {'];
+  let k=0;
+  for(const p of PH.filter(p=>LV.phases.includes(p.id))){
+    k++;
+    if(p.fixed){ out.push(`  <span class="cm">// ${k}. the snake moves (built in)</span>`,"  moveSnake();"); continue; }
+    out.push(`  <span class="cm">// ${k}. ${p.id}</span>`);
+    for(const r of rules.filter(r=>T[r.when].ph===p.id)){
+      const body=r.do.map(a=>`<span class="c">${esc(A[a].code.replace("MSG",JSON.stringify(r.text)))}</span>;`).join(" ");
+      const cond=T[r.when].code.replace("N",r.n);
+      out.push(cond==="true" ? `  ${body}` : `  <span class="k">if</span> (${esc(cond)}) { ${body} }`);
+    }
+  }
+  out.push("}"); c.innerHTML=out.join("\n");
+}
+$("#loopIc").innerHTML=glyph("every-step","width:18px;height:18px");
+
+/* level 1: design */
+function renderDesign(){
+  $("#designArea").innerHTML=`<div class="dcard">
+    <label class="label" for="dname">שם המשחק</label><input id="dname" maxlength="20" value="${esc(D.name)}">
+    <span class="label">צבע הנחש</span><div class="chips">${Object.entries(COLORS).map(([k,v])=>`<button class="chip" type="button" data-color="${k}" aria-pressed="${D.color===k}" aria-label="${k}"><span class="sw" style="background:${v}"></span></button>`).join("")}</div>
+    <span class="label">האוכל</span><div class="chips">${Object.entries(FOODS).map(([k,v])=>`<button class="chip" type="button" data-food="${k}" aria-pressed="${D.food===k}" aria-label="${k}"><svg width="30" height="30" viewBox="0 0 32 32">${v}</svg></button>`).join("")}</div>
+  </div>`;
+  $("#dname").oninput=e=>{ D.name=e.target.value; $("#dTitle").textContent=D.name||"הנחש שלי"; renderGoals(); renderCode(); };
+}
+$("#designArea").addEventListener("click",e=>{
+  const c=e.target.closest("[data-color]"), f=e.target.closest("[data-food]");
+  if(c) D.color=c.dataset.color; else if(f) D.food=f.dataset.food; else return;
+  renderDesign(); renderBoard(); renderGoals(); renderCode();
+});
+
+/* level 9: learning */
+function renderTrain(){
+  const sits=[["up","האוכל בעיקר למעלה"],["down","האוכל בעיקר למטה"],["right","האוכל בעיקר מימין"],["left","האוכל בעיקר משמאל"]];
+  const tb=trainModel(examples).table, arrows={up:"↑",down:"↓",right:"→",left:"←"};
+  $("#trainArea").innerHTML=`<div class="train">
+    <div style="display:flex;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:8px;background:#b4245b;display:grid;place-items:center">${glyph("spark","width:18px;height:18px")}</span>
+      <b style="font:400 18px var(--fd)">הדוגמאות שלך</b><span class="label" style="margin-inline-start:auto">${examples.length} דוגמאות</span></div>
+    <div class="trow label"><span>מה הנחש רואה</span><span style="text-align:center">↑</span><span style="text-align:center">↓</span><span style="text-align:center">→</span><span style="text-align:center">←</span></div>
+    ${sits.map(([s,he])=>{ const c=tb[s], best=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+      return `<div class="trow"><span>${he}</span>${["up","down","right","left"].map(d=>`<span class="c ${model&&best===d?"best":""}">${c[d]||0}</span>`).join("")}</div>`; }).join("")}
+    <div class="tbtns">
+      <button class="btn2" id="trainBtn" type="button" ${examples.length<4?"disabled":""}>אמן את המוח</button>
+      <button class="btn2 fill" id="autoBtn" type="button" ${model?"":"disabled"}>${learnMode==="learned"?"אני משחק":"הנחש משחק לבד"}</button>
+      <button class="btn2" id="clearEx" type="button" ${examples.length?"":"disabled"}>מחק דוגמאות</button>
+    </div></div>`;
+}
+$("#trainArea").addEventListener("click",e=>{
+  if(e.target.closest("#trainBtn")){ model=trainModel(examples); rules=rules.filter(r=>!r.learned).concat(withIds(model.rules)); ST.trained=true;
+    say(model.rules.length<4 ? "המוח למד, אבל בחלק מהמצבים אין לו דוגמאות. אסוף עוד ואמן שוב." : "המוח למד! כל שורה בטבלה הפכה לכלל. עכשיו תן לו לשחק לבד.");
+    judgePredict(); renderBuild(); renderGoals(); }
+  else if(e.target.closest("#autoBtn")){ learnMode = learnMode==="learned"?"collect":"learned"; stop(); newGame(); renderControls(); renderTrain(); if(learnMode==="learned") start(); }
+  else if(e.target.closest("#clearEx")){ examples=[]; model=null; ST.examples=0; rules=rules.filter(r=>!r.learned); learnMode="collect"; renderBuild(); renderControls(); renderGoals(); }
+});
+
+/* ---------- palette + drag and drop ---------- */
+function renderPalette(){
+  const ids=LV.palette[palKind]||[], defs=palKind==="do"?A:T;
+  $("#toolbox").hidden = !LV.palette.do.length && !LV.palette.when.length;
+  document.querySelectorAll(".seg button").forEach(b=>{ b.classList.toggle("on",b.dataset.k===palKind); b.disabled=!LV.palette[b.dataset.k].length; });
+  $("#palette").innerHTML = ids.length ? `<div class="tiles">${ids.map(id=>{const d=defs[id], nw=(LV.newIds||[]).includes(id);
+    return `<span class="tt ${nw?"new":""}" draggable="true" data-kind="${palKind}" data-id="${id}" style="--c:${CAT[d.cat]}" title="${nw?"חדש במשימה הזו":""}"><span class="s">${glyph(d.icon)}</span><span class="l">${d.ns?d.he+d.n:d.he}</span><span class="grip"></span></span>`}).join("")}</div>` : '<span class="label">אין כאן פעולות מהסוג הזה</span>';
+}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ palKind=b.dataset.k; renderPalette(); });
+let drag=null;
+document.addEventListener("dragstart",e=>{ const t=e.target.closest(".tt"); if(!t) return;
+  drag={kind:t.dataset.kind,id:t.dataset.id}; e.dataTransfer.setData("text/plain",t.dataset.id); e.dataTransfer.effectAllowed="copy";
+  document.body.classList.add(drag.kind==="do"?"drag-act":"drag-trig");
+  if(drag.kind==="when") document.querySelectorAll(".phase").forEach(p=>p.classList.toggle("ok",p.dataset.ph===T[drag.id].ph)); });
+document.addEventListener("dragend",()=>{ drag=null; document.body.classList.remove("drag-act","drag-trig"); document.querySelectorAll(".over,.ok").forEach(x=>x.classList.remove("over","ok")); });
+function dropTarget(e){ if(!drag) return null; return drag.kind==="do" ? e.target.closest(".then") : e.target.closest(".phase.ok"); }
+document.addEventListener("dragover",e=>{ const t=dropTarget(e); document.querySelectorAll(".over").forEach(x=>x!==t&&x.classList.remove("over")); if(!t) return;
+  t.classList.add("over"); if(!t.classList.contains("full")){ e.preventDefault(); e.dataTransfer.dropEffect="copy"; } });
+document.addEventListener("drop",e=>{ const t=dropTarget(e); if(!t) return; e.preventDefault(); applyDrop(drag, t.dataset.then||t.dataset.ph); });
+// the same action used by drag and drop and by the self-test
+function applyDrop(d, target){
+  if(d.kind==="do"){ const r=rules.find(r=>r.id==target); if(!r||r.learned||r.do.length>=3) return false; r.do.push(d.id); }
+  else { if(T[d.id].ph!==target) return false; rules.push(...withIds([{when:d.id,do:[]}])); }
+  renderBuild(); return true;
+}
+document.addEventListener("click",e=>{
+  const a=e.target.closest("[data-rm-act]"), r=e.target.closest("[data-rm-rule]"), n=e.target.closest("[data-n]");
+  if(a){ const [id,j]=a.dataset.rmAct.split(":"); rules.find(x=>x.id==id).do.splice(+j,1); renderBuild(); }
+  else if(r){ rules=rules.filter(x=>x.id!=r.dataset.rmRule); renderBuild(); }
+  else if(n){ const rr=rules.find(x=>x.id==n.dataset.n), ns=T[rr.when].ns; rr.n=ns[(ns.indexOf(rr.n)+1)%ns.length]; renderBuild(); }
+});
+$("#codeBtn").onclick=()=>{ showCode=!showCode; renderCode(); };
+$("#phases").addEventListener("input",e=>{ const m=e.target.closest("[data-msg]"); if(!m) return; const r=rules.find(x=>x.id==m.dataset.msg); r.text=m.value.trim()||"כל הכבוד!"; renderCode(); });
+$("#resetAll").onclick=()=>{ openLevel(LV); say("התחלנו את המשימה מחדש. "+LV.intro, true); };
+
+/* ---------- running ---------- */
+function mode(){ return LV.mode==="auto" ? "auto" : LV.mode==="learn" ? learnMode : "manual"; }
+function step(){
+  if(S.over||S.won) return;
+  const m=mode();
+  let input = (m==="manual"||m==="collect") ? S.queue.shift()||null : null; if(m!=="manual"&&m!=="collect") S.queue=[];
+  if(m==="collect" && input){ const sit=mainDir(S); if(sit){ examples.push({sit,label:input}); ST.examples=examples.length; } }
+  const speed0=S.speed, prev={score:S.score,x:S.snake[0][0],y:S.snake[0][1],len:S.snake.length,speed:S.speed};
+  const ev=engineStep(S, rules, LV, input);
+  addStats(ST, S, ev, m);
+  highlight(ev.fired); renderBoard(); renderMem(false, prev);
+  if(ev.msg) toast(ev.msg);
+  if(S.speed!==speed0) restartTimer();
+  for(const nd of (LV.nudges||[])){ if(nd.when(ev,S,ST,rules) && !said.has(nd.t)){ said.add(nd.t); say(nd.t); } }
+  judgePredict();
+  if(LV.mode==="learn") renderTrain();
+  renderGoals();
+  if(S.over){ stop(); overlay("סוף המשחק", ev.hitBody?"הראש נגע בגוף":""); }
+  if(S.won){ stop(); overlay("ניצחת!", `${S.score} נקודות`); }
+  return ev;
+}
+const interval=()=>Math.max(110, 560-S.speed*55);
+function restartTimer(){ if(timer){ clearInterval(timer); timer=setInterval(step, interval()); } }
+function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
+function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
+$("#runBtn").onclick=()=>{
+  if(timer){ stop(); return; }
+  if(LV.predict && !predicted){ const p=$("#predict"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); say("קודם תנחש מה יקרה, ואז הרץ."); return; }
+  start();
+};
+$("#stepBtn").onclick=()=>{ if(timer) stop(); if(S.over||S.won) newGame(); step(); };
+$("#resetGame").onclick=()=>{ stop(); newGame(); };
+function press(d){ const m=mode(); if(m!=="manual"&&m!=="collect"){ say("עכשיו הנחש משחק לבד, לפי המוח."); return; }
+  if(S.queue.length<2) S.queue.push(d); const b=document.querySelector(`.dp[data-d="${d}"]`); b.classList.add("hit"); setTimeout(()=>b.classList.remove("hit"),120); }
+document.querySelectorAll(".dp").forEach(b=>b.onclick=()=>press(b.dataset.d));
+document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT") return; const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); press(m); } });
+function renderControls(){ const auto=mode()==="auto"||mode()==="learned"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
+
+/* ---------- board ---------- */
+$("#axx").innerHTML=Array.from({length:W},(_,i)=>`<span>${i}</span>`).join("");
+$("#axy").innerHTML=Array.from({length:H},(_,i)=>`<span>${i}</span>`).join("");
+function renderBoard(){
+  const C=10; let s=`<rect width="120" height="100" fill="#1f1b45"/>`;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) if((x+y)%2) s+=`<rect x="${x*C}" y="${y*C}" width="${C}" height="${C}" fill="#2a2560"/>`;
+  const [hx,hy]=S.snake[0];
+  s+=`<rect x="${hx*C}" y="0" width="${C}" height="100" fill="rgba(255,255,255,.07)"/><rect x="0" y="${hy*C}" width="120" height="${C}" fill="rgba(255,255,255,.07)"/>`;
+  const [fx,fy]=S.food; s+=`<g transform="translate(${fx*C+1} ${fy*C+1}) scale(${8/32})">${FOODS[D.food]}</g>`;
+  const pad=C*.07, col=COLORS[D.color];
+  for(const [x,y] of S.snake) s+=`<rect x="${x*C+pad}" y="${y*C+pad}" width="${C-2*pad}" height="${C-2*pad}" rx="${C*.3}" fill="${col}"/>`;
+  const [dx,dy]=DIRS[S.dir];
+  for(const k of [-1,1]){ const cx=hx*C+C/2+dx*C*.15+(dy?k*C*.18:0), cy=hy*C+C/2+dy*C*.15+(dx?k*C*.18:0);
+    s+=`<circle cx="${cx}" cy="${cy}" r="${C*.13}" fill="#fff"/><circle cx="${cx+dx*.6}" cy="${cy+dy*.6}" r="${C*.06}" fill="#1d1b3a"/>`; }
+  const lx=Math.min(Math.max(hx*C+C/2,C*2),120-C*2), ly=hy? hy*C-1 : C*2-2;
+  s+=`<text x="${lx}" y="${ly}" fill="#ffd84d" font-family="Rubik,monospace" font-weight="700" font-size="${C*.36}" text-anchor="middle" direction="rtl">${S.steps===0?`מתחילים כאן (${hx},${hy})`:`(${hx},${hy})`}</text>`;
+  $("#board").innerHTML=s; $("#dScore").textContent=S.score; $("#dTitle").textContent=D.name||"הנחש שלי";
+  [...$("#axx").children].forEach((e,i)=>e.classList.toggle("on",i===hx));
+  [...$("#axy").children].forEach((e,i)=>e.classList.toggle("on",i===hy));
+}
+function overlay(t,sub){ $("#overlay").classList.toggle("show",!!t); if(t){ $("#ovT").textContent=t; $("#ovS").textContent=sub||""; } }
+let toastT; function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),1500); }
+
+/* ---------- memory, highlight, goals, Biti ---------- */
+function renderMem(first, prev={}){
+  const star='<svg width="13" height="13" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5"/></svg>';
+  const items=[["נקודות",S.score,prev.score,star],["x",S.snake[0][0],prev.x,'<i style="background:#c2410c"></i>'],["y",S.snake[0][1],prev.y,'<i style="background:#1666b0"></i>'],["אורך",S.snake.length,prev.len,'<i style="background:#b4245b"></i>'],["מהירות",S.speed,prev.speed,'<i style="background:#0b6e7c"></i>']];
+  $("#mem").innerHTML=items.map(([n,v,o,dot])=>{ const ch=!first&&o!==undefined&&o!==v;
+    return `<div class="mt ${ch?"hl":""}"><span class="n">${dot}${n}</span><span class="v"><b>${v}</b>${ch?`<small>היה ${o}</small>`:""}</span></div>`; }).join("");
+}
+function highlight(ids){
+  document.querySelectorAll(".rule").forEach(el=>el.classList.toggle("fire",ids.includes(+el.dataset.rule)));
+  const phs=new Set(ids.map(id=>{ const r=rules.find(r=>r.id===id); return r&&T[r.when].ph; }));
+  document.querySelectorAll(".phase").forEach(el=>el.classList.toggle("cur",phs.has(el.dataset.ph)));
+}
+function goalsDone(){ return LV.goals.map(g=>!!g.test(ST,D)); }
+function renderGoals(){
+  const done=goalsDone();
+  $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}"><span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${g.t}</div>`).join("");
+  const n=done.filter(Boolean).length; $("#gCount").textContent=`${n}/${done.length}`;
+  const all=n===done.length; $("#goal").classList.toggle("all",all);
+  if(all && !DONE.has(LV.n)){ DONE.add(LV.n); renderRail(); }
+  if(all && !said.has("win")){ said.add("win"); say(LV.win); $("#nextBtn").hidden=LV.n===9; }
+}
+function say(t, quiet){ if(!t) return; $("#say").textContent=t; if(quiet) return; const b=$("#bubble"); b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),700); }
+$("#conceptBtn").onclick=()=>say(LV.concept);
+$("#hintBtn").onclick=()=>say(LV.hint);
+$("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n]);
+
+/* ---------- rail, home ---------- */
+function renderRail(){
+  $("#path").innerHTML=STAGES.map((st,si)=>`<div class="rstage" style="--sc:${st.col}"><span class="rsl">${st.name}</span>${
+    LEVELS.filter(l=>l.st===si).map(l=>`<button class="lv ${DONE.has(l.n)?"done":""} ${l===LV?"now":""}" type="button" data-lv="${l.n}" title="${l.n}. ${l.title}"><span class="dot">${l.n}</span><span class="hide">${l.title}</span></button>`).join("")
+  }</div>`).join("");
+  $("#progN").textContent=DONE.size; $("#tubeCover").style.height=(100-DONE.size/9*100)+"%"; $("#snakeProg").textContent=`${DONE.size}/9`;
+  $("#rail").classList.toggle("gold",DONE.size===9);
+}
+$("#path").addEventListener("click",e=>{ const b=e.target.closest("[data-lv]"); if(b) openLevel(LEVELS[b.dataset.lv-1]); });
+function showHome(promptMsg){ stop(); $("#home").hidden=false; $("#homeProg").textContent=`${DONE.size}/9 משימות`; $("#promptCard").style.outline=promptMsg?"3px solid #b4245b":""; }
+$("#btnHome").onclick=()=>showHome(false);
+$("#btnPrompt").onclick=()=>showHome(true);
+$("#btnSnake").onclick=()=>{ $("#home").hidden=true; };
+$("#homeGo").onclick=()=>{ $("#home").hidden=true; };
+
+/* =====================================================================
+   6. SELF-TEST (docs/QA.md). Open with #selftest.
+   ===================================================================== */
+function simRun(lv, rs, run, ST0){
+  const S0=newState(), st=ST0||newStats(), rr=withIds(rs), m = run.learned?"learned": lv.mode==="auto"?"auto":"manual", ex=[];
+  for(let i=1;i<=run.steps && !S0.over && !S0.won;i++){
+    const inp = m==="manual" ? policyInput(run.policy,S0,i,run.script) : null;
+    if(run.collect && inp){ const sit=mainDir(S0); if(sit) ex.push({sit,label:inp}); }
+    const ev=engineStep(S0,rr,lv,inp); addStats(st,S0,ev,m);
+  }
+  return {S:S0, ST:st, ex};
+}
+function selftest(){
+  const out=[], fail=[]; const ok=(c,msg)=>{ out.push((c?"PASS ":"FAIL ")+msg); if(!c) fail.push(msg); };
+  const errs=[]; window.addEventListener("error",e=>errs.push(e.message));
+  const heb=/[֐-׿]/, latin=/[A-Za-z]{2,}/;
+  for(const lv of LEVELS){
+    const tag=`L${lv.n} ${lv.title}:`;
+    // C5 panel complete
+    const allIds=[...lv.palette.when,...lv.palette.do]; ok(allIds.every(id=>T[id]||A[id]), tag+" C5 panel ids exist");
+    const sol=lv.solution(), start=lv.starter(), startKey=new Set(start.map(r=>r.when+">"+r.do.join(",")));
+    const used=new Set(); sol.forEach(r=>{ if(!startKey.has(r.when+">"+r.do.join(","))){ used.add(r.when); r.do.forEach(a=>used.add(a)); } });
+    ok([...used].every(id=>allIds.includes(id) || start.some(r=>r.when===id||r.do.includes(id))), tag+" C5 solution uses only panel + starter ("+[...used].join(",")+")");
+    // C6 words + C8 Biti
+    const texts=[lv.intro,lv.hint,lv.concept,lv.win,...lv.goals.map(g=>g.t),...(lv.nudges||[]).map(n=>n.t),...(lv.predict?[lv.predict.q,...lv.predict.opts.map(o=>o.t)]:[])];
+    ok(texts.every(t=>t&&heb.test(t)&&!latin.test(t)), tag+" C6 Hebrew only");
+    ok([lv.intro,lv.win,...(lv.nudges||[]).map(n=>n.t)].every(t=>t.length<=90), tag+" C6 intro/win/nudge ≤ 90 chars");
+    ok(lv.hint.length<=120, tag+" C6 hint ≤ 120 chars ("+lv.hint.length+")");
+    ok(lv.goals.every(g=>g.t.length<=30), tag+" C6 goals ≤ 30 chars");
+    ok(!!(lv.intro&&lv.hint&&lv.concept&&lv.win), tag+" C8 Biti intro/hint/concept/win");
+    // C1 + C2 by simulation
+    const play=(rs, design, runs)=>{ let st=newStats(), ex=[];
+      for(const run of runs||lv.qa.runs){
+        if(run.train){ const m=trainModel(ex); st.trained=true; rs=rs.concat(m.rules); continue; }
+        const r=simRun(lv,rs,run,st); st=r.ST; ex=ex.concat(r.ex); st.examples=ex.length; }
+      return lv.goals.map(g=>!!g.test(st, design)); };
+    const startD={name:"הנחש שלי",color:"cyan",food:"apple"};
+    const sg=play(lv.starter(), startD, lv.qa.starterRuns), og=play(lv.solution(), lv.solDesign||startD);
+    ok(!sg.every(Boolean), tag+" C1 starter is not solved ("+sg.map(b=>b?"✓":"·").join("")+")");
+    ok(og.every(Boolean), tag+" C2 solution reaches all goals ("+og.map(b=>b?"✓":"·").join("")+")");
+    // C3 predict is true
+    if(lv.predict && lv.predict.check){
+      const p=lv.predict, rs = p.rules==="solution" ? lv.solution() : lv.starter();
+      const r=simRun(lv, rs, {policy:p.policy||"script", script:p.script, steps:p.steps});
+      ok(p.check(r.ST)===p.right, tag+` C3 predict right answer is what happens (engine: ${p.check(r.ST)}, content: ${p.right})`);
+    }
+  }
+  // UI smoke: open every mission, press every button, drag, remove, numbers, reset
+  for(const lv of LEVELS){
+    const tag=`L${lv.n} UI:`;
+    try{
+      $("#rail").querySelector(`[data-lv="${lv.n}"]`).click();
+      ok(LV===lv && $("#bTitle").textContent===lv.title, tag+" P5 rail opens mission");
+      const before=rules.length;
+      if(lv.palette.when.length){ const w=lv.palette.when[0]; ok(applyDrop({kind:"when",id:w},T[w].ph) && rules.length===before+1, tag+" B2 trigger drop makes a rule");
+        const other=PH.find(p=>!p.fixed && p.id!==T[w].ph); ok(!applyDrop({kind:"when",id:w},other.id), tag+" B2 wrong phase refused"); }
+      if(lv.palette.do.length){ const r=rules.find(r=>!r.learned); while(r.do.length<3) applyDrop({kind:"do",id:lv.palette.do[0]},r.id);
+        ok(!applyDrop({kind:"do",id:lv.palette.do[0]},r.id), tag+" B1 4th action refused");
+        const n0=r.do.length; document.querySelector(`[data-rm-act="${r.id}:0"]`).click(); ok(rules.find(x=>x.id===r.id).do.length===n0-1, tag+" B3 remove action");
+        document.querySelector(`[data-rm-rule="${r.id}"]`).click(); ok(!rules.some(x=>x.id===r.id), tag+" B3 remove rule"); }
+      const nb=document.querySelector("[data-n]"); if(nb){ const id=+nb.dataset.n, v0=rules.find(r=>r.id===id).n; nb.click(); ok(rules.find(r=>r.id===id).n!==v0, tag+" B4 number cycles"); }
+      const mi=document.querySelector("[data-msg]"); if(mi){ mi.value="אלוף!"; mi.dispatchEvent(new Event("input",{bubbles:true}));
+        const mr=rules.find(r=>r.id==mi.dataset.msg), ev={fired:[]}; doAct(newState(),"message",ev,lv,mr); ok(mr.text==="אלוף!" && ev.msg==="אלוף!" && $("#code").textContent.includes("אלוף!"), tag+" B8 kid edits the message and the game shows it"); }
+      $("#resetAll").click(); ok(rules.length===lv.starter().length && !predicted && goalsDone().every(g=>!g)||lv.mode==="design", tag+" B7 reset restores starter");
+      $("#codeBtn").click(); ok(!$("#code").hidden && $("#code").textContent.length>10, tag+" B6 code view shows"); $("#codeBtn").click();
+      if(lv.predict){ $("#runBtn").click(); ok(!timer, tag+" P1 run locked until guess"); $("#opts button").click(); }
+      $("#runBtn").click(); ok(!!timer, tag+" P1 run starts"); $("#runBtn").click(); ok(!timer, tag+" P1 stop");
+      $("#stepBtn").click(); ok(S.steps===1, tag+" P1 step"); $("#resetGame").click(); ok(S.steps===0, tag+" P1 restart game");
+      $("#hintBtn").click(); ok($("#say").textContent===lv.hint, tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===lv.concept, tag+" C8 concept button");
+      if(lv.mode==="manual"){ document.querySelector('.dp[data-d="up"]').click(); ok(S.queue[0]==="up", tag+" P1 arrow button queues a press"); }
+      if(lv.mode==="auto"){ ok(document.querySelector(".dp").disabled && !$("#autoNote").hidden, tag+" P2 arrows off in autoplay"); }
+      if(lv.mode==="design"){ document.querySelector('[data-color="pink"]').click(); ok(D.color==="pink", tag+" design color"); document.querySelector('[data-food="diamond"]').click(); ok(D.food==="diamond", tag+" design food"); }
+      // play the reference solution through the real page and check the goals tick
+      rules=withIds(lv.solution()); if(lv.solDesign) D={...lv.solDesign}; renderBuild(); ST=newStats(); newGame();
+      for(const run of lv.qa.runs){
+        if(run.train){ $("#trainBtn").click(); continue; }
+        if(run.learned){ learnMode="learned"; } else if(lv.mode==="learn") learnMode="collect";
+        newGame();
+        for(let i=1;i<=run.steps && !S.over && !S.won;i++){ const inp=policyInput(run.policy,S,i,run.script); if(inp) S.queue=[inp]; step(); }
+      }
+      ok(goalsDone().every(Boolean), tag+" goals tick in the page with the solution");
+      ok(DONE.has(lv.n), tag+" mission marked done in the rail");
+    }catch(e){ ok(false, tag+" exception: "+e.message); }
+  }
+  $("#btnHome").click(); ok(!$("#home").hidden, "P5 home opens"); $("#homeGo").click(); ok($("#home").hidden, "P5 home closes");
+  $("#btnPrompt").click(); ok(!$("#home").hidden, "P5 prompt button opens home with the prompt card"); $("#btnSnake").click(); ok($("#home").hidden, "P5 snake button returns");
+  ok(errs.length===0, "P6 no page errors "+errs.join(" | "));
+  stop();
+  const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent=`QA ${fail.length?"FAIL":"PASS"} — ${out.length-fail.length}/${out.length} checks passed\n\n`+out.join("\n"); document.body.appendChild(pre);
+  document.title="QA:"+(fail.length?"FAIL":"PASS");
+}
+
+{ const m=location.hash.match(/^#lv=(\d)$/); openLevel(LEVELS[m?+m[1]-1:0]); }
+if(location.hash==="#selftest") setTimeout(()=>{ try{ selftest(); }catch(e){ const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent="QA CRASH "+e.stack; document.body.appendChild(pre); } }, 50);
+</script>
 </body>
 </html>

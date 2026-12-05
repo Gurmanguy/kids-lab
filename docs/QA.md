@@ -1,0 +1,68 @@
+# QA standard for Kids Lab content
+
+Every mission (level) in every project passes this before a kid sees it. Snake is the first project to go through it.
+
+A mission is **ready** only when every check below passes. The automatic checks run in the browser (`#selftest`, see §5); the manual checks are done by a person playing the mission.
+
+## 1. The content flow (every mission has all of these)
+
+| # | Step | What the kid sees | Biti's part |
+|---|---|---|---|
+| 1 | **Open** | The mission card (goal list), the build area with the starter rules, only the actions this mission needs | **Intro**: one line, what is wrong or missing ("the snake eats but doesn't grow") |
+| 2 | **Predict** | One question with 2 answers, about the *starter* code (PRIMM "predict") | Asks it; Run is locked until the kid answers |
+| 3 | **Run the starter** | The game runs the starter code | **Right / wrong guess** line, based on what the engine really did |
+| 4 | **Build** | Drag actions, change numbers, remove, reorder by phase | **Hint** (button): the exact next move. **Concept** (button): the idea in 1–3 short lines |
+| 5 | **Run again** | The yellow outline shows which rule fired; game memory shows the changes | **Nudge**: when the engine sees a known mistake (ate but didn't grow), Biti says what to try |
+| 6 | **Goal** | Each goal ticks by itself when the engine sees it happen | **Win** line: names what the kid built, then "next mission" |
+
+Rules for the flow:
+- Biti speaks in **one** place (his bubble), one line at a time, addressing a boy, Hebrew only.
+- The same word is used in the mission, Biti, the goal and the action label.
+- A goal is checked from what the **engine** did, never from which blocks are present.
+- Every mission can be finished with **only** the actions in its panel.
+
+## 2. Content checks (is it legit?)
+
+| Check | Pass when |
+|---|---|
+| C1 Starter is not already solved | Running the starter (with the mission's play policy) does **not** reach all goals |
+| C2 Solution exists | The reference solution, built only from the panel's actions, reaches **all** goals |
+| C3 Predict is true | The answer marked right is what the engine actually does with the starter |
+| C4 Hint leads to the solution | Following the hint text literally gives the reference solution (or one that passes C2) |
+| C5 Panel is complete and minimal | Every id in the panel exists in the rule menu; every action the solution uses is in the panel |
+| C6 Words | Every kid-facing text is Hebrew, ≤ 90 characters (goals ≤ 30), no English words (x and y are allowed), no blame |
+| C7 Concept is correct | The concept text matches what the engine really does (checked by a person) |
+| C8 Biti covers the flow | Intro, predict, hint, concept, nudge(s), win all exist |
+
+## 3. Building checks (does every build option work?)
+
+| Check | Pass when |
+|---|---|
+| B1 Drag an action into a rule | It lands at the end, in order; the 4th is refused (red outline) |
+| B2 Drag a trigger onto its phase | A new rule appears in that phase only; other phases refuse it |
+| B3 Remove | × removes one action or one rule; nothing else moves |
+| B4 Numbers | Clicking a number (5, 10…) cycles through its allowed values, and the engine uses the new value |
+| B5 Order | Rules in a phase run top to bottom; the code view shows the same order |
+| B6 Code view | Programmer mode shows code that matches the rules exactly |
+| B7 Reset | "Start the mission again" restores starter rules, game, goals, guess and Biti |
+
+## 4. Play and screen checks
+
+| Check | Pass when |
+|---|---|
+| P1 Controls | Run/Stop, Step, Restart game, arrows (screen buttons and keyboard) all work |
+| P2 Autoplay missions | Arrows are off, Biti says why |
+| P3 Device screen | Board, axes, head guide lines and labels fit; nothing is cut; D-pad stays inside the frame |
+| P4 Icons | No icon is clipped at any size used (tile 22px, phase badge 18px, panel 24px) |
+| P5 Navigation | Every rail mission opens its mission; the project and home buttons open their screens |
+| P6 No errors | The browser console has no errors after clicking everything |
+
+## 5. How to run
+
+- **Automatic**: open the mockup with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/rule-editor.html#selftest"`.
+- **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
+- A failing check is a bug in the content or the platform, never "the kid's fault".
+
+## 6. Snake QA log
+
+See `docs/QA-snake.md` for the latest run and the issues it found.

@@ -1,0 +1,42 @@
+# Snake QA log
+
+Mockup: `design/mockups/rule-editor.html`. Standard: `docs/QA.md`.
+
+## Latest run
+**Automatic: PASS, 248 of 248 checks** (`rule-editor.html#selftest`, headless Edge).
+Covers C1–C3, C5, C6, C8, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
+
+## The 9 missions (flow summary)
+| # | Mission | Kid builds | Concept | Goals |
+|---|---|---|---|---|
+| 1 | המשחק שלי | Name, snake color, food | Settings | 3 design choices |
+| 2 | ראש שזז | Rule ↓ → turn ↓ | Event (when → then) | Turned up, turned down |
+| 3 | כיוון וחצים | Rule ← → turn ← | No U-turn into yourself | Left, all 4 directions |
+| 4 | אוכלים | Touch food → points +1, new food | Comparing positions | 1 point, food jumps, 3 points |
+| 5 | אוכלים וגדלים | Adds "הגוף גדל ב-1"; points 5 → faster + message (editable) | Variable (length) | Point, grows, 5 → faster |
+| 6 | סוף המשחק | Touch body → game over; points 10 → win | An end condition | Ends on body, win at 10 |
+| 7 | הנחש מקבל מוח | Food-direction rules (autoplay) | A brain made of rules | Eats alone, 3 alone |
+| 8 | נחש זהיר | Danger ahead → turn safe, last in the brain | Order: the last rule decides | 20 points without crashing |
+| 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
+
+Each mission has: intro, predict (except 1), hint, concept, nudges for known mistakes, win line, next button (Biti covers every step).
+
+## Issues found and fixed in this run
+| Check | Issue | Fix |
+|---|---|---|
+| C3 | Mission 8 said "without a safety rule the snake crashes", but with win at 10 it won first (it crashes at 10 points) | Win moved to 20: the starter crashes at 10, the solution reaches 30+ |
+| C2 | Mission 6 win run could crash before 10 points | QA now plays the win run like a careful kid; content unchanged |
+| C1 | Mission 9 counted as "already solved" (its starter = its solution, the work is collecting and training) | Starter play for 9 = no examples, no training |
+| P4 | "Apple cut" in the touch-food icon (stroke went past the 24px box) | Icons may draw past their box (`overflow: visible`) |
+| P3 | Every rule was 2 lines high because of the empty "+ פעולה" slot | The slot shows only when the rule is empty or while dragging an action |
+| C6 | "+1" showed as "1+" in Hebrew labels | Direction mark before "+1" |
+| — | "גדל ב-1" unclear (user) | Now "הגוף גדל ב-1" / "הגוף קטן ב-1" |
+| — | Message text fixed (user) | The kid types the message inside the rule; the game and the code view use it |
+| P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
+
+## Still needs a person (manual checks)
+- C4 Hint leads to the solution, C7 concept is correct: read each mission once while playing.
+- P3/P4 at 1280px width and in dark mode (not built yet).
+
+## Open decision
+`contracts/snake-rules.md` §9 says missions 2–6 teach the engine with x/y and fixed slots, and mission 9 (AI) is out of the POC (D1). This mockup teaches 2–6 with rules and makes 9 "the snake learns from you" (real learning from examples, no outside AI). One of the two must change.
