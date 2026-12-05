@@ -324,27 +324,27 @@
      "type": "image/svg+xml"
     },
     "touch-body.svg": {
-     "blob": "ca3a1877a8d4ff7b93af6462c98a8100",
+     "blob": "98750896a0e39973a91137cc81e5860b",
      "name": "touch-body.svg",
-     "size": 415,
+     "size": 573,
      "type": "image/svg+xml"
     },
     "touch-food.svg": {
-     "blob": "adcf1fc44747dbb68fa2742985b126bb",
+     "blob": "976c88c3e9654fe8fd951fa73e4d5b93",
      "name": "touch-food.svg",
-     "size": 382,
+     "size": 630,
      "type": "image/svg+xml"
     },
     "touch-obstacle.svg": {
-     "blob": "c6fc654408c46bff3e89d6b292a9c968",
+     "blob": "7e2b1f7032abb940631fe62ef267983c",
      "name": "touch-obstacle.svg",
-     "size": 400,
+     "size": 565,
      "type": "image/svg+xml"
     },
     "touch-wall.svg": {
-     "blob": "4729fed01650da56cc1541393677ed44",
+     "blob": "726061a3d1798765614e90ecd21a124c",
      "name": "touch-wall.svg",
-     "size": 374,
+     "size": 530,
      "type": "image/svg+xml"
     }
    },
@@ -465,9 +465,9 @@
  ],
  "lastChange": {
   "by": "Claude",
-  "at": "2026-12-05T21:15:00Z",
+  "at": "2026-12-05T21:30:00Z",
   "via": "Claude Code",
-  "note": "Score icons spaced; game memory redesigned"
+  "note": "Touch triggers redrawn: snake head meets the object, with impact marks"
  },
  "layout": "files",
  "libraries": [],
