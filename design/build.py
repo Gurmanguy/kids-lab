@@ -262,14 +262,21 @@ w(P("README.md"), readme)
 def ic(name, cat, size=30):
     return (f'<span style="width:{size}px;height:{size}px;border-radius:8px;background:var(--cat-{cat});display:inline-grid;place-items:center;flex:none">'
             f'<svg viewBox="0 0 24 24" width="{size-12}" height="{size-12}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{G[name]}</svg></span>')
-BASE = '<style>body{margin:0;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--bg)}.wrap{padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;direction:rtl}</style>'
+FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Varela+Round&display=swap">'
+BASE = FONTS + '<style>body{margin:0;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--bg)}.wrap{padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;direction:rtl}</style>'
 def comp(name, group, height, html, readme_text):
     w(P("components", name, "preview.html"), f'<!-- @dsCard group="{group}" height={height} -->\n<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">{BASE}</head><body><div class="wrap">{html}</div></body></html>\n')
     w(P("components", name, "README.md"), readme_text)
-tile = lambda name, cat, label, extra="": f'<div style="display:flex;align-items:center;gap:8px;padding:6px 26px 6px 8px;min-height:44px;box-sizing:border-box;border-radius:var(--radius-action);background:color-mix(in srgb,var(--cat-{cat}) 12%,var(--panel));border:2px solid color-mix(in srgb,var(--cat-{cat}) 55%,transparent);box-shadow:var(--shadow-action);font-weight:500;position:relative{extra}">{ic(name, cat)}<span>{label}</span><span style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:8px;height:14px;opacity:.45;background-image:radial-gradient(var(--ink) 1.3px,transparent 1.4px);background-size:4px 4.6px"></span></div>'
+def tile(name, cat, label, extra=""):
+    glyph = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G[name] + '</svg>'
+    grip = '<span aria-hidden="true" style="width:8px;height:16px;align-self:center;margin-inline:10px 8px;opacity:.35;background-image:radial-gradient(var(--ink) 1.4px,transparent 1.5px);background-size:4px 5.3px;flex:none"></span>'
+    return ('<div style="display:inline-flex;align-items:stretch;height:44px;border-radius:10px;background:var(--panel);'
+            'border:1.5px solid color-mix(in srgb,var(--cat-' + cat + ') 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--cat-' + cat + ') 35%,transparent);overflow:hidden' + extra + '">'
+            '<span style="width:40px;flex:none;display:grid;place-items:center;background:var(--cat-' + cat + ')">' + glyph + '</span>'
+            '<span style="display:flex;align-items:center;padding-inline-start:10px;font:500 15px/1 var(--font-body);color:var(--ink);white-space:nowrap">' + label + '</span>' + grip + '</div>')
 comp("ActionTile", "Actions", 120,
-     tile("score-add", "score", "נקודות +1") + tile("turn-right", "move", "פנה ימינה") + tile("grow", "list", "הנחש גדל ב-1") + tile("game-over", "end", "סוף המשחק", ";outline:3px solid var(--flash);outline-offset:1px"),
-     "# ActionTile\nOne action the kid drags or taps into a rule: category badge, one short Hebrew verb, and a grip on the end.\n\n- Radius `radius-action`, tinted with its category color, `shadow-action` underneath.\n- A yellow `flash` outline means 'running now'.\n- The explanation is a tooltip, never text on the tile.\n- A purple border marks an action that's new in this level.\n")
+     tile("score-add", "score", "נקודות +1") + tile("turn-right", "move", "פנה ימינה") + tile("grow", "list", "הנחש גדל ב-1") + tile("game-over", "end", "סוף המשחק", ";outline:3px solid var(--flash);outline-offset:2px"),
+     "# ActionTile\nOne action the kid drags or taps into a rule: a solid category-color strip with the icon on the start side, one short Hebrew verb, and a grip on the end.\n\n- White body, a border and a small lift in the category color, radius 10.\n- A yellow `flash` outline means 'running now'.\n- The explanation is a tooltip, never text on the tile.\n- A purple border marks an action that's new in this level.\n")
 def rrow(trig, tc, tl, acts, n):
     act_html = "".join('<span style="display:flex;align-items:center;gap:6px;font-weight:500">' + ic(a, c, 28) + l + '</span>' for a, c, l in acts)
     return ('<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-action);background:var(--panel);border:1px solid var(--line);width:100%;box-sizing:border-box">'
