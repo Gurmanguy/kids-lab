@@ -10,9 +10,9 @@
      "type": "image/svg+xml"
     },
     "else.svg": {
-     "blob": "3ce39c73e685eb72f34b6cd3bcc583a1",
+     "blob": "108ab2cb6c4cd18272376e9c6d9569a8",
      "name": "else.svg",
-     "size": 404,
+     "size": 406,
      "type": "image/svg+xml"
     },
     "every-step.svg": {
@@ -465,9 +465,9 @@
  ],
  "lastChange": {
   "by": "Claude",
-  "at": "2026-12-05T22:15:00Z",
+  "at": "2026-12-05T22:40:00Z",
   "via": "Claude Code",
-  "note": "New 'otherwise' icon (turn + road not taken); rule row THEN container keeps wrapped actions in the flow"
+  "note": "'Otherwise' icon: split (from Lucide, ISC)"
  },
  "layout": "files",
  "libraries": [],
