@@ -86,8 +86,8 @@ The kid can build almost anything, and the game still works:
 - **No food on the board** after a step → the template places food (so a game never gets stuck).
 - **Walls on, but no `touch_wall` rule** → hitting a wall still ends the game (the template's default).
 - **Walls off** → the snake comes out the other side; `touch_wall` never fires.
-- **Touching the body with no rule** → nothing happens (the snake passes through). A gentle default; ❓ or should it end the game?
-- **No input rules** → the template's default turning works (buttons turn the snake). ❓ or should the kid have to build controls, as in the current level 3?
+- **Touching the body with no rule** → nothing happens (the snake passes through). It ends the game only when the kid adds that rule. *(Decided.)*
+- **No input rules** → the buttons do nothing. The kid builds the controls ("כשלוחצים ↑ → פנה ↑"), as in today's level 3. It's part of the math and code thinking. *(Decided.)*
 - **All numbers are clamped** to the limits above, so no rule can produce an invalid state.
 
 ## 7. Limits (from the device profile)
@@ -121,7 +121,7 @@ The kid can build almost anything, and the game still works:
 | 9 "AI design" | Removed from the POC (D1) |
 
 ## Questions for you
-1. ❓ Should touching the body end the game by default, or only when the kid adds that rule?
-2. ❓ Should the arrows work by default, or does the kid build the controls (as in level 3 today)?
+1. ~~Touching the body~~: only when the kid adds the rule *(decided)*
+2. ~~Arrows~~: the kid builds the controls, as today *(decided)*
 3. ❓ Should the "building the engine" levels (x, y, lists) stay in the POC as platform-only lessons, or does the POC start straight from rules?
 4. ❓ Do the fixed phases (§3) answer D4 for you, or do you still want a short "order" level?
