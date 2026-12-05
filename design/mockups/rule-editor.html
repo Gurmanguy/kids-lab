@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Kids Lab — rule editor mockup</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&amp;family=Varela+Round&amp;display=swap">
+<style>
+:root{--bg:#eef0fb;--panel:#ffffff;--ws:#f6f7ff;--ink:#1d1b3a;--muted:#5d5a85;--line:#d9dbf0;--accent:#5b3fe6;--go:#157a55;--flash:#ffd84d;--question:#0b6e7c;--night:#1f1b45;--fd:"Varela Round",Rubik,sans-serif;--fb:Rubik,system-ui,sans-serif;--fm:ui-monospace,Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--fb)}
+a{color:var(--accent)}a:hover{color:#3f27b8}
+button{font:inherit;color:inherit;cursor:pointer}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 10px rgba(20,18,60,.05)}
+.label{font:700 12px var(--fb);color:var(--muted)}
+.ibtn{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0;flex:none}
+.ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.g{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.g24{width:24px;height:24px}
+.t{display:inline-flex;align-items:stretch;height:40px;border-radius:9px;background:var(--panel);overflow:hidden;flex:none;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--c) 30%,transparent)}
+.t .s{width:40px;flex:none;display:grid;place-items:center;background:var(--c)}
+.t .l{display:flex;align-items:center;padding:0 10px;font:500 14px/1 var(--fb);white-space:nowrap}
+.tt{display:inline-flex;align-items:stretch;height:44px;border-radius:10px;background:var(--panel);overflow:hidden;position:relative;border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 2px 0 color-mix(in srgb,var(--c) 35%,transparent)}
+.tt .s{width:44px;flex:none;display:grid;place-items:center;background:var(--c)}
+.tt .l{display:flex;align-items:center;padding-inline-start:10px;font:500 15px/1 var(--fb);white-space:nowrap}
+.tt .grip{width:8px;height:16px;align-self:center;margin-inline:10px 8px;opacity:.35;background-image:radial-gradient(var(--ink) 1.4px,transparent 1.5px);background-size:4px 5.3px;flex:none}
+.rule{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.num{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);color:var(--muted);display:grid;place-items:center;font:700 11px var(--fb);flex:none}
+.kw{font:700 12px var(--fb);color:var(--muted);flex:none}
+.arrow{width:32px;height:32px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.arrow svg{width:20px;height:20px;fill:none;stroke:var(--panel);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.then{flex:1 1 0;min-width:170px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--ws);border:1.5px solid var(--line)}
+.sep{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.slot{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--muted);font:500 13px var(--fb);background:var(--panel);flex:none}
+.phase{position:relative;padding-inline-start:44px;padding-bottom:18px}
+.phase::before{content:"";position:absolute;right:14px;top:30px;bottom:0;width:2px;background:var(--line)}
+.phase.last::before{display:none}
+.pnum{position:absolute;right:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--panel);border:2px solid var(--line);display:grid;place-items:center;font:700 13px var(--fb);color:var(--muted)}
+.ph{display:flex;align-items:center;gap:10px;min-height:30px;margin-bottom:8px}
+.ph .b{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.ph .b svg{width:18px;height:18px}
+.ph h4{margin:0;font:400 18px var(--fd)}
+.rules{display:flex;flex-direction:column;gap:8px}
+.add{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1.5px dashed color-mix(in srgb,var(--accent) 50%,var(--line));background:transparent;color:var(--accent);font:500 14px var(--fb)}
+.lock{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:repeating-linear-gradient(-45deg,var(--ws) 0 8px,#eceefb 8px 16px);border:1px dashed var(--line);color:var(--muted);font:500 14px var(--fb)}
+.lock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mt{display:flex;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-width:0}
+.mt .n{display:flex;align-items:center;gap:6px;font:500 12px var(--fb);color:var(--muted);white-space:nowrap}
+.mt .n i{width:7px;height:7px;border-radius:50%;flex:none}
+.mt .v{display:flex;align-items:baseline;gap:6px}
+.mt b{font:700 18px/1 var(--fm);font-variant-numeric:tabular-nums}
+.mt.hl{background:color-mix(in srgb,var(--flash) 22%,var(--panel));border-color:color-mix(in srgb,var(--flash) 70%,var(--line))}
+.cell{position:absolute;width:18px;height:18px}
+.dp{width:40px;height:40px;min-width:40px;box-sizing:border-box;margin:0;border-radius:10px;background:#2a2560;border:0;display:grid;place-items:center;padding:0;position:static;transform:none;animation:none;transition:none}
+.dp svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sb{width:36px;height:36px;border-radius:10px;border:2px solid var(--c);display:grid;place-items:center;font:700 16px var(--fd);color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--panel));position:relative}
+.sb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.seg{display:flex;padding:3px;border-radius:12px;background:var(--ws);border:1px solid var(--line)}
+.seg button{flex:1;height:34px;border:0;border-radius:9px;background:transparent;font:500 14px var(--fb);color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(20,18,60,.12)}
+.grp{display:flex;flex-direction:column;gap:8px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+
+<div style="display: flex; gap: 16px; padding: 16px; box-sizing: border-box; min-height: 1010px; direction: rtl; align-items: flex-start">
+
+  <!-- side rail (closed) -->
+  <nav aria-label="המסלול" style="flex: none; width: 64px; box-sizing: border-box; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; align-self: stretch">
+    <span style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); display: grid; place-items: center; margin-bottom: 8px">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="סדנת הבונים"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="4"/></svg>
+    </span>
+    <span class="sb" style="--c: var(--go); background: var(--go); color: #fff">1</span>
+    <span class="sb" style="--c: #b05a00; background: #b05a00; color: #fff; outline: 3px solid color-mix(in srgb,#b05a00 30%,transparent); outline-offset: 2px">5</span>
+    <span class="sb" style="--c: #1666b0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></span>
+    <span class="sb" style="--c: #b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/></svg></span>
+  </nav>
+
+  <!-- right column: the game -->
+  <aside style="flex: 1 1 380px; max-width: 410px; min-width: 340px; display: flex; flex-direction: column; gap: 14px">
+    <section class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span class="label" style="flex: 1">המשחק שלך</span>
+        <button class="ibtn" type="button" aria-label="עצור"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+        <button class="ibtn" type="button" aria-label="צעד אחד"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg></button>
+        <button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; background: var(--go); color: #fff; border: 0; border-radius: 12px; padding: 0 16px; font: 700 15px var(--fb); box-shadow: 0 3px 0 #0e5a3e"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z" fill="#fff"/></svg>הרץ<span style="width: 20px; height: 20px; border-radius: 6px; background: #12b5cb; display: grid; place-items: center; font-weight: 700; font-size: 13px">?</span></button>
+      </div>
+
+      <!-- predict before run -->
+      <div style="border: 2px solid var(--question); border-radius: 14px; padding: 10px 12px; background: color-mix(in srgb,#12b5cb 9%,var(--panel)); display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 32px; height: 32px; border-radius: 10px; background: var(--question); color: #fff; display: grid; place-items: center; font: 700 19px var(--fd); flex: none">?</span>
+          <span><small style="display: block; font-size: 12px; font-weight: 700; color: var(--question)">נחש לפני שמריצים</small><b style="font-weight: 500">מה יקרה כשהראש יעבור על האוכל?</b></span>
+        </div>
+        <div style="display: flex; gap: 6px">
+          <button type="button" style="flex: 1; min-height: 40px; border: 2px solid var(--question); border-radius: 8px; background: color-mix(in srgb,#12b5cb 18%,var(--panel))">יגדל ויקבל נקודה</button>
+          <button type="button" style="flex: 1; min-height: 40px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel)">לא יקרה כלום</button>
+        </div>
+      </div>
+
+      <!-- the device, layout B: board + D-pad -->
+      <div style="background: var(--night); border-radius: 18px; padding: 10px; direction: ltr">
+        <div style="display: flex; align-items: center; justify-content: space-between; color: #fff; padding: 0 4px 8px; font: 500 13px var(--fb)">
+          <span style="display: inline-flex; align-items: center; gap: 5px; font: 700 15px var(--fm)"><svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5" stroke-linejoin="round"/></svg>3</span>
+          <span dir="rtl" style="font: 400 15px var(--fd)">הנחש המהיר</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px">
+          <div style="position: relative; width: 216px; height: 180px; border-radius: 6px; background-color: #2a2560; background-image: linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px); background-size: 18px 18px; flex: none">
+            <span class="cell" style="left: 54px; top: 90px; background: #12b5cb; border-radius: 5px; opacity: .7"></span>
+            <span class="cell" style="left: 72px; top: 90px; background: #12b5cb; border-radius: 5px; opacity: .82"></span>
+            <span class="cell" style="left: 90px; top: 90px; background: #12b5cb; border-radius: 5px; opacity: .92"></span>
+            <span class="cell" style="left: 108px; top: 90px; background: #12b5cb; border-radius: 6px; box-shadow: 0 0 0 2px #1f1b45 inset"></span>
+            <span class="cell" style="left: 113px; top: 94px; width: 4px; height: 4px; border-radius: 50%; background: #1f1b45"></span>
+            <svg class="cell" style="left: 162px; top: 54px" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 10c-4-3-11-.5-11 7.5S10 29 13.5 29c1.4 0 1.9-.7 2.5-.7s1.1.7 2.5.7C22 29 27 25 27 17.5S20 7 16 10z" fill="#E0435B"/><path d="M16 10c0-3 1.5-5 4-6" stroke="#8B5A2B" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="21" cy="6.5" rx="3.5" ry="1.7" fill="#2F9E44" transform="rotate(-25 21 6.5)"/></svg>
+          </div>
+          <div style="flex: none; width: 128px; height: 128px; display: grid; grid-template-columns: 40px 40px 40px; grid-template-rows: 40px 40px 40px; gap: 4px; margin-inline: auto">
+            <span></span>
+            <button class="dp" type="button" aria-label="למעלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            <span></span>
+            <button class="dp" type="button" aria-label="שמאלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <span style="border-radius: 50%; background: #1f1b45; border: 2px solid #2a2560"></span>
+            <button class="dp" type="button" aria-label="ימינה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <span></span>
+            <button class="dp" type="button" aria-label="למטה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+            <span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- game memory -->
+      <div style="background: var(--ws); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 8px" class="label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>זיכרון המשחק
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <div class="mt"><span class="n"><svg width="13" height="13" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5" stroke-linejoin="round"/></svg>נקודות</span><span class="v"><b>3</b></span></div>
+          <div class="mt hl"><span class="n"><i style="background: #c2410c"></i>x</span><span class="v"><b>6</b><small style="font-size: 11px; color: var(--muted)">היה 5</small></span></div>
+          <div class="mt"><span class="n"><i style="background: #1666b0"></i>y</span><span class="v"><b>5</b></span></div>
+          <div class="mt"><span class="n"><i style="background: #b4245b"></i>אורך</span><span class="v"><b>4</b></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Biti -->
+    <div style="display: flex; gap: 10px; align-items: flex-start">
+      <svg width="58" height="58" viewBox="0 0 52 52" role="img" aria-label="ביטי" style="flex: none"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>
+      <div style="flex: 1; border: 3px solid var(--accent); border-radius: 16px; padding: 10px 12px; background: color-mix(in srgb,var(--accent) 8%,var(--panel))">
+        <small style="color: var(--muted)">שלב א׳ · משימה 5</small>
+        <div style="font: 400 17px var(--fd)">אוכלים וגדלים</div>
+        <div style="font-weight: 500">הנחש אוכל, אבל לא גדל. מה חסר בכלל?</div>
+        <div style="display: flex; gap: 6px; margin-top: 8px">
+          <button class="ibtn" type="button" aria-label="מה זה אומר?" style="width: 34px; height: 34px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17h.01"/></svg></button>
+          <button class="ibtn" type="button" aria-label="רמז" style="width: 34px; height: 34px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- middle: build area, one step top to bottom -->
+  <section class="card" aria-label="אזור הבנייה" style="flex: 999 1 560px; min-width: 0; padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <h3 style="margin: 0; flex: 1; font: 400 21px var(--fd)">אזור הבנייה</h3>
+      <button class="ibtn" type="button" aria-label="מצב מתכנת"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3.5"/><rect x="5" y="12" width="14" height="8" rx="1.5"/><path d="M3 22h18"/></svg></button>
+      <button class="ibtn" type="button" aria-label="התחל מחדש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb,#b05a00 8%,var(--panel)); border: 1px solid color-mix(in srgb,#b05a00 30%,var(--line)); font: 500 14px var(--fb)">
+      <span style="width: 28px; height: 28px; border-radius: 8px; background: #b05a00; display: grid; place-items: center; flex: none"><svg class="g" style="width: 18px; height: 18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></span>
+      כל צעד במשחק עובר על הכללים מלמעלה למטה
+    </div>
+
+    <div>
+      <!-- 1. press -->
+      <div class="phase">
+        <span class="pnum">1</span>
+        <div class="ph"><span class="b" style="background: #0b6e7c"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg></span><h4>כשלוחצים</h4></div>
+        <div class="rules">
+          <div class="rule"><span class="num">1</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg></span><span class="l">לוחצים ↑</span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg></span><span class="l">פנה ↑</span></span></div>
+          </div>
+          <div class="rule"><span class="num">2</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/></svg></span><span class="l">לוחצים ↓</span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span><span class="l">פנה ↓</span></span></div>
+          </div>
+          <div class="rule"><span class="num">3</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8M12.5 8.5L16 12l-3.5 3.5"/></svg></span><span class="l">לוחצים →</span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="l">פנה →</span></span></div>
+          </div>
+          <div class="rule"><span class="num">4</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M16 12H8M11.5 8.5L8 12l3.5 3.5"/></svg></span><span class="l">לוחצים ←</span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #1666b0"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></span><span class="l">פנה ←</span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. move: fixed by the template -->
+      <div class="phase">
+        <span class="pnum" style="background: var(--ws)">2</span>
+        <div class="lock" style="background: var(--ws); border-style: solid; color: var(--ink)">
+          <span class="t" style="--c: #1666b0; height: 32px"><span class="s" style="width: 32px"><svg class="g" style="width: 18px; height: 18px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="l" style="font-size: 13px">הנחש זז משבצת</span></span>
+          <span style="color: var(--muted); font-size: 13px">קורה לבד בכל צעד</span>
+        </div>
+      </div>
+
+      <!-- 4. touch -->
+      <div class="phase">
+        <span class="pnum" style="border-color: var(--flash); background: var(--flash); color: var(--ink)">3</span>
+        <div class="ph"><span class="b" style="background: #157a55"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><path d="M19.5 9.6c-2-1.3-4.3 0-4.3 3.2s1.8 5.2 3.3 5.2c.6 0 .7-.3 1-.3s.4.3 1 .3c1.5 0 3.3-2 3.3-5.2s-2.3-4.5-4.3-3.2z"/><path d="M19.5 9.6c0-1.2.6-2.1 1.7-2.6"/></svg></span><h4>כשנוגעים</h4></div>
+        <div class="rules">
+          <div class="rule" style="outline: 3px solid var(--flash); outline-offset: 2px">
+            <span style="position: absolute; top: -10px; left: 14px; padding: 1px 8px; border-radius: 999px; background: var(--flash); font: 700 11px var(--fb)">רץ עכשיו</span>
+            <span class="num">1</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #157a55"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><path d="M19.5 9.6c-2-1.3-4.3 0-4.3 3.2s1.8 5.2 3.3 5.2c.6 0 .7-.3 1-.3s.4.3 1 .3c1.5 0 3.3-2 3.3-5.2s-2.3-4.5-4.3-3.2z"/><path d="M19.5 9.6c0-1.2.6-2.1 1.7-2.6"/></svg></span><span class="l">הראש נוגע באוכל</span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span>
+              <span class="t" style="--c: #a34f00"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M19.5 8v8M15.5 12h8"/></svg></span><span class="l">נקודות +1</span></span>
+              <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              <span class="slot" style="border-color: var(--accent); color: var(--accent); background: color-mix(in srgb,var(--accent) 6%,var(--panel))">+ פעולה</span>
+              <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              <span class="t" style="--c: #8a4fd6"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9c-3-2-7 0-7 5s3 8 5 8c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z"/><path d="M9 9c0-2 1-3.5 2.5-4"/><path d="M19 2v6M16 5h6"/></svg></span><span class="l">אוכל חדש</span></span>
+            </div>
+          </div>
+          <div class="rule"><span class="num">2</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #157a55"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><rect x="16" y="8.5" width="3" height="7" rx="1.2"/><rect x="20.3" y="8.5" width="3" height="7" rx="1.2"/></svg></span><span class="l">הראש נוגע בגוף</span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span><span class="t" style="--c: #c0392b"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg></span><span class="l">סוף המשחק</span></span></div>
+          </div>
+          <button type="button" class="add">+ כלל חדש</button>
+        </div>
+      </div>
+
+      <!-- 5. every step: empty -->
+      <div class="phase">
+        <span class="pnum">4</span>
+        <div class="ph"><span class="b" style="background: #b05a00"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></span><h4>בכל צעד</h4></div>
+        <div style="height: 48px; border-radius: 12px; border: 1.5px dashed var(--line); display: grid; place-items: center; color: var(--muted); font: 500 14px var(--fb)">גרור לכאן פעולה</div>
+      </div>
+
+      <!-- 6. checks -->
+      <div class="phase last">
+        <span class="pnum">5</span>
+        <div class="ph"><span class="b" style="background: #a34f00"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1-3.8-3.5 5.1-.6z"/><path d="M5 21h14"/></svg></span><h4>בדיקות</h4></div>
+        <div class="rules">
+          <div class="rule"><span class="num">1</span><span class="kw">כאשר</span>
+            <span class="t" style="--c: #a34f00"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1-3.8-3.5 5.1-.6z"/><path d="M5 21h14"/></svg></span><span class="l">נקודות מגיעות ל-<b style="font-family: var(--fm); margin-inline-start: 2px">10</b></span></span>
+            <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+            <div class="then"><span class="kw">אז</span>
+              <span class="t" style="--c: #0b6e7c"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg></span><span class="l">מהירות +1</span></span>
+              <svg class="sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              <span class="t" style="--c: #5b3fe6"><span class="s"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><span class="l">הודעה: ״יותר מהר!״</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- left column: goal + actions -->
+  <aside style="flex: 1 1 280px; max-width: 300px; display: flex; flex-direction: column; gap: 14px">
+    <div style="background: var(--night); color: #fff; border-radius: 16px; padding: 14px 16px">
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1F1B45"/><circle cx="16" cy="16" r="10" fill="none" stroke="#FFD84D" stroke-width="2.5"/><circle cx="16" cy="16" r="5" fill="none" stroke="#FFD84D" stroke-width="2.5"/><circle cx="16" cy="16" r="1.8" fill="#FFD84D"/></svg>
+        <span style="font: 400 19px var(--fd); flex: 1">המטרה</span>
+        <b style="background: rgba(255,255,255,.14); border-radius: 999px; padding: 2px 10px; font-size: 13px">1/3</b>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 6px; background: #2bc48a; display: grid; place-items: center; flex: none"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>הנחש אוכל ומקבל נקודה</div>
+        <div style="display: flex; align-items: center; gap: 10px; color: #e9e6ff"><span style="width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.4); box-sizing: border-box; flex: none"></span>הנחש גדל כשהוא אוכל</div>
+        <div style="display: flex; align-items: center; gap: 10px; color: #e9e6ff"><span style="width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.4); box-sizing: border-box; flex: none"></span>10 נקודות → יותר מהר</div>
+      </div>
+    </div>
+
+    <section class="card" aria-label="פעולות" style="padding: 14px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font: 400 19px var(--fd)">פעולות</span>
+        <span class="label">גרור לכלל</span>
+      </div>
+      <div class="seg" role="tablist" aria-label="סוג">
+        <button type="button" role="tab" aria-selected="false">כאשר</button>
+        <button type="button" role="tab" aria-selected="true" class="on">אז</button>
+      </div>
+
+      <div class="grp">
+        <span class="label">תנועה</span>
+        <div class="tiles">
+          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg></span><span class="l">פנה ↑</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg></span><span class="l">פנה ↓</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="l">פנה →</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #1666b0"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></span><span class="l">פנה ←</span><span class="grip"></span></span>
+        </div>
+      </div>
+
+      <div class="grp">
+        <span class="label">הגוף</span>
+        <div class="tiles">
+          <span class="tt" style="--c: #c2410c; border: 2px solid var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="7" width="10" height="10" rx="4"/><circle cx="7.6" cy="11" r="1.3" fill="#fff" stroke="none"/><path d="M19 8v8M15 12h8"/></svg></span><span class="l">גדל ב-1</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #c2410c"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="7" width="10" height="10" rx="4"/><circle cx="7.6" cy="11" r="1.3" fill="#fff" stroke="none"/><path d="M15 12h8"/></svg></span><span class="l">קטן ב-1</span><span class="grip"></span></span>
+        </div>
+        <span style="align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 11px var(--fb); margin-top: -4px">חדש בשלב הזה</span>
+      </div>
+
+      <div class="grp">
+        <span class="label">המשחק</span>
+        <div class="tiles">
+          <span class="tt" style="--c: #8a4fd6"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9c-3-2-7 0-7 5s3 8 5 8c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z"/><path d="M9 9c0-2 1-3.5 2.5-4"/><path d="M19 2v6M16 5h6"/></svg></span><span class="l">אוכל חדש</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #a34f00"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M19.5 8v8M15.5 12h8"/></svg></span><span class="l">נקודות +1</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #0b6e7c"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M12 6l6 6-6 6"/></svg></span><span class="l">מהירות +1</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #5b3fe6"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><span class="l">הודעה</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #c0392b"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg></span><span class="l">סוף המשחק</span><span class="grip"></span></span>
+          <span class="tt" style="--c: #157a55"><span class="s"><svg class="g g24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4"/></svg></span><span class="l">ניצחון</span><span class="grip"></span></span>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+</body>
+</html>
