@@ -1,5 +1,7 @@
 # QA standard for Kids Lab content
 
+**Every check here is general: it must work for every project and mission we will make (Snake, Whack-a-Mole, Flappy, and later ones), never a special case for one mission.** A project joins the QA by giving its missions (goals, starter, reference answer, play policies) and its engine; the checks run on that data.
+
 Every mission (level) in every project passes this before a kid sees it. Snake is the first project to go through it.
 
 A mission is **ready** only when every check below passes. The automatic checks run in the browser (`#selftest`, see §5); the manual checks are done by a person playing the mission.
@@ -35,6 +37,7 @@ Rules for the flow:
 | C8 Biti covers the flow | Intro, predict, hint, concept, nudge(s), win all exist |
 | C9 Every free choice can reach the goal | Each option the kid may pick (every color, every food including the default, any name, any message text) ticks its goal. A goal checks that the kid **made** a choice, never that he picked something other than the default. (A goal that names a value, like "win at 10", is not a free choice) |
 | C10 Numbers in goals | Keeping the current value counts as a choice. A goal that names a number ("win at 10") ticks with that number only; for every other number in the mission, every value the kid can pick still reaches the goals. Tested for every number in every mission |
+| C11 One continuous game, no dead ends | The kid can finish the mission in **one game**, without pressing restart while the game is still running (starting a new game after game over / win is fine). Tested by playing randomly for a while at 40 random moments and then checking the goals can still all be reached in the same game. A mission that can get stuck (e.g. only ↑ and ↓ exist, so after turning up the kid can never go down) fails |
 
 ## 3. Building checks (does every build option work?)
 
@@ -61,10 +64,19 @@ Rules for the flow:
 
 ## 5. How to run
 
-- **Automatic**: open the mockup with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8, C9, C10, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/rule-editor.html#selftest"`.
+- **Automatic**: open the mockup with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8, C9, C10, C11, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/rule-editor.html#selftest"`.
 - **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
 - A failing check is a bug in the content or the platform, never "the kid's fault".
 
 ## 6. Snake QA log
 
 See `docs/QA-snake.md` for the latest run and the issues it found.
+
+## 7. The bug rule (how we keep getting it right)
+1. A bug found by a person means the QA had a hole.
+2. **First** write a general check that catches that *kind* of bug in any mission, and see it **fail** on the current version.
+3. Then fix the content or the code, and see the check pass.
+4. Log it in the project's QA log: what the kid saw, the check added, the fix.
+
+## 8. Code freeze
+A freeze is a git tag on a version where the full QA passes. After a freeze, only bug fixes go in (each following §7) until we decide to open new work. Every freeze is listed in the project's QA log with its check count.

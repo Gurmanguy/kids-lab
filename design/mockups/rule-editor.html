@@ -573,8 +573,8 @@ const STAGES=[
 const BRAIN4=()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left")];
 const SOL={
   1:()=>[],
-  2:()=>[R("press_up","turn_up"),R("press_down","turn_down")],
-  3:()=>[...SOL[2](),R("press_right","turn_right"),R("press_left","turn_left")],
+  2:()=>[R("press_right","turn_right"),R("press_up","turn_up"),R("press_down","turn_down")],
+  3:()=>[...SOL[2](),R("press_left","turn_left")],
   4:()=>[...SOL[3](),R("touch_food","score_add","food_new")],
   5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),Rn("score_at",5,"speed_up","message")],
   6:()=>[...SOL[5](),R("touch_body","game_over"),Rn("score_at",10,"win")],
@@ -592,26 +592,27 @@ const LEVELS=[
    goals:[{t:"נתת שם למשחק",test:(ST,D)=>ST.picked.name&&!!D.name.trim()},{t:"בחרת צבע לנחש",test:ST=>ST.picked.color},{t:"בחרת אוכל",test:ST=>ST.picked.food}],
    qa:{runs:[{policy:"none",steps:5}]} },
 
- { n:2, st:1, title:"ראש שזז", mode:"manual",
+ { n:2, st:1, title:"ראש שזז", mode:"manual", carry:()=>[R("press_right","turn_right")], focus:["press_right","press_up","press_down"],
    concept:"אירוע: משהו שקורה, כמו לחיצה על חץ. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.",
-   intro:"הנחש זז ימינה לבד, ואין לו שום כלל. בנה כלל ל-↑ וכלל ל-↓.",
+   intro:"הנחש זז ימינה לבד. יש כלל אחד לדוגמה, ל-→. בנה כלל ל-↑ וכלל ל-↓.",
    predict:{q:"מה יקרה כשתלחץ ↓?",opts:[{t:"הנחש יפנה למטה",id:"turn"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.dirs.has("down")?"turn":"none", script:{1:"down"}, steps:4},
-   hint:"גרור ״לוחצים ↑״ לאזור ״כשלוחצים״, ולתוכו ״פנה ↑״. אותו דבר ל-↓.",
+   hint:"גרור ״לוחצים ↑״ לאזור ״כשלוחצים״, ולתוכו ״פנה ↑״. אותו דבר ל-↓. כמו הכלל של →.",
    win:"בנית כללים: כאשר לוחצים, אז הנחש פונה!",
    phases:["press","move"], palette:{when:["press_up","press_down"],do:["turn_up","turn_down"]}, newIds:["press_up","press_down","turn_up","turn_down"],
    goals:[{t:"הנחש פונה למעלה",test:ST=>ST.dirs.has("up")},{t:"הנחש פונה למטה",test:ST=>ST.dirs.has("down")}],
-   nudges:[{when:(ev,S,ST,rules)=>ev.input&&!rules.some(r=>r.when==="press_"+ev.input&&r.do.length),t:"לחצת ולא קרה כלום. אין עדיין כלל ללחיצה הזו."}],
-   qa:{runs:[{policy:"script",steps:4,script:{1:"up"}},{policy:"script",steps:4,script:{1:"down"}}]} },
+   nudges:[{when:(ev,S,ST,rules)=>ev.input&&!rules.some(r=>r.when==="press_"+ev.input&&r.do.length),t:"לחצת ולא קרה כלום. אין עדיין כלל ללחיצה הזו."},
+           {when:(ev,S)=>ev.input&&ev.input===OPP[S.dir]&&!ev.turned,t:"הנחש לא חוזר אחורה לתוך עצמו. פנה קודם →, ואז נסה שוב."}],
+   qa:{runs:[{policy:"script",steps:8,script:{1:"up",3:"right",5:"down"}}]} },
 
  { n:3, st:1, title:"כיוון וחצים", mode:"manual",
    concept:"הנחש לא יכול לחזור אחורה לתוך עצמו. אם הוא זז ימינה ולוחצים ←, המחשב מתעלם.",
-   intro:"יש כללים ל-↑ ול-↓. בנה כללים ל-→ ול-←, ונסה לזוז לכל הכיוונים.",
+   intro:"יש כללים ל-→, ↑ ו-↓. בנה כלל ל-←, ונסה לזוז לכל הכיוונים.",
    predict:{q:"הנחש זז ימינה ותלחץ ←. מה יקרה?",opts:[{t:"יפנה שמאלה",id:"turn"},{t:"ימשיך ימינה",id:"keep"}],right:"keep",
             check:ST=>ST.dirs.has("left")?"turn":"keep", script:{1:"left"}, steps:3, rules:"solution"},
-   hint:"גרור ״לוחצים →״ ו״לוחצים ←״ ל״כשלוחצים״, ולכל אחד את ה״פנה״ שלו. כדי לפנות שמאלה, פנה קודם למעלה.",
+   hint:"גרור ״לוחצים ←״ ל״כשלוחצים״, ולתוכו ״פנה ←״. כדי לפנות שמאלה, פנה קודם למעלה או למטה.",
    win:"עכשיו הנחש זז לכל הכיוונים, ולא נכנס לתוך עצמו!",
-   phases:["press","move"], palette:{when:["press_right","press_left"],do:["turn_right","turn_left"]}, newIds:["press_right","press_left","turn_right","turn_left"],
+   phases:["press","move"], palette:{when:["press_left"],do:["turn_left"]}, newIds:["press_left","turn_left"],
    goals:[{t:"הנחש זז שמאלה",test:ST=>ST.dirs.has("left")},{t:"הנחש זז לכל הכיוונים",test:ST=>ST.dirs.size===4}],
    nudges:[{when:(ev,S,ST)=>ev.input==="left"&&S.dir==="right"&&!ev.turned,t:"הנחש זז ימינה, אז ← היא אחורה. פנה קודם למעלה או למטה."}],
    qa:{runs:[{policy:"script",steps:10,script:{1:"up",3:"left",5:"down",7:"right"}}]} },
@@ -1064,6 +1065,23 @@ function simRun(lv, rs, run, ST0){
   }
   return {S:S0, ST:st, ex};
 }
+// can the kid still reach every goal from this moment, without restarting a running game?
+function cloneS(S){ return {...S, snake:S.snake.map(a=>[...a]), food:[...S.food], queue:[], rng:xorshift(S.steps*31+7)}; }
+function cloneST(st){ return {...st, dirs:new Set(st.dirs), picked:{...st.picked}, speedAt:[...st.speedAt]}; }
+function canFinish(lv, S0, st0, rr){
+  const allDone=st=>lv.goals.every(g=>g.test(st,D));
+  for(const plan of [["spin","careful","crash"],["greedy","careful","crash"],["careful","crash","careful"],["crash","careful","careful"]]){
+    let S=cloneS(S0), st=cloneST(st0);
+    for(const pol of plan){
+      for(let i=1;i<=400&&!S.over&&!S.won;i++){ const inp = pol==="spin" ? ["right","down","left","up"][i%4] : policyInput(pol,S,i);
+        addStats(st,S,engineStep(S,rr,lv,inp),"manual"); if(allDone(st)) return true; }
+      if(!S.over&&!S.won) break;      // still running: restarting would not be fair
+      S=newState();                    // the game ended: starting a new one is what a kid does
+    }
+    if(allDone(st)) return true;
+  }
+  return false;
+}
 function selftest(){
   QA=true; SAVE={}; DONE=new Set(); D={name:"הנחש שלי",color:"cyan",food:"apple"};
   const out=[], fail=[]; const ok=(c,msg)=>{ out.push((c?"PASS ":"FAIL ")+msg); if(!c) fail.push(msg); };
@@ -1084,15 +1102,25 @@ function selftest(){
     ok(lv.goals.every(g=>g.t.length<=30), tag+" C6 goals ≤ 30 chars");
     ok(!!(lv.intro&&lv.hint&&lv.concept&&lv.win), tag+" C8 Biti intro/hint/concept/win");
     // C1 + C2 by simulation
-    const play=(rs, design, runs, picked)=>{ let st=newStats(), ex=[]; if(picked) st.picked={name:true,color:true,food:true};
+    let restartBad=false;
+    const play=(rs, design, runs, picked)=>{ let st=newStats(), ex=[], live=false; if(picked) st.picked={name:true,color:true,food:true};
       for(const run of runs||lv.qa.runs){
         if(run.train){ const m=trainModel(ex); st.trained=true; rs=rs.concat(m.rules); continue; }
-        const r=simRun(lv,rs,run,st); st=r.ST; ex=ex.concat(r.ex); st.examples=ex.length; }
+        if(live && !run.learned && lv.mode!=="design") restartBad=true;
+        const r=simRun(lv,rs,run,st); st=r.ST; ex=ex.concat(r.ex); st.examples=ex.length; live=!r.S.over&&!r.S.won; }
       return lv.goals.map(g=>!!g.test(st, design)); };
     const startD={name:"הנחש שלי",color:"cyan",food:"apple"};
-    const sg=play(lv.starter(), startD, lv.qa.starterRuns, false), og=play(lv.solution(), lv.solDesign||startD, null, true);
+    const sg=play(lv.starter(), startD, lv.qa.starterRuns, false); restartBad=false; const og=play(lv.solution(), lv.solDesign||startD, null, true);
     ok(!sg.every(Boolean), tag+" C1 starter is not solved ("+sg.map(b=>b?"✓":"·").join("")+")");
     ok(og.every(Boolean), tag+" C2 solution reaches all goals ("+og.map(b=>b?"✓":"·").join("")+")");
+    ok(!restartBad, tag+" C11 the reference play never restarts a game that is still running");
+    // C11 (b) no dead ends: play randomly for a while, then the kid must still be able to finish in the SAME game
+    if(lv.mode==="manual"){ let dead=0; const rr=withIds(lv.solution()), rnd=xorshift(99+lv.n);
+      for(let t=0;t<40;t++){ const S0=newState(), st0=newStats(), k=1+rnd()%30;
+        for(let i=0;i<k&&!S0.over&&!S0.won;i++){ const inp=[null,"up","down","left","right"][rnd()%5]; addStats(st0,S0,engineStep(S0,rr,lv,inp),"manual"); }
+        if(S0.over||S0.won) continue;
+        if(!canFinish(lv,S0,st0,rr)) dead++; }
+      ok(dead===0, tag+` C11 no dead ends: from 40 random moments the kid can still finish without restarting (${dead} dead ends)`); }
     // C9/C10 across all missions: every value of every number the kid can change
     lv.solution().forEach((r,ri)=>{ const ns=T[r.when].ns; if(!ns) return; const orig=r.n??T[r.when].n;
       for(const v of ns){ const alt=lv.solution().map((x,xi)=>xi===ri?{...x,n:v}:x), res=play(alt, lv.solDesign||startD, null, true), all=res.every(Boolean);
