@@ -3,7 +3,7 @@
 System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 380 of 380 checks** (`design/platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 397 of 397 checks** (`design/platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -40,6 +40,8 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C13 | Mission 2 still felt broken: after turning up, ↓ was refused (no reverse) | New check C13 (after any press-goal, the other press-goals work at once; failed on freeze-1). Mission 2 goals: up, then back right (kid builds ↑ and →); mission 3: kid builds ↓ and ← |
 | B9 | Rules from earlier missions were folded away, and the code view left out phases the mission did not use: late missions looked almost empty | Every rule and its phase are always shown (inactive arrows in autoplay say so); the code view has all of them. New checks B9 (all rules on screen) and B6 (all rules in the code) |
 | C14 | Moving to mission 3 did not show the finished mission 2: each mission kept its own copy, saved the first time it was opened (a peek ahead froze an empty copy), and the browser kept old saves | New check C14 (failed in all missions 2→9 first). Fix: one program per session that every mission shows and adds to; skipped missions are filled in for that view only; nothing saved between page loads |
+| P3 | The message tile stuck out of its rule box (missions 6–9) | New automatic check P3 (failed on the old layout first); the THEN box now grows to fit |
+| C14 | A skipped mission 5 brought back its message as "כל הכבוד!" instead of "יותר מהר!" | The text is part of the rule in the reference answer |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)

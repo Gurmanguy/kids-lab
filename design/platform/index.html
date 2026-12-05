@@ -66,7 +66,7 @@ button:disabled{cursor:default}
 .pn:hover{border-color:var(--c)}
 #say .ar,#pq .ar,.opts .ar,.gi .ar{width:1.15em;height:1.15em;vertical-align:-.2em;margin:0 .1em;stroke-width:3}
 .ar{width:20px;height:20px;flex:none;fill:none;stroke:var(--c,currentColor);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-inline-start:2px}
-.msg{width:110px;height:26px;border-radius:7px;border:1.5px dashed color-mix(in srgb,var(--c) 55%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--panel));padding:0 6px;font:500 14px var(--fb);color:var(--ink)}
+.msg{width:96px;height:26px;border-radius:7px;border:1.5px dashed color-mix(in srgb,var(--c) 55%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--panel));padding:0 6px;font:500 14px var(--fb);color:var(--ink)}
 .msg:focus{outline:none;border-style:solid;border-color:var(--c)}
 .x{position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:700 12px/20px var(--fb);padding:0;display:none;z-index:2}
 .t:hover>.x,.rule:hover>.x{display:block}
@@ -81,6 +81,16 @@ button:disabled{cursor:default}
 .rule{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
 .rule.fire{outline:3px solid var(--flash);outline-offset:2px}
 .rule.off{opacity:.45;filter:grayscale(.6)}
+.phase.mini{padding-bottom:12px}
+.minih{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 10px;margin:0;cursor:pointer;text-align:start;opacity:.8}
+.minih:hover{opacity:1;border-color:var(--accent)}
+.minih h4{font-size:16px!important}
+.mini-ic{display:flex;gap:3px;flex-wrap:wrap;margin-inline-start:6px}
+.mini-ic span{width:20px;height:20px;border-radius:6px;display:grid;place-items:center}
+.cnt{margin-inline-start:auto;color:var(--muted);font:500 13px var(--fb)}
+.chev{color:var(--muted)}
+.phase.mini.cur .minih{border-color:var(--flash);box-shadow:0 0 0 2px var(--flash)}
+.fold{margin-inline-start:auto;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:500 12px var(--fb)}
 .rule .now{position:absolute;top:-10px;left:14px;padding:1px 8px;border-radius:999px;background:var(--flash);font:700 11px var(--fb);display:none}
 .rule.fire .now{display:block}
 .rule>.x{top:50%;margin-top:-10px;left:-10px}
@@ -90,7 +100,7 @@ button:disabled{cursor:default}
 .kw{font:700 12px var(--fb);color:var(--muted);flex:none}
 .arrow{width:32px;height:32px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none;box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .arrow svg{width:20px;height:20px;fill:none;stroke:var(--panel);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.then{flex:1 1 0;min-width:170px;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--ws);border:1.5px solid var(--line)}
+.then{flex:1 1 0;min-width:min-content;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--ws);border:1.5px solid var(--line)}
 .then.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
 .then.full.over{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--panel))}
 .sep{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -235,10 +245,6 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 @keyframes bob{50%{transform:translateY(-4px)}}
 .lghost{height:44px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font:500 15px var(--fb)}
 .lghost:hover{border-color:var(--accent)}
-.lsoon{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--panel);border:1px dashed var(--line);color:var(--muted);font-size:14px;transition:box-shadow .3s}
-.lsoon .ci{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff}
-.lsoon .ci svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
-.lsoon.ping{box-shadow:0 0 0 4px rgba(180,36,91,.35)}
 @media (prefers-reduced-motion:reduce){.lbot,.lgo{animation:none}.lbubble p{animation:none;opacity:1}}
 /* QA report */
 #qaOut{position:fixed;z-index:99;inset:10px 10px auto auto;max-width:720px;max-height:80vh;overflow:auto;margin:0;padding:14px;border-radius:12px;background:#111;color:#bfffcf;font:12px/1.5 var(--fm);direction:ltr;text-align:left;white-space:pre-wrap}
@@ -284,7 +290,6 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
       <button type="button" class="lgo" id="homeGo"></button>
       <button type="button" class="lghost" id="homeRestart" hidden>להתחיל ממשימה 1</button>
     </div>
-    <div class="lsoon" id="promptCard"><span class="ci" style="background:#b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4z"/></svg></span>בקרוב: <b>המתכון לפרומפט</b></div>
   </div>
 </section>
 
@@ -576,7 +581,7 @@ const SOL={
   2:()=>[R("press_up","turn_up"),R("press_right","turn_right")],
   3:()=>[...SOL[2](),R("press_down","turn_down"),R("press_left","turn_left")],
   4:()=>[...SOL[3](),R("touch_food","score_add","food_new")],
-  5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),Rn("score_at",5,"speed_up","message")],
+  5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),{...Rn("score_at",5,"speed_up","message"),text:"יותר מהר!"}],
   6:()=>[...SOL[5](),R("touch_body","game_over"),Rn("score_at",10,"win")],
   7:()=>[...SOL[6](),...BRAIN4()],
   8:()=>[...SOL[6]().map(r=>r.do.includes("win")?{...r,n:20}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
@@ -743,7 +748,7 @@ let examples=[], model=null, learnMode="collect", showCode=false;
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
 function openLevel(lv, fresh, quiet){
-  stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect";
+  stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; openPh={};
   if(fresh && SNAP[lv.n]){ rules=withIds(SNAP[lv.n]); PROG=plain(rules); EDITED[lv.n]=false; }
   else { rules=withIds(viewFor(lv)); if(!EDITED[lv.n]) SNAP[lv.n]=plain(rules); }
   if(lv.mode==="design" && fresh) D={name:"הנחש שלי",color:"cyan",food:"apple"};
@@ -793,6 +798,9 @@ function ruleHTML(r,i){
     <div class="then ${r.do.length>=3||r.learned?"full":""} ${r.do.length?"":"empty"}" data-then="${r.id}"><span class="kw">אז</span>${acts.join(SEP)}${slot}</div></div>`;
 }
 // a phase is shown when the mission uses it or the kid already has rules in it (all earlier work stays visible)
+// the phases this mission works on: where its new triggers go, where the rules it asks to change live, and for learning: keys + brain
+function relevantPh(){ const s=new Set(LV.palette.when.map(w=>T[w].ph)); (LV.focus||[]).forEach(w=>s.add(T[w].ph)); if(LV.mode==="learn"){ s.add("press"); s.add("brain"); } return s; }
+let openPh={};
 const shownPhases=()=>PH.filter(p=>LV.phases.includes(p.id) || (LV.mode!=="design" && rules.some(r=>T[r.when].ph===p.id)) || (p.fixed && LV.mode!=="design" && rules.length));
 function renderBuild(noSave){
   const design=LV.mode==="design";
@@ -805,9 +813,15 @@ function renderBuild(noSave){
     if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR(A.turn_right,"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
     const all=rules.filter(r=>T[r.when].ph===p.id), rs=all;
     const canDrop=LV.palette.when.some(w=>T[w].ph===p.id);
+    // focus: a phase this mission doesn't work on is minimized to one line (its rules still run, and open with a click)
+    if(!relevantPh().has(p.id) && all.length && !openPh[p.id])
+      return `<div class="phase mini" data-ph="${p.id}"><span class="pnum">${k}</span>
+        <button type="button" class="ph minih" data-open="${p.id}" title="פתח"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>
+        <span class="mini-ic">${all.map(r=>`<span style="background:${CAT[T[r.when].cat]}">${glyph(T[r.when].icon,"width:13px;height:13px")}</span>`).join("")}</span>
+        <span class="cnt">${all.length} כללים</span><span class="chev" aria-hidden="true">▾</span></button></div>`;
     const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· המוח שכתבת כבוי. כאן יופיע מה שהנחש למד ממך</small>" : p.id==="press"&&LV.mode==="auto" ? "<small>· לא פועל כשהנחש משחק לבד</small>" : "";
     return `<div class="phase" data-ph="${p.id}"><span class="pnum">${k}</span>
-      <div class="ph"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>${sub}</div>
+      <div class="ph"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>${sub}${openPh[p.id]&&!relevantPh().has(p.id)?`<button type="button" class="fold" data-close="${p.id}">▴ הקטן</button>`:""}</div>
       <div class="rules">${rs.map(r=>ruleHTML(r,all.indexOf(r))).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!all.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
   }).join("");
   renderCode(); if(!noSave) persist();
@@ -905,6 +919,8 @@ document.addEventListener("click",e=>{
   const a=e.target.closest("[data-rm-act]"), r=e.target.closest("[data-rm-rule]"), n=e.target.closest("[data-n]");
   if(a){ const [id,j]=a.dataset.rmAct.split(":"); rules.find(x=>x.id==id).do.splice(+j,1); renderBuild(); }
   else if(r){ rules=rules.filter(x=>x.id!=r.dataset.rmRule); renderBuild(); }
+  else if(e.target.closest("[data-open]")){ openPh[e.target.closest("[data-open]").dataset.open]=true; renderBuild(true); }
+  else if(e.target.closest("[data-close]")){ openPh[e.target.closest("[data-close]").dataset.close]=false; renderBuild(true); }
   else if(n){ const rr=rules.find(x=>x.id==n.dataset.n), ns=T[rr.when].ns; rr.n=ns[(ns.indexOf(rr.n)+1)%ns.length]; renderBuild(); }
 });
 $("#codeBtn").onclick=()=>{ showCode=!showCode; renderCode(); };
@@ -1039,7 +1055,6 @@ function showHome(prompt){
   $("#homeRestart").hidden=!DONE.size;
   $("#ljourney").innerHTML=STAGES.map((st,i)=>{ const ls=LEVELS.filter(l=>l.st===i), d=ls.filter(l=>DONE.has(l.n)).length;
     return `<li style="--c:${st.col}"><span class="jn">${i+1}</span><span class="jd">${d}/${ls.length}</span><span class="ji">${glyph(JOURNEY[i][0],"width:20px;height:20px")}</span><b>${st.name}</b><small>${JOURNEY[i][1]}</small></li>`; }).join("");
-  const pc=$("#promptCard"); pc.classList.toggle("ping",!!prompt); if(prompt) setTimeout(()=>pc.classList.remove("ping"),1600);
   startDemo();
 }
 function startDemo(){
@@ -1173,7 +1188,15 @@ function selftest(){
       const mi=document.querySelector("[data-msg]"); if(mi){ mi.value="אלוף!"; mi.dispatchEvent(new Event("input",{bubbles:true}));
         const mr=rules.find(r=>r.id==mi.dataset.msg), ev={fired:[]}; doAct(newState(),"message",ev,lv,mr); ok(mr.text==="אלוף!" && ev.msg==="אלוף!" && $("#code").textContent.includes("אלוף!"), tag+" B8 kid edits the message and the game shows it");
         for(const txt of ["אלוף!","x","יאללה"]){ const st=newStats(), S0=newState(), e2={fired:[],msg:null}; doAct(S0,"message",e2,lv,{text:txt}); addStats(st,S0,e2,"manual"); ok(lv.goals.every(g=>!/הודעה/.test(g.t)||g.test(st)), tag+` C9 message '${txt}' ticks the message goal`); } }
-      ok(document.querySelectorAll("#phases .rule").length===rules.length, tag+" B9 every rule (earlier missions too) is shown in the build area");
+      { const minis=[...document.querySelectorAll("[data-open]")].map(b=>b.dataset.open);
+        ok(minis.every(ph=>!relevantPh().has(ph)), tag+" F1 only phases this mission does not work on are minimized");
+        ok([...relevantPh()].every(ph=>!rules.some(r=>T[r.when].ph===ph) || document.querySelector(`.phase[data-ph="${ph}"] .rule`)), tag+" F1 the phases this mission works on are open");
+        minis.forEach(ph=>document.querySelector(`[data-open="${ph}"]`).click());
+        ok(document.querySelectorAll("#phases .rule").length===rules.length, tag+" B9 every rule is reachable (minimized phases open with a click)");
+        const inside=(c,b)=>c.left>=b.left-1&&c.right<=b.right+1&&c.top>=b.top-1&&c.bottom<=b.bottom+1, spill=[];
+        document.querySelectorAll(".then").forEach(th=>{ const b=th.getBoundingClientRect(); th.querySelectorAll(":scope > .t").forEach(t=>{ if(!inside(t.getBoundingClientRect(),b)) spill.push(t.textContent.trim()); }); });
+        const ba=document.querySelector(".build").getBoundingClientRect(); document.querySelectorAll(".rule").forEach(r=>{ if(!inside(r.getBoundingClientRect(),ba)) spill.push("rule "+r.dataset.rule); });
+        ok(spill.length===0, tag+" P3 nothing spills out of its box"+(spill.length?" ("+spill.join(" | ")+")":"")); }
       { showCode=true; renderCode(); const code=$("#code").textContent; showCode=false; renderCode();
         ok(rules.every(r=>code.includes(T[r.when].code==="true"?A[r.do[0]].code.split("(")[0]:T[r.when].code.replace("N",r.n))), tag+" B6 the code view has every rule, earlier missions too"); }
       $("#resetAll").click(); ok(rules.length===lv.starter().length && !predicted && goalsDone().every(g=>!g)||lv.mode==="design", tag+" B7 reset restores starter");
@@ -1221,7 +1244,7 @@ function selftest(){
     QA=qa0; resetSession(); }
   $("#btnHome").click(); ok(!$("#home").hidden && $("#ljourney").children.length===4 && $("#ldemo").innerHTML.length>100, "P5 landing opens with the journey and the demo snake");
   $("#homeGo").click(); ok($("#home").hidden && LV===(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]), "P5 landing start/continue opens the next mission");
-  $("#btnPrompt").click(); ok(!$("#home").hidden && $("#promptCard").classList.contains("ping"), "P5 prompt button shows 'coming soon' on the landing"); $("#btnSnake").click(); ok($("#home").hidden, "P5 snake button returns");
+  $("#btnPrompt").click(); ok(!$("#home").hidden && !document.querySelector(".lsoon"), "P5 prompt button opens the landing (no coming-soon note)"); $("#btnSnake").click(); ok($("#home").hidden, "P5 snake button returns");
   $("#btnHome").click(); $("#homeRestart").click(); ok($("#home").hidden && LV===LEVELS[0], "P5 landing restart opens mission 1");
   ok(errs.length===0, "P6 no page errors "+errs.join(" | "));
   stop();

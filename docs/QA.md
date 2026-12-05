@@ -53,7 +53,8 @@ Rules for the flow:
 | B5 Order | Rules in a phase run top to bottom; the code view shows the same order |
 | B6 Code view | Programmer mode shows code that matches the rules exactly |
 | B7 Reset | "Start the mission again" restores starter rules, game, goals, guess and Biti |
-| B9 All work is visible | Every rule the kid built, in this and earlier missions, is on screen and in the code view. Nothing is hidden or folded |
+| B9 All work is reachable | Every rule the kid built, in this and earlier missions, is in the code view and can be seen on screen (minimized phases open with one click) |
+| F1 Focus | Phases the mission doesn't work on are minimized to one line (icons + count); the phases it works on are open |
 
 ## 4. Play and screen checks
 
@@ -61,7 +62,7 @@ Rules for the flow:
 |---|---|
 | P1 Controls | Run/Stop, Step, Restart game, arrows (screen buttons and keyboard) all work |
 | P2 Autoplay missions | Arrows are off, Biti says why |
-| P3 Device screen | Board, axes, head guide lines and labels fit; nothing is cut; D-pad stays inside the frame |
+| P3 Device screen | Board, axes, head guide lines and labels fit; nothing is cut; D-pad stays inside the frame | Automatic: every tile inside its rule box, every rule inside the build area
 | P4 Icons | No icon is clipped at any size used (tile 22px, phase badge 18px, panel 24px) |
 | P5 Navigation | Every rail mission opens its mission; the project and home buttons open their screens |
 | P6 No errors | The browser console has no errors after clicking everything |
