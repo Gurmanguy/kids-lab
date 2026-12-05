@@ -64,7 +64,8 @@ button:disabled{cursor:default}
 .t .l{display:flex;align-items:center;gap:4px;padding:0 10px;font:500 14px/1 var(--fb);white-space:nowrap}
 .pn{min-width:26px;height:24px;padding:0 6px;border-radius:7px;border:1.5px solid color-mix(in srgb,var(--c) 50%,var(--line));background:color-mix(in srgb,var(--c) 10%,var(--panel));font:700 14px var(--fm)}
 .pn:hover{border-color:var(--c)}
-.ar{width:20px;height:20px;flex:none;fill:none;stroke:var(--c);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-inline-start:2px}
+#say .ar,#pq .ar,.opts .ar,.gi .ar{width:1.15em;height:1.15em;vertical-align:-.2em;margin:0 .1em;stroke-width:3}
+.ar{width:20px;height:20px;flex:none;fill:none;stroke:var(--c,currentColor);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-inline-start:2px}
 .msg{width:110px;height:26px;border-radius:7px;border:1.5px dashed color-mix(in srgb,var(--c) 55%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--panel));padding:0 6px;font:500 14px var(--fb);color:var(--ink)}
 .msg:focus{outline:none;border-style:solid;border-color:var(--c)}
 .x{position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:700 12px/20px var(--fb);padding:0;display:none;z-index:2}
@@ -754,8 +755,8 @@ function renderPredict(){
   const p=LV.predict; $("#predict").hidden=!p; $("#runQ").style.display=p&&!predicted?"":"none";
   if(!p) return;
   $("#predict").classList.toggle("done",!!predicted);
-  $("#pq").textContent = predicted ? `ניחשת: ${p.opts.find(o=>o.id===predicted).t}. עכשיו הרץ ובדוק.` : p.q;
-  $("#opts").innerHTML=p.opts.map(o=>`<button type="button" data-a="${o.id}">${esc(o.t)}</button>`).join("");
+  $("#pq").innerHTML = arrowify(esc(predicted ? `ניחשת: ${p.opts.find(o=>o.id===predicted).t}. עכשיו הרץ ובדוק.` : p.q));
+  $("#opts").innerHTML=p.opts.map(o=>`<button type="button" data-a="${o.id}">${arrowify(esc(o.t))}</button>`).join("");
 }
 $("#opts").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; predicted=b.dataset.a; renderPredict(); });
 function judgePredict(){
@@ -979,13 +980,13 @@ function highlight(ids){
 function goalsDone(){ return LV.goals.map(g=>!!g.test(ST,D)); }
 function renderGoals(){
   const done=goalsDone();
-  $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}"><span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${g.t}</div>`).join("");
+  $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}"><span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${arrowify(esc(g.t))}</div>`).join("");
   const n=done.filter(Boolean).length; $("#gCount").textContent=`${n}/${done.length}`;
   const all=n===done.length; $("#goal").classList.toggle("all",all);
   if(all && !DONE.has(LV.n)){ DONE.add(LV.n); renderRail(); persist(); }
   if(all && !said.has("win")){ said.add("win"); say(LV.win); $("#nextBtn").hidden=LV.n===9; }
 }
-function say(t, quiet){ if(!t) return; $("#say").textContent=t; if(quiet) return; const b=$("#bubble"); b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),700); }
+function say(t, quiet){ if(!t) return; $("#say").innerHTML=arrowify(esc(t)); if(quiet) return; const b=$("#bubble"); b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),700); }
 $("#conceptBtn").onclick=()=>say(LV.concept);
 $("#hintBtn").onclick=()=>say(LV.hint);
 $("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n]);
@@ -1127,7 +1128,7 @@ function selftest(){
       if(lv.predict){ $("#runBtn").click(); ok(!timer, tag+" P1 run locked until guess"); $("#opts button").click(); }
       $("#runBtn").click(); ok(!!timer, tag+" P1 run starts"); $("#runBtn").click(); ok(!timer, tag+" P1 stop");
       $("#stepBtn").click(); ok(S.steps===1, tag+" P1 step"); $("#resetGame").click(); ok(S.steps===0, tag+" P1 restart game");
-      $("#hintBtn").click(); ok($("#say").textContent===lv.hint, tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===lv.concept, tag+" C8 concept button");
+      const noAr=t=>t.replace(/[↑↓→←]/g,""); $("#hintBtn").click(); ok($("#say").textContent===noAr(lv.hint), tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===noAr(lv.concept), tag+" C8 concept button");
       if(lv.mode==="manual"){ document.querySelector('.dp[data-d="up"]').click(); ok(S.queue[0]==="up", tag+" P1 arrow button queues a press"); }
       if(lv.mode==="auto"){ ok(document.querySelector(".dp").disabled && !$("#autoNote").hidden, tag+" P2 arrows off in autoplay"); }
       if(lv.mode==="design"){
