@@ -38,5 +38,5 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 - C4 Hint leads to the solution, C7 concept is correct: read each mission once while playing.
 - P3/P4 at 1280px width and in dark mode (not built yet).
 
-## Open decision
-`contracts/snake-rules.md` §9 says missions 2–6 teach the engine with x/y and fixed slots, and mission 9 (AI) is out of the POC (D1). This mockup teaches 2–6 with rules and makes 9 "the snake learns from you" (real learning from examples, no outside AI). One of the two must change.
+## Decided
+Missions 2–6 are taught with rules, and mission 9 is "the snake learns from you" (decided by you; `contracts/snake-rules.md` §9 and `docs/00-ACTIONS.md` updated).

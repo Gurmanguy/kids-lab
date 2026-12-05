@@ -64,6 +64,7 @@ Each rule has exactly one trigger and at most one extra condition. There is no n
 | `press_up/down/left/right` | כשלוחצים ↑ / ↓ / ← / → | 1 | The button was pressed, or the board was swiped, in that direction |
 | `food_dir_up/down/left/right` | אם האוכל למעלה / למטה / מימין / משמאל | 2 | The food is in that direction from the head |
 | `danger_ahead` | אם יש סכנה לפניי | 2 | The next tile is a wall (when walls are on) or the body |
+| `main_up/down/left/right` | האוכל בעיקר למעלה / למטה / מימין / משמאל | 2 | **Made only by training (mission 9), never dragged.** The food is mostly in that direction: the larger of the x and y distances decides |
 | `touch_food` | כשהראש נוגע באוכל | 4 | The head is on the food tile |
 | `touch_wall` | כשהראש נוגע בקיר | 4 | Walls are on and the head left the board |
 | `touch_obstacle` | כשהראש נוגע במכשול | 4 | The head is on an obstacle tile the kid placed |
@@ -129,23 +130,20 @@ The kid can build almost anything, and the game still works:
 | Current level | Becomes |
 |---|---|
 | 1 Design | Design settings (§2), including building the obstacle map (§2.1) |
-| 2–6 "Building the engine" (x, y, lists, edges) | **Kept, as platform-only lessons** about how a game engine works inside (decided). They don't produce a game for the device. Their main loop uses **fixed, labeled slots** (see below), so the kid never has to work out the order |
+| 2–6 "Building the engine" | **Rules, like the rest of the game** (decided, replaces the x/y lessons). Each mission adds rules in the fixed phases: 2 controls ↑↓, 3 all arrows (no U-turn), 4 eating, 5 growing + a check (points → faster, message), 6 game over + win. x, y and length are still seen in game memory and on the board's axes |
 | 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
-| 9 "AI design" | Removed from the POC (D1) |
+| 9 "The snake learns from you" | **Kept** (decided). Learning from examples, on the platform only, no AI service: the kid plays, each press is saved with what the snake saw (where the food mainly is), training keeps the most common press per situation and turns it into brain rules (`main_*`, below). Fits D1: no generative AI, no server |
+
+The reference flow of every mission (intro, predict, hint, concept, nudges, goals, win) is in `design/mockups/rule-editor.html` and is checked by `docs/QA.md`.
 
 ## Questions for you
 1. ~~Touching the body~~: only when the kid adds the rule *(decided)*
 2. ~~Arrows~~: the kid builds the controls, as today *(decided)*
-3. ~~Engine levels~~: kept as platform-only lessons *(decided)*
+3. ~~Engine levels~~: taught with rules, not x/y lessons *(decided, changed from "platform-only lessons")*
 4. **Order of actions (decided):** order inside a loop is too hard to leave to the kid.
    - In the games, the fixed phases (§3) handle it.
-   - In the engine levels, the main loop becomes **fixed, numbered slots** that are already in the right order, each with a short title:
-     1. זזים (move)
-     2. מוסיפים ראש לגוף (add the head)
-     3. אוכלים (eat)
-     4. מקצרים את הזנב (trim the tail)
-     5. קירות (walls)
-   - The kid fills each slot with actions and conditions. The slots can't be moved, so the math and code thinking stays and the ordering trap goes.
+   - The engine missions use the same fixed phases, so there are no separate slots.
+   - Order inside a phase still matters and is taught once, in mission 8: the safety rule must be the last brain rule.
    - No separate "order" level.
 
 ---

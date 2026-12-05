@@ -33,9 +33,9 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 | Difficulty | Set per class or group, not chosen by the kid |
 | Naming | The toolbox items are **Actions** (פעולות) |
 | Hosting | Local for the POC is fine |
-| **Order of actions (D4)** | Games: fixed phases run by the template. Engine levels: fixed, numbered slots the kid fills; no reordering |
+| **Order of actions (D4)** | Fixed phases run by the template, in every mission (the engine missions are rules too). Order inside a phase is taught once (Snake mission 8) |
 | **Snake obstacles** | The kid paints up to 20 obstacle tiles in the design section; touching one does nothing unless the kid adds a rule |
-| **AI in the POC (D1)** | **Minimal.** No generative AI: no prompts, no AI services, no server. The Snake 'AI design' level and the prompt-builder course leave the POC |
+| **AI in the POC (D1)** | **Minimal.** No generative AI: no prompts, no AI services, no server. The Snake 'AI design' level becomes 'the snake learns from you' (local learning from examples); the prompt-builder course leaves the POC |
 | **ML unit (D3)** | Kept small: one closing activity on Flappy, a bird that learns from the kid's own play, then plays by itself on the screen next to the kid's rules-brain bird. Reward-based learning and generative AI wait for the full course |
 | **Games (D2)** | **Whack-a-Mole → Snake → Flappy bird**, easiest first. Touch: tap a tile, swipe on the board, tap to flap. Flappy is the base for the ML unit |
 
@@ -43,7 +43,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [x] **D1 AI**: minimal in the POC, no generative AI (decided)
 - [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
 - [x] **D3 ML unit**: one small closing activity on Flappy (learns from my play); the rest later (decided)
-- [x] **D4 Order of actions**: games use fixed phases; engine levels use fixed, numbered slots the kid fills (decided)
+- [x] **D4 Order of actions**: fixed phases everywhere; the engine missions are taught with rules, not x/y slots (decided, updated)
 - [x] **D5 Star**: the star means score only; it's not a food (decided)
 - [ ] **D6 Teacher view**: in the POC or later?
 
@@ -105,7 +105,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 2. Accounts: username/password and kid profiles; saved work per kid
 3. **Flappy bird, end to end:** rule menu, template, course, C++ template, tap-to-flap
 4. **ML on Flappy** (per D3, kept small): the bird learns from my play and plays on the screen
-5. Remove from the POC: the Snake 'AI design' level and the prompt-builder course
+5. Remove from the POC: the prompt-builder course (the Snake AI level is now 'the snake learns from you')
 6. Golden tests: the same game, input and seed give the same result in JS and C++
 7. Teacher view (per D6)
 8. Kid tests: 2–3 kids, fixed script
