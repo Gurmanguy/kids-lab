@@ -52,6 +52,7 @@ Rules for the flow:
 | B5 Order | Rules in a phase run top to bottom; the code view shows the same order |
 | B6 Code view | Programmer mode shows code that matches the rules exactly |
 | B7 Reset | "Start the mission again" restores starter rules, game, goals, guess and Biti |
+| B9 All work is visible | Every rule the kid built, in this and earlier missions, is on screen and in the code view. Nothing is hidden or folded |
 
 ## 4. Play and screen checks
 
@@ -67,7 +68,7 @@ Rules for the flow:
 
 ## 5. How to run
 
-- **Automatic**: open the mockup with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8–C13, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/rule-editor.html#selftest"`.
+- **Automatic**: open the platform design (`design/platform/index.html`) with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8–C13, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/design/platform/index.html#selftest"`.
 - **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
 - A failing check is a bug in the content or the platform, never "the kid's fault".
 

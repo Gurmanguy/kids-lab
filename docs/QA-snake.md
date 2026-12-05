@@ -1,9 +1,9 @@
 # Snake QA log
 
-Mockup: `design/mockups/rule-editor.html`. Standard: `docs/QA.md`.
+System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 347 of 347 checks** (`rule-editor.html#selftest`, headless Edge).
+**Automatic: PASS, 373 of 373 checks** (`design/platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C13, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -38,6 +38,7 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C11 | Mission 2: after turning up, ↓ was a U-turn and was ignored, so the kid could not finish without restarting. QA missed it because its play restarted the game between goals | New check: the reference play may not restart a running game, and from 40 random moments the goals must still be reachable in the same game (it failed 40/40 before the fix). Fix: mission 2 starts with one example rule (→), the kid builds ↑ and ↓; mission 3 adds ←; a nudge explains the U-turn |
 | C12 | Mission 2 started with a ready "→" rule: a free answer, not challenging | New check C12 (start = only earlier missions' work; failed on freeze-1). Mission 2 starts empty |
 | C13 | Mission 2 still felt broken: after turning up, ↓ was refused (no reverse) | New check C13 (after any press-goal, the other press-goals work at once; failed on freeze-1). Mission 2 goals: up, then back right (kid builds ↑ and →); mission 3: kid builds ↓ and ← |
+| B9 | Rules from earlier missions were folded away, and the code view left out phases the mission did not use: late missions looked almost empty | Every rule and its phase are always shown (inactive arrows in autoplay say so); the code view has all of them. New checks B9 (all rules on screen) and B6 (all rules in the code) |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)

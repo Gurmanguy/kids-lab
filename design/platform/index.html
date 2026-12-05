@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kids Lab — Snake (mockup)</title>
+<title>סדנת הבונים · Kids Lab</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Varela+Round&display=swap">
 <style>
 :root{--bg:#eef0fb;--panel:#fff;--ws:#f6f7ff;--ink:#1d1b3a;--muted:#5d5a85;--line:#d9dbf0;--accent:#5b3fe6;--go:#157a55;--flash:#ffd84d;--question:#0b6e7c;--night:#1f1b45;--bad:#c0392b;
@@ -110,8 +110,6 @@ body.drag-act .then:not(.full) .slot{display:inline-flex;border-color:var(--acce
 .ph small{color:var(--muted);font-size:13px}
 .rules{display:flex;flex-direction:column;gap:10px}
 .build{background:var(--ws) radial-gradient(#d3d6ee .8px,transparent 1px) 0 0/10px 10px!important}
-.prev{align-self:flex-start;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:500 13px var(--fb)}
-.prev:hover{border-color:var(--accent);color:var(--accent)}
 .goalfly{pointer-events:auto;cursor:pointer;box-shadow:0 30px 80px rgba(20,18,60,.45)!important}
 .dim{position:fixed;inset:0;z-index:89;background:rgba(20,18,60,.35)}
 .goal.pulse{animation:gpulse 1.6s ease}
@@ -732,7 +730,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",color:"cyan",food:"apple"};
 // the kid's work is saved per mission (and between visits); each mission starts from the one before it
 // change KEY when mission content changes, so old saved work never brings back old content
-const KEY="kidslab-snake-v2"; let SAVE={}, QA=false, showPrev={};
+const KEY="kidslab-snake-v2"; let SAVE={}, QA=false;
 try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ SAVE=o.save||{}; DONE=new Set(o.done||[]); D=o.D||D; } }catch(e){}
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
 function persist(){ if(QA) return; if(LV.mode!=="design") SAVE[LV.n]=plain(rules); try{ localStorage.setItem(KEY,JSON.stringify({save:SAVE,done:[...DONE],D})); }catch(e){} }
@@ -741,7 +739,7 @@ let examples=[], model=null, learnMode="collect", showCode=false;
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
 function openLevel(lv, fresh, quiet){
-  stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; showPrev={};
+  stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect";
   rules = (!fresh && SAVE[lv.n]) ? withIds(SAVE[lv.n]) : withIds(startFor(lv)).map(r=>({...r,carried:true}));
   if(lv.mode==="design" && fresh) D={name:"הנחש שלי",color:"cyan",food:"apple"};
   ST=newStats(); newGame();
@@ -789,24 +787,23 @@ function ruleHTML(r,i){
     <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
     <div class="then ${r.do.length>=3||r.learned?"full":""} ${r.do.length?"":"empty"}" data-then="${r.id}"><span class="kw">אז</span>${acts.join(SEP)}${slot}</div></div>`;
 }
+// a phase is shown when the mission uses it or the kid already has rules in it (all earlier work stays visible)
+const shownPhases=()=>PH.filter(p=>LV.phases.includes(p.id) || (LV.mode!=="design" && rules.some(r=>T[r.when].ph===p.id)) || (p.fixed && LV.mode!=="design" && rules.length));
 function renderBuild(){
   const design=LV.mode==="design";
   $("#designArea").hidden=!design; $("#loopNote").hidden=design; $("#trainArea").hidden=LV.mode!=="learn";
   if(design) renderDesign();
   if(LV.mode==="learn") renderTrain();
   let k=0;
-  $("#phases").innerHTML=PH.filter(p=>LV.phases.includes(p.id)).map(p=>{
+  $("#phases").innerHTML=shownPhases().map(p=>{
     k++;
     if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR(A.turn_right,"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
-    const all=rules.filter(r=>T[r.when].ph===p.id);
-    const folded=r=>r.carried && !(LV.focus||[]).includes(r.when) && !showPrev[p.id];
-    const rs=all.filter(r=>!folded(r)), nf=all.length-rs.length;
-    const prevBtn = all.some(r=>r.carried&&!(LV.focus||[]).includes(r.when)) ? `<button class="prev" type="button" data-prev="${p.id}">${showPrev[p.id]?"▴ הסתר":"▾ "+nf} ${showPrev[p.id]?"את הכללים ממשימות קודמות":"כללים ממשימות קודמות (שמורים ורצים)"}</button>` : "";
+    const all=rules.filter(r=>T[r.when].ph===p.id), rs=all;
     const canDrop=LV.palette.when.some(w=>T[w].ph===p.id);
-    const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· כאן יופיע מה שהמוח למד</small>" : "";
+    const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· כאן יופיע מה שהמוח למד</small>" : p.id==="press"&&LV.mode==="auto" ? "<small>· לא פועל כשהנחש משחק לבד</small>" : "";
     return `<div class="phase" data-ph="${p.id}"><span class="pnum">${k}</span>
       <div class="ph"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>${sub}</div>
-      <div class="rules">${prevBtn}${rs.map(r=>ruleHTML(r,all.indexOf(r))).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!all.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
+      <div class="rules">${rs.map(r=>ruleHTML(r,all.indexOf(r))).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!all.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
   }).join("");
   renderCode(); persist();
 }
@@ -815,7 +812,7 @@ function renderCode(){
   if(LV.mode==="design"){ c.innerHTML=`<span class="k">const</span> settings = { name: "${esc(D.name)}", color: "${D.color}", food: "${D.food}" };`; return; }
   const out=['<span class="k">function</span> step() {'];
   let k=0;
-  for(const p of PH.filter(p=>LV.phases.includes(p.id))){
+  for(const p of shownPhases()){
     k++;
     if(p.fixed){ out.push(`  <span class="cm">// ${k}. the snake moves (built in)</span>`,"  moveSnake();"); continue; }
     out.push(`  <span class="cm">// ${k}. ${p.id}</span>`);
@@ -903,7 +900,6 @@ document.addEventListener("click",e=>{
   const a=e.target.closest("[data-rm-act]"), r=e.target.closest("[data-rm-rule]"), n=e.target.closest("[data-n]");
   if(a){ const [id,j]=a.dataset.rmAct.split(":"); rules.find(x=>x.id==id).do.splice(+j,1); renderBuild(); }
   else if(r){ rules=rules.filter(x=>x.id!=r.dataset.rmRule); renderBuild(); }
-  else if(e.target.closest("[data-prev]")){ const ph=e.target.closest("[data-prev]").dataset.prev; showPrev[ph]=!showPrev[ph]; renderBuild(); }
   else if(n){ const rr=rules.find(x=>x.id==n.dataset.n), ns=T[rr.when].ns; rr.n=ns[(ns.indexOf(rr.n)+1)%ns.length]; renderBuild(); }
 });
 $("#codeBtn").onclick=()=>{ showCode=!showCode; renderCode(); };
@@ -1171,7 +1167,9 @@ function selftest(){
       const mi=document.querySelector("[data-msg]"); if(mi){ mi.value="אלוף!"; mi.dispatchEvent(new Event("input",{bubbles:true}));
         const mr=rules.find(r=>r.id==mi.dataset.msg), ev={fired:[]}; doAct(newState(),"message",ev,lv,mr); ok(mr.text==="אלוף!" && ev.msg==="אלוף!" && $("#code").textContent.includes("אלוף!"), tag+" B8 kid edits the message and the game shows it");
         for(const txt of ["אלוף!","x","יאללה"]){ const st=newStats(), S0=newState(), e2={fired:[],msg:null}; doAct(S0,"message",e2,lv,{text:txt}); addStats(st,S0,e2,"manual"); ok(lv.goals.every(g=>!/הודעה/.test(g.t)||g.test(st)), tag+` C9 message '${txt}' ticks the message goal`); } }
-      const pb=document.querySelector("[data-prev]"); if(pb){ const c0=document.querySelectorAll(".rule").length; pb.click(); ok(document.querySelectorAll(".rule").length>c0, tag+" earlier rules unfold"); }
+      ok(document.querySelectorAll("#phases .rule").length===rules.length, tag+" B9 every rule (earlier missions too) is shown in the build area");
+      { showCode=true; renderCode(); const code=$("#code").textContent; showCode=false; renderCode();
+        ok(rules.every(r=>code.includes(T[r.when].code==="true"?A[r.do[0]].code.split("(")[0]:T[r.when].code.replace("N",r.n))), tag+" B6 the code view has every rule, earlier missions too"); }
       $("#resetAll").click(); ok(rules.length===lv.starter().length && !predicted && goalsDone().every(g=>!g)||lv.mode==="design", tag+" B7 reset restores starter");
       $("#codeBtn").click(); ok(!$("#code").hidden && $("#code").textContent.length>10, tag+" B6 code view shows"); $("#codeBtn").click();
       if(lv.predict){ $("#runBtn").click(); ok(!timer, tag+" P1 run locked until guess"); $("#opts button").click(); }

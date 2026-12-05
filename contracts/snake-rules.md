@@ -134,7 +134,7 @@ The kid can build almost anything, and the game still works:
 | 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
 | 9 "The snake learns from you" | **Kept** (decided). Learning from examples, on the platform only, no AI service: the kid plays, each press is saved with what the snake saw (where the food mainly is), training keeps the most common press per situation and turns it into brain rules (`main_*`, below). Fits D1: no generative AI, no server |
 
-The reference flow of every mission (intro, predict, hint, concept, nudges, goals, win) is in `design/mockups/rule-editor.html` and is checked by `docs/QA.md`.
+The reference flow of every mission (intro, predict, hint, concept, nudges, goals, win) is in `design/platform/index.html` and is checked by `docs/QA.md`.
 
 ## Questions for you
 1. ~~Touching the body~~: only when the kid adds the rule *(decided)*
