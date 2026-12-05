@@ -29,6 +29,16 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 | `startLength` | אורך התחלה | 2–5 | 3 |
 | `walls` | קירות | on (hitting a wall ends the game) / off (the snake comes out the other side) | off |
 | `controls` | שליטה | D-pad + swipe (both always work) | — |
+| `obstacles` | המכשולים שלי | Tiles the kid paints on the board (see §2.1) | none |
+
+### 2.1 Obstacles: the kid builds the map
+In the design section, the kid opens a small board editor and taps tiles to place or remove **obstacles**. They are drawn as walls (brick symbol, gray, from the symbol dictionary).
+- Up to **20** obstacle tiles. This keeps the device within its limit of 64 things on the board: snake up to 40, food 1, obstacles 20.
+- The snake's start row and the 2 tiles in front of its head stay clear: the editor won't let the kid paint there, so the game can always start.
+- Food is never placed on an obstacle.
+- Touching an obstacle fires `touch_obstacle`. Like the body, **nothing happens unless the kid adds a rule** (for example "כשהראש נוגע במכשול → סוף המשחק" or "→ נקודות −1").
+- Ready-made shapes to start from: empty, a box in the middle, two lines, a maze corner. The kid can change them tile by tile.
+- Stored as a list of tiles: `"obstacles": [[5,2],[5,3],[5,4]]`.
 
 ## 3. The step: fixed phases
 Every game step runs the same phases in the same order. The kid never orders the phases, only the rules inside a phase.
@@ -39,7 +49,7 @@ This answers most of **D4 (order of actions)**: the order that broke level 5 is 
 | 1 | Input | כשלוחצים | Rules triggered by a button or swipe since the last step (queue of 2) |
 | 2 | Brain | המוח של הנחש | Rules that decide where to turn (autoplay levels only) |
 | 3 | Move | הנחש זז | Template: the head moves one tile; the tail follows unless the snake is growing |
-| 4 | Touch | כשנוגעים | Rules for touching food, a wall, or the body, in that order |
+| 4 | Touch | כשנוגעים | Rules for touching food, a wall, an obstacle, or the body, in that order |
 | 5 | Every step | בכל צעד | Rules that run every step |
 | 6 | Checks | בדיקות | Score and length conditions (win, speed up...) |
 
@@ -56,6 +66,7 @@ Each rule has exactly one trigger and at most one extra condition. There is no n
 | `danger_ahead` | אם יש סכנה לפניי | 2 | The next tile is a wall (when walls are on) or the body |
 | `touch_food` | כשהראש נוגע באוכל | 4 | The head is on the food tile |
 | `touch_wall` | כשהראש נוגע בקיר | 4 | Walls are on and the head left the board |
+| `touch_obstacle` | כשהראש נוגע במכשול | 4 | The head is on an obstacle tile the kid placed |
 | `touch_body` | כשהראש נוגע בגוף | 4 | The head is on a body tile |
 | `every_step` | בכל צעד | 5 | Every step |
 | `every_n` | כל N צעדים | 5 | Every N steps (N = 5, 10, 20) |
@@ -100,13 +111,15 @@ The kid can build almost anything, and the game still works:
 {
   "formatVersion": 1,
   "template": "snake",
-  "design": { "title": "הנחש המהיר", "snakeColor": "cyan", "food": "apple", "shape": "round", "speed": 4, "startLength": 3, "walls": true },
+  "design": { "title": "הנחש המהיר", "snakeColor": "cyan", "food": "apple", "shape": "round", "speed": 4, "startLength": 3, "walls": true,
+              "obstacles": [[5,2],[5,3],[5,4],[8,6],[8,7]] },
   "seed": 12345,
   "rules": [
     { "when": "press_up", "do": [["turn_up"]] },
     { "when": "touch_food", "do": [["score_add", 1], ["grow", 1], ["food_new"]] },
     { "when": "touch_food", "if": ["score_ge", 10], "do": [["speed_up"]] },
     { "when": "touch_body", "do": [["game_over"]] },
+    { "when": "touch_obstacle", "do": [["score_sub", 1], ["food_new"]] },
     { "when": "score_at", "n": 20, "do": [["win"]] }
   ]
 }
@@ -115,7 +128,7 @@ The kid can build almost anything, and the game still works:
 ## 9. How the current course maps to this
 | Current level | Becomes |
 |---|---|
-| 1 Design | Design settings (§2) |
+| 1 Design | Design settings (§2), including building the obstacle map (§2.1) |
 | 2–6 "Building the engine" (x, y, lists, edges) | **Kept, as platform-only lessons** about how a game engine works inside (decided). They don't produce a game for the device. Their main loop uses **fixed, labeled slots** (see below), so the kid never has to work out the order |
 | 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
 | 9 "AI design" | Removed from the POC (D1) |
@@ -124,7 +137,7 @@ The kid can build almost anything, and the game still works:
 1. ~~Touching the body~~: only when the kid adds the rule *(decided)*
 2. ~~Arrows~~: the kid builds the controls, as today *(decided)*
 3. ~~Engine levels~~: kept as platform-only lessons *(decided)*
-4. **Order of actions (proposal, waiting for your OK):** order inside a loop is too hard to leave to the kid.
+4. **Order of actions (decided):** order inside a loop is too hard to leave to the kid.
    - In the games, the fixed phases (§3) handle it.
    - In the engine levels, the main loop becomes **fixed, numbered slots** that are already in the right order, each with a short title:
      1. זזים (move)

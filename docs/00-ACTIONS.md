@@ -33,6 +33,8 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 | Difficulty | Set per class or group, not chosen by the kid |
 | Naming | The toolbox items are **Actions** (פעולות) |
 | Hosting | Local for the POC is fine |
+| **Order of actions (D4)** | Games: fixed phases run by the template. Engine levels: fixed, numbered slots the kid fills; no reordering |
+| **Snake obstacles** | The kid paints up to 20 obstacle tiles in the design section; touching one does nothing unless the kid adds a rule |
 | **AI in the POC (D1)** | **Minimal.** No generative AI: no prompts, no AI services, no server. The Snake 'AI design' level and the prompt-builder course leave the POC |
 | **ML unit (D3)** | Kept small: one closing activity on Flappy, a bird that learns from the kid's own play, then plays by itself on the screen next to the kid's rules-brain bird. Reward-based learning and generative AI wait for the full course |
 | **Games (D2)** | **Whack-a-Mole → Snake → Flappy bird**, easiest first. Touch: tap a tile, swipe on the board, tap to flap. Flappy is the base for the ML unit |
@@ -41,7 +43,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [x] **D1 AI**: minimal in the POC, no generative AI (decided)
 - [x] **D2 Games**: Whack-a-Mole → Snake → Flappy bird (decided)
 - [x] **D3 ML unit**: one small closing activity on Flappy (learns from my play); the rest later (decided)
-- [ ] **D4 Order of actions** (proposal, awaiting OK): games use fixed phases; engine levels use fixed, numbered slots the kid fills (no reordering, no separate order level)
+- [x] **D4 Order of actions**: games use fixed phases; engine levels use fixed, numbered slots the kid fills (decided)
 - [ ] **D5 Star**: the star means score, so remove it from the food list?
 - [ ] **D6 Teacher view**: in the POC or later?
 
