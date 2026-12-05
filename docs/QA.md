@@ -34,6 +34,7 @@ Rules for the flow:
 | C7 Concept is correct | The concept text matches what the engine really does (checked by a person) |
 | C8 Biti covers the flow | Intro, predict, hint, concept, nudge(s), win all exist |
 | C9 Every free choice can reach the goal | Each option the kid may pick (every color, every food including the default, any name, any message text) ticks its goal. A goal checks that the kid **made** a choice, never that he picked something other than the default. (A goal that names a value, like "win at 10", is not a free choice) |
+| C10 Numbers in goals | Keeping the current value counts as a choice. A goal that names a number ("win at 10") ticks with that number only; for every other number in the mission, every value the kid can pick still reaches the goals. Tested for every number in every mission |
 
 ## 3. Building checks (does every build option work?)
 
@@ -60,7 +61,7 @@ Rules for the flow:
 
 ## 5. How to run
 
-- **Automatic**: open the mockup with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8, C9, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/rule-editor.html#selftest"`.
+- **Automatic**: open the mockup with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8, C9, C10, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/rule-editor.html#selftest"`.
 - **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
 - A failing check is a bug in the content or the platform, never "the kid's fault".
 

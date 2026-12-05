@@ -545,17 +545,17 @@ function engineStep(S, rules, lvl, input){
   return ev;
 }
 // what the whole run has shown so far (goals are checked on this, never on which blocks exist)
-function newStats(){ return {picked:{name:false,color:false,food:false}, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
+function newStats(){ return {picked:{name:false,color:false,food:false}, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
 function addStats(ST, S, ev, mode){
   if(ev.input) ST.presses++;
   if(ev.input && ev.input===OPP[S.dir] && !ev.turned) ST.uturnIgnored++;
   if(ev.turned) ST.dirs.add(ev.turned);
   if(ev.ate){ ST.eaten++; if(ev.scoreGain>0||ev.fired.length) {} if(S.score===0||!ev.fired.length) ST.ateNoPoint++; if(ev.grew) ST.grewOnEat++; else ST.ateNoGrow++; if(mode==="auto") ST.autoEaten++; if(mode==="learned") ST.learnedEaten++; }
   if(ev.foodMoved && ev.ate) ST.foodMoved++;
-  if(ev.speedUp) ST.speedUps++;
+  if(ev.speedUp){ ST.speedUps++; ST.speedAt.push(S.score); }
   if(ev.msg) ST.msgs++;
   if(ev.hitBody){ if(ev.over) ST.overBody++; else ST.passedBody++; }
-  if(ev.win) ST.wins++;
+  if(ev.win){ ST.wins++; ST.winAt=S.score; }
   ST.maxScore=Math.max(ST.maxScore,S.score); ST.maxLen=Math.max(ST.maxLen,S.snake.length);
 }
 
@@ -636,7 +636,7 @@ const LEVELS=[
    hint:"גרור ״הגוף גדל ב-1״ לכלל של האוכל. אחר כך ״נקודות מגיעות ל-5״ ל״בדיקות״, ולתוכו ״מהירות +1״ ו״הודעה״.",
    win:"בנית את זה! הנחש גדל, והמשחק נהיה מהיר יותר ב-5 נקודות.",
    phases:["press","move","touch","check"], palette:{when:["score_at"],do:["grow","shrink","speed_up","message"]}, newIds:["grow","score_at","speed_up","message"],
-   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"5 נקודות ← יותר מהר",test:ST=>ST.speedUps>=1},{t:"הודעה על המסך",test:ST=>ST.msgs>=1}],
+   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"5 נקודות ← יותר מהר",test:ST=>ST.speedAt.includes(5)},{t:"הודעה על המסך",test:ST=>ST.msgs>=1}],
    nudges:[{when:(ev)=>ev.ate&&!ev.grew,t:"הנחש קיבל נקודה אבל לא גדל. גרור ״הגוף גדל ב-1״ לכלל של האוכל."}],
    qa:{runs:[{policy:"greedy",steps:200}]} },
 
@@ -648,7 +648,7 @@ const LEVELS=[
    hint:"גרור ״הראש נוגע בגוף״ ל״כשנוגעים״ ולתוכו ״סוף המשחק״. אחר כך ״נקודות מגיעות ל-״ ל״בדיקות״, שנה ל-10 ותן ״ניצחון״.",
    win:"עכשיו יש למשחק סוף וניצחון. זה משחק אמיתי!",
    phases:["press","move","touch","check"], palette:{when:["touch_body","score_at"],do:["game_over","win"]}, newIds:["touch_body","game_over","win"],
-   goals:[{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1},{t:"ניצחון ב-10 נקודות",test:ST=>ST.wins>=1&&ST.maxScore>=10}],
+   goals:[{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1},{t:"ניצחון ב-10 נקודות",test:ST=>ST.winAt===10}],
    nudges:[{when:(ev)=>ev.hitBody&&!ev.over,t:"הראש עבר דרך הגוף והמשחק ממשיך. איזה כלל חסר?"},
            {when:(ev,S)=>ev.win&&S.score<10,t:"ניצחת, אבל לפני 10 נקודות. לחץ על המספר בכלל ושנה ל-10."}],
    qa:{runs:[{policy:"crash",steps:120},{policy:"careful",steps:600}]} },
@@ -673,7 +673,7 @@ const LEVELS=[
    hint:"לחץ על המספר בכלל הניצחון עד 20. אחר כך ״יש סכנה לפניי״ לסוף המוח, ולתוכו ״פנה לכיוון בטוח״.",
    win:"הנחש זהיר! הכלל האחרון במוח שומר עליו.",
    phases:["brain","move","touch","check"], palette:{when:["danger_ahead"],do:["turn_safe"]}, newIds:["danger_ahead","turn_safe"],
-   goals:[{t:"20 נקודות בלי להיפסל",test:ST=>ST.wins>=1&&ST.maxScore>=20}],
+   goals:[{t:"20 נקודות בלי להיפסל",test:ST=>ST.winAt===20}],
    nudges:[{when:(ev)=>ev.over,t:"הנחש נכנס בעצמו. מה הוא צריך לבדוק לפני כל צעד?"},
            {when:(ev,S)=>ev.win&&S.score<20,t:"ניצחת ב-10. לחץ על המספר בכלל הניצחון ושנה ל-20."}],
    qa:{runs:[{policy:"none",steps:1000}]} },
@@ -829,6 +829,8 @@ function renderDesign(){
     <span class="label">צבע הנחש</span><div class="chips">${Object.entries(COLORS).map(([k,v])=>`<button class="chip" type="button" data-color="${k}" aria-pressed="${D.color===k}" aria-label="${k}"><span class="sw" style="background:${v}"></span></button>`).join("")}</div>
     <span class="label">האוכל</span><div class="chips">${Object.entries(FOODS).map(([k,v])=>`<button class="chip" type="button" data-food="${k}" aria-pressed="${D.food===k}" aria-label="${k}"><svg width="30" height="30" viewBox="0 0 32 32">${v}</svg></button>`).join("")}</div>
   </div>`;
+  $("#dname").onchange=e=>{ if(e.target.value.trim()){ ST.picked.name=true; renderGoals(); persist(); } };
+  $("#dname").onkeydown=e=>{ if(e.key==="Enter") e.target.blur(); };
   $("#dname").oninput=e=>{ D.name=e.target.value; ST.picked.name=true; $("#dTitle").textContent=D.name||"הנחש שלי"; renderGoals(); renderCode(); persist(); };
 }
 $("#designArea").addEventListener("click",e=>{
@@ -1085,6 +1087,11 @@ function selftest(){
     const sg=play(lv.starter(), startD, lv.qa.starterRuns, false), og=play(lv.solution(), lv.solDesign||startD, null, true);
     ok(!sg.every(Boolean), tag+" C1 starter is not solved ("+sg.map(b=>b?"✓":"·").join("")+")");
     ok(og.every(Boolean), tag+" C2 solution reaches all goals ("+og.map(b=>b?"✓":"·").join("")+")");
+    // C9/C10 across all missions: every value of every number the kid can change
+    lv.solution().forEach((r,ri)=>{ const ns=T[r.when].ns; if(!ns) return; const orig=r.n??T[r.when].n;
+      for(const v of ns){ const alt=lv.solution().map((x,xi)=>xi===ri?{...x,n:v}:x), res=play(alt, lv.solDesign||startD, null, true), all=res.every(Boolean);
+        const named=lv.goals.some(g=>g.t.includes(String(orig)));
+        ok(named ? all===(v===orig) : all, tag+` C10 ${r.when}=${v}: goals ${all?"reached":"not reached"} (${named?"goal names "+orig:"free choice"})`); } });
     // C3 predict is true
     if(lv.predict && lv.predict.check){
       const p=lv.predict, rs0 = p.rules==="solution" ? lv.solution() : lv.starter(), rs = p.prep ? p.prep(rs0) : rs0;
@@ -1123,6 +1130,9 @@ function selftest(){
         for(const k of Object.keys(COLORS)){ $("#resetAll").click(); document.querySelector(`[data-color="${k}"]`).click(); ok(D.color===k && goalsDone()[1], tag+` C9 color '${k}' ticks the goal`); }
         for(const k of Object.keys(FOODS)){ $("#resetAll").click(); document.querySelector(`[data-food="${k}"]`).click(); ok(D.food===k && goalsDone()[2], tag+` C9 food '${k}' ticks the goal`); }
         for(const nm of ["הנחש שלי","נחש","a"]){ $("#resetAll").click(); const i=$("#dname"); i.value=nm; i.dispatchEvent(new Event("input",{bubbles:true})); ok(goalsDone()[0], tag+` C9 name '${nm}' ticks the goal`); }
+        $("#resetAll").click(); { const ik=$("#dname"); ik.dispatchEvent(new Event("change",{bubbles:true})); ok(goalsDone()[0], tag+" C9 keeping the current name (leave the box) ticks the goal"); }
+        $("#resetAll").click(); document.querySelector(`[data-color="${D.color}"]`).click(); ok(goalsDone()[1], tag+" C9 picking the current color ticks the goal");
+        $("#resetAll").click(); document.querySelector(`[data-food="${D.food}"]`).click(); ok(goalsDone()[2], tag+" C9 picking the current food ticks the goal");
         $("#resetAll").click(); const i0=$("#dname"); i0.value="  "; i0.dispatchEvent(new Event("input",{bubbles:true})); ok(!goalsDone()[0], tag+" C9 an empty name does not count"); }
       // play the reference solution through the real page and check the goals tick
       rules=withIds(lv.solution()); renderBuild(); ST=newStats(); newGame();
