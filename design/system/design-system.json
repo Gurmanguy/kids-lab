@@ -163,15 +163,15 @@
      "type": "image/svg+xml"
     },
     "score-add.svg": {
-     "blob": "f0f24a0e5bb6e4d81b36ce706b994487",
+     "blob": "475895af1d27527429a034ed68c4f230",
      "name": "score-add.svg",
-     "size": 377,
+     "size": 464,
      "type": "image/svg+xml"
     },
     "score-sub.svg": {
-     "blob": "17e2767c0d90a57b8af6ddb7bc22012c",
+     "blob": "4e1d322da354aa7a8f2d79c9a6e38638",
      "name": "score-sub.svg",
-     "size": 369,
+     "size": 455,
      "type": "image/svg+xml"
     },
     "shrink.svg": {
@@ -465,9 +465,9 @@
  ],
  "lastChange": {
   "by": "Claude",
-  "at": "2026-12-05T21:00:00Z",
+  "at": "2026-12-05T21:15:00Z",
   "via": "Claude Code",
-  "note": "More space between the snake head and +/- in grow and shrink"
+  "note": "Score icons spaced; game memory redesigned"
  },
  "layout": "files",
  "libraries": [],

@@ -108,8 +108,8 @@ G = {
     "food-new": '<path d="M9 9c-3-2-7 0-7 5s3 8 5 8c1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3 5-8s-4-7-7-5z"/><path d="M9 9c0-2 1-3.5 2.5-4"/><path d="M19 2v6M16 5h6"/>',
     "speed-up": '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>',
     "speed-down": '<path d="M6 6l6 6-6 6M17 6v12"/>',
-    "score-add": '<path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/><path d="M19 15v6M16 18h6"/>',
-    "score-sub": '<path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/><path d="M16 18h6"/>',
+    "score-add": '<g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M19.5 8v8M15.5 12h8"/>',
+    "score-sub": '<g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M15.5 12h8"/>',
     "game-over": '<rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/>',
     "win": '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8M10 17h4"/>',
     "message": '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
@@ -290,16 +290,22 @@ comp("RuleRow", "Actions", 150,
 tag = lambda k, he: f'<span style="display:inline-flex;align-items:center;padding:2px 8px 2px 17px;position:relative;border-radius:var(--radius-tag);background:var(--var-{k});color:#fff;font-weight:700;font-size:13px">{he}<i style="position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--panel)"></i></span>'
 comp("VariableTag", "Variables", 80, tag("score", "נקודות") + tag("x", "x") + tag("y", "y") + tag("direction", "כיוון") + tag("length", "אורך"),
      "# VariableTag\nA variable's name: a square tag with a punched hole, in the variable's fixed `var-*` color.\n\n- Never rounded (rounded means a button).\n- Same color in the actions, the build area, game memory and the code view.\n")
-def chip(k, he, v, old=None, star=False):
-    border = "#f2a33a" if star else "var(--line)"
-    bg = "color-mix(in srgb,#ffd84d 22%,var(--panel))" if star else ("color-mix(in srgb,var(--flash) 35%,var(--panel))" if old is not None else "var(--panel)")
-    st = ('<svg width="18" height="18" viewBox="0 0 32 32">' + SYMBOLS["star"] + '</svg>') if star else ""
-    was = ('<s style="position:absolute;top:-8px;left:3px;font:10px var(--font-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 4px;color:var(--muted)">' + str(old) + '</s>') if old is not None else ""
-    return ('<span style="position:relative;height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 7px 0 3px;border-radius:6px;border:1px solid ' + border + ';background:' + bg + '">' + st +
-            '<small style="background:var(--var-' + k + ');color:#fff;font-size:11.5px;font-weight:700;padding:4px 6px;border-radius:4px">' + he + '</small>'
-            '<b style="font:700 14px var(--font-mono);min-width:4.5ch;text-align:center">' + str(v) + '</b>' + was + '</span>')
-comp("MemoryChip", "Variables", 90, '<span style="font-size:12px;color:var(--muted)">זיכרון המשחק</span>' + chip("score", "נקודות", 3, star=True) + chip("x", "x", 9, old=8) + chip("y", "y", 5) + chip("direction", "כיוון", "ימינה"),
-     "# MemoryChip\nGame memory: what each variable holds right now. Fixed width, so the page never jumps.\n\n- Score always first, with the star.\n- A changed value flashes and its old value floats above the corner, then fades.\n")
+# game memory: one neutral panel; each variable is a fixed tile (muted name + color dot, big steady number)
+def mtile(k, he, v, old=None, star=False):
+    lab = ('<svg width="13" height="13" viewBox="0 0 32 32" aria-hidden="true">' + SYMBOLS["star"] + '</svg>') if star else '<i style="width:7px;height:7px;border-radius:50%;background:var(--var-' + k + ')"></i>'
+    hl = old is not None
+    was = '<small style="font:500 11px var(--font-body);color:var(--muted)">היה ' + str(old) + '</small>' if hl else ''
+    return ('<div style="display:flex;flex-direction:column;justify-content:center;gap:2px;height:52px;padding:0 12px;border-radius:10px;'
+            'background:' + ('color-mix(in srgb,var(--flash) 22%,var(--panel))' if hl else 'var(--panel)') + ';border:1px solid ' + ('color-mix(in srgb,var(--flash) 70%,var(--line))' if hl else 'var(--line)') + ';min-width:0">'
+            '<span style="display:flex;align-items:center;gap:6px;font:500 12px var(--font-body);color:var(--muted);white-space:nowrap">' + lab + he + '</span>'
+            '<span style="display:flex;align-items:baseline;gap:8px"><b style="font:700 18px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink)">' + str(v) + '</b>' + was + '</span></div>')
+def memory_panel():
+    tiles = mtile("score", "נקודות", 3, star=True) + mtile("x", "x", 9, old=8) + mtile("y", "y", 5) + mtile("direction", "כיוון", "ימינה") + mtile("length", "אורך", 4)
+    return ('<div style="width:520px;background:var(--ws);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">'
+            '<div style="display:flex;align-items:center;gap:8px;font:700 12px var(--font-body);color:var(--muted);letter-spacing:.02em">'
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + G["variable"] + '</svg>זיכרון המשחק</div>'
+            '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px">' + tiles + '</div></div>')
+comp("MemoryChip", "Variables", 120, memory_panel(), "# MemoryChip\nGame memory: what each variable holds right now, as a row of fixed tiles in one quiet panel. Each tile has the name in muted text with the variable color dot, and the value large and steady. Score comes first with the star. A changed value gets a soft highlight and its old value beside it. Fixed sizes, so the page below never moves.\n")
 ibtn = lambda inner, label, on=False: f'<button aria-label="{label}" style="width:40px;height:40px;border-radius:var(--radius-button);border:2px solid {"var(--accent)" if on else "var(--line)"};background:{"var(--accent)" if on else "var(--panel)"};color:{"var(--accent-ink)" if on else "var(--ink)"};display:grid;place-items:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{inner}</svg></button>'
 comp("IconButton", "Buttons", 80, ibtn('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>', "עצור") + ibtn('<path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/>', "צעד") + ibtn('<circle cx="12" cy="6" r="3.5"/><rect x="5" y="12" width="14" height="8" rx="1.5"/><path d="M3 22h18"/>', "מצב מתכנת", True),
      "# IconButton\nA 40px rounded button with one Lucide-style icon; its words live in the tooltip and `aria-label`.\n\n- Pressed/on state fills with `accent`.\n- 34px small variant inside Biti's bubble.\n")
