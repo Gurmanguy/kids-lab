@@ -108,6 +108,13 @@ body.drag-act .then:not(.full) .slot{display:inline-flex;border-color:var(--acce
 .ph h4{margin:0;font:400 18px var(--fd)}
 .ph small{color:var(--muted);font-size:13px}
 .rules{display:flex;flex-direction:column;gap:10px}
+.build{background:var(--ws) radial-gradient(#c9cce8 1.4px,transparent 1.5px) 0 0/18px 18px!important}
+.prev{align-self:flex-start;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:500 13px var(--fb)}
+.prev:hover{border-color:var(--accent);color:var(--accent)}
+.goalfly{pointer-events:auto;cursor:pointer;box-shadow:0 30px 80px rgba(20,18,60,.45)!important}
+.dim{position:fixed;inset:0;z-index:89;background:rgba(20,18,60,.35)}
+.goal.pulse{animation:gpulse .9s ease}
+@keyframes gpulse{30%{box-shadow:0 0 0 6px #ffd84d,0 10px 24px rgba(31,27,69,.3)}}
 .drop{height:44px;border-radius:12px;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--muted);font:500 13px var(--fb)}
 body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
 .phase.ok.over .drop{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
@@ -314,7 +321,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
   </aside>
 
   <!-- build area -->
-  <section class="card" aria-label="אזור הבנייה" style="padding:14px 16px 6px;display:flex;flex-direction:column;gap:14px;min-width:0">
+  <section class="card build" aria-label="אזור הבנייה" style="padding:14px 16px 6px;display:flex;flex-direction:column;gap:14px;min-width:0">
     <div style="display:flex;align-items:center;gap:8px">
       <h3 style="margin:0;flex:1;font:400 21px var(--fd)">אזור הבנייה</h3>
       <button class="ibtn" id="codeBtn" type="button" aria-label="מצב מתכנת" title="מצב מתכנת: הקוד האמיתי"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3.5"/><rect x="5" y="12" width="14" height="8" rx="1.5"/><path d="M3 22h18"/></svg></button>
@@ -532,45 +539,52 @@ function addStats(ST, S, ev, mode){
    ===================================================================== */
 const R=(when,...d)=>({when,do:d});
 const Rn=(when,n,...d)=>({when,n,do:d});
-const PRESS4=()=>[R("press_up","turn_up"),R("press_down","turn_down"),R("press_right","turn_right"),R("press_left","turn_left")];
 const STAGES=[
   {name:"מעצבים",col:"#0b7a7a"},{name:"בונים את המנוע",col:"#b05a00"},{name:"מלמדים את הנחש",col:"#1666b0"},{name:"AI",col:"#b4245b"}
 ];
+// reference answers. Each mission continues from the one before it, so each is the last one + what the kid adds.
+const BRAIN4=()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left")];
+const SOL={
+  1:()=>[],
+  2:()=>[R("press_up","turn_up"),R("press_down","turn_down")],
+  3:()=>[...SOL[2](),R("press_right","turn_right"),R("press_left","turn_left")],
+  4:()=>[...SOL[3](),R("touch_food","score_add","food_new")],
+  5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),Rn("score_at",5,"speed_up","message")],
+  6:()=>[...SOL[5](),R("touch_body","game_over"),Rn("score_at",10,"win")],
+  7:()=>[...SOL[6](),...BRAIN4()],
+  8:()=>[...SOL[6]().map(r=>r.do.includes("win")?{...r,n:20}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
+  9:()=>SOL[8]().filter(r=>T[r.when].ph!=="brain")
+};
 const LEVELS=[
  { n:1, st:0, title:"המשחק שלי", mode:"design",
    concept:"לפני שמתכנתים, מחליטים איך המשחק ייראה. ההחלטות נשמרות בהגדרות, והמסך מצייר לפיהן.",
    intro:"לפני שבונים, מעצבים. תן שם למשחק, בחר צבע לנחש ובחר אוכל.",
    hint:"כתוב שם חדש בתיבה, לחץ על צבע אחר ועל אוכל אחר. אפשר להריץ ולראות.",
-   win:"עיצבת משחק משלך! עכשיו נלמד את הנחש לזוז.",
-   phases:[], palette:{when:[],do:[]},
-   starter:()=>[], solution:()=>[], solDesign:{name:"הנחש של דני",color:"mint",food:"cherry"},
+   win:"עיצבת משחק משלך! העיצוב יישאר בכל המשימות הבאות.",
+   phases:[], palette:{when:[],do:[]}, solDesign:{name:"הנחש של דני",color:"mint",food:"cherry"},
    goals:[{t:"נתת שם למשחק",test:(ST,D)=>D.name.trim()&&D.name!=="הנחש שלי"},{t:"בחרת צבע לנחש",test:(ST,D)=>D.color!=="cyan"},{t:"בחרת אוכל",test:(ST,D)=>D.food!=="apple"}],
    qa:{runs:[{policy:"none",steps:5}]} },
 
  { n:2, st:1, title:"ראש שזז", mode:"manual",
    concept:"אירוע: משהו שקורה, כמו לחיצה על חץ. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.",
-   intro:"הנחש זז ימינה לבד. יש כבר כלל ל-↑ ול-→. בנה כלל שיפנה אותו למטה.",
+   intro:"הנחש זז ימינה לבד, ואין לו שום כלל. בנה כלל ל-↑ וכלל ל-↓.",
    predict:{q:"מה יקרה כשתלחץ ↓?",opts:[{t:"הנחש יפנה למטה",id:"turn"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.dirs.has("down")?"turn":"none", script:{1:"down"}, steps:4},
-   hint:"גרור ״לוחצים ↓״ לאזור ״כשלוחצים״. אחר כך גרור ״פנה ↓״ לתוך הכלל.",
-   win:"בנית כלל: כאשר לוחצים ↓, אז הנחש פונה למטה!",
-   phases:["press","move"], palette:{when:["press_down"],do:["turn_down"]}, newIds:["press_down","turn_down"],
-   starter:()=>[R("press_up","turn_up"),R("press_right","turn_right")],
-   solution:()=>[R("press_up","turn_up"),R("press_right","turn_right"),R("press_down","turn_down")],
+   hint:"גרור ״לוחצים ↑״ לאזור ״כשלוחצים״, ולתוכו ״פנה ↑״. אותו דבר ל-↓.",
+   win:"בנית כללים: כאשר לוחצים, אז הנחש פונה!",
+   phases:["press","move"], palette:{when:["press_up","press_down"],do:["turn_up","turn_down"]}, newIds:["press_up","press_down","turn_up","turn_down"],
    goals:[{t:"הנחש פונה למעלה",test:ST=>ST.dirs.has("up")},{t:"הנחש פונה למטה",test:ST=>ST.dirs.has("down")}],
-   nudges:[{when:(ev,S,ST,rules)=>ev.input==="down"&&!rules.some(r=>r.when==="press_down"&&r.do.length),t:"לחצת ↓ ולא קרה כלום. אין עדיין כלל ל-↓."}],
-   qa:{runs:[{policy:"script",steps:8,script:{1:"up",3:"right",5:"down"}}]} },
+   nudges:[{when:(ev,S,ST,rules)=>ev.input&&!rules.some(r=>r.when==="press_"+ev.input&&r.do.length),t:"לחצת ולא קרה כלום. אין עדיין כלל ללחיצה הזו."}],
+   qa:{runs:[{policy:"script",steps:4,script:{1:"up"}},{policy:"script",steps:4,script:{1:"down"}}]} },
 
  { n:3, st:1, title:"כיוון וחצים", mode:"manual",
    concept:"הנחש לא יכול לחזור אחורה לתוך עצמו. אם הוא זז ימינה ולוחצים ←, המחשב מתעלם.",
-   intro:"חסר כלל לחץ ←. בנה אותו, ואז נסה לזוז לכל ארבעת הכיוונים.",
+   intro:"יש כללים ל-↑ ול-↓. בנה כללים ל-→ ול-←, ונסה לזוז לכל הכיוונים.",
    predict:{q:"הנחש זז ימינה ותלחץ ←. מה יקרה?",opts:[{t:"יפנה שמאלה",id:"turn"},{t:"ימשיך ימינה",id:"keep"}],right:"keep",
             check:ST=>ST.dirs.has("left")?"turn":"keep", script:{1:"left"}, steps:3, rules:"solution"},
-   hint:"גרור ״לוחצים ←״ לאזור ״כשלוחצים״, ולתוכו ״פנה ←״. כדי לפנות שמאלה, פנה קודם למעלה או למטה.",
+   hint:"גרור ״לוחצים →״ ו״לוחצים ←״ ל״כשלוחצים״, ולכל אחד את ה״פנה״ שלו. כדי לפנות שמאלה, פנה קודם למעלה.",
    win:"עכשיו הנחש זז לכל הכיוונים, ולא נכנס לתוך עצמו!",
-   phases:["press","move"], palette:{when:["press_up","press_down","press_right","press_left"],do:["turn_up","turn_down","turn_right","turn_left"]}, newIds:["press_left","turn_left"],
-   starter:()=>[R("press_up","turn_up"),R("press_down","turn_down"),R("press_right","turn_right")],
-   solution:()=>PRESS4(),
+   phases:["press","move"], palette:{when:["press_right","press_left"],do:["turn_right","turn_left"]}, newIds:["press_right","press_left","turn_right","turn_left"],
    goals:[{t:"הנחש זז שמאלה",test:ST=>ST.dirs.has("left")},{t:"הנחש זז לכל הכיוונים",test:ST=>ST.dirs.size===4}],
    nudges:[{when:(ev,S,ST)=>ev.input==="left"&&S.dir==="right"&&!ev.turned,t:"הנחש זז ימינה, אז ← היא אחורה. פנה קודם למעלה או למטה."}],
    qa:{runs:[{policy:"script",steps:10,script:{1:"up",3:"left",5:"down",7:"right"}}]} },
@@ -583,24 +597,20 @@ const LEVELS=[
    hint:"גרור ״הראש נוגע באוכל״ לאזור ״כשנוגעים״. לתוכו: ״נקודות +1״ ואחר כך ״אוכל חדש״.",
    win:"הנחש אוכל! כאשר הראש נוגע באוכל, הוא מקבל נקודה והאוכל קופץ.",
    phases:["press","move","touch"], palette:{when:["touch_food"],do:["score_add","food_new"]}, newIds:["touch_food","score_add","food_new"],
-   starter:()=>PRESS4(),
-   solution:()=>[...PRESS4(),R("touch_food","score_add","food_new")],
    goals:[{t:"קיבלת נקודה",test:ST=>ST.maxScore>=1},{t:"האוכל קופץ למקום חדש",test:ST=>ST.foodMoved>=1},{t:"3 נקודות",test:ST=>ST.maxScore>=3}],
    nudges:[{when:(ev,S,ST,rules)=>ev.ate&&!rules.some(r=>r.when==="touch_food"&&r.do.length),t:"הראש עבר על האוכל ולא קרה כלום. אין כלל ל״הראש נוגע באוכל״."},
            {when:(ev,S)=>ev.ate&&!ev.foodMoved&&ev.fired.length,t:"קיבלת נקודה, אבל האוכל נשאר במקום. מה חסר בכלל?"}],
    qa:{runs:[{policy:"greedy",steps:150}]} },
 
- { n:5, st:1, title:"אוכלים וגדלים", mode:"manual", msg:"יותר מהר!",
+ { n:5, st:1, title:"אוכלים וגדלים", mode:"manual", msg:"יותר מהר!", focus:["touch_food"],
    concept:"משתנה הוא קופסה עם שם שזוכרת מספר. ״אורך״ זוכר כמה חלקים יש לנחש. ״הגוף גדל ב-1״ מגדיל אותו.",
-   intro:"הנחש אוכל, אבל לא גדל. מה חסר בכלל?",
+   intro:"הנחש אוכל, אבל לא גדל. תקן את זה, ואז תן למשחק להיות מהיר יותר ב-5 נקודות.",
    predict:{q:"מה יקרה כשהראש יגיע לאוכל?",opts:[{t:"יגדל ויקבל נקודה",id:"grow"},{t:"רק יקבל נקודה",id:"point"}],right:"point",
             check:ST=>ST.grewOnEat>0?"grow":"point", policy:"greedy", steps:40},
-   hint:"גרור ״הגוף גדל ב-1״ לתוך הכלל ״הראש נוגע באוכל״. תסתכל על ״אורך״ בזיכרון המשחק.",
+   hint:"גרור ״הגוף גדל ב-1״ לכלל של האוכל. אחר כך ״נקודות מגיעות ל-5״ ל״בדיקות״, ולתוכו ״מהירות +1״ ו״הודעה״.",
    win:"בנית את זה! הנחש גדל, והמשחק נהיה מהיר יותר ב-5 נקודות.",
-   phases:["press","move","touch","check"], palette:{when:["score_at"],do:["grow","shrink","speed_up","message"]}, newIds:["grow"],
-   starter:()=>[...PRESS4(),R("touch_food","score_add","food_new"),Rn("score_at",5,"speed_up","message")],
-   solution:()=>[...PRESS4(),R("touch_food","score_add","grow","food_new"),Rn("score_at",5,"speed_up","message")],
-   goals:[{t:"הנחש אוכל ומקבל נקודה",test:ST=>ST.maxScore>=1},{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"5 נקודות ← יותר מהר",test:ST=>ST.speedUps>=1}],
+   phases:["press","move","touch","check"], palette:{when:["score_at"],do:["grow","shrink","speed_up","message"]}, newIds:["grow","score_at","speed_up","message"],
+   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"5 נקודות ← יותר מהר",test:ST=>ST.speedUps>=1},{t:"הודעה על המסך",test:ST=>ST.msgs>=1}],
    nudges:[{when:(ev)=>ev.ate&&!ev.grew,t:"הנחש קיבל נקודה אבל לא גדל. גרור ״הגוף גדל ב-1״ לכלל של האוכל."}],
    qa:{runs:[{policy:"greedy",steps:200}]} },
 
@@ -611,9 +621,7 @@ const LEVELS=[
             check:ST=>ST.overBody?"over":"keep", policy:"crash", steps:60},
    hint:"גרור ״הראש נוגע בגוף״ ל״כשנוגעים״ ולתוכו ״סוף המשחק״. אחר כך ״נקודות מגיעות ל-״ ל״בדיקות״, שנה ל-10 ותן ״ניצחון״.",
    win:"עכשיו יש למשחק סוף וניצחון. זה משחק אמיתי!",
-   phases:["press","move","touch","check"], palette:{when:["touch_body","score_at"],do:["game_over","win","grow","speed_up"]}, newIds:["touch_body","game_over","win"],
-   starter:()=>[...PRESS4(),R("touch_food","score_add","grow","food_new")],
-   solution:()=>[...PRESS4(),R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),Rn("score_at",10,"win")],
+   phases:["press","move","touch","check"], palette:{when:["touch_body","score_at"],do:["game_over","win"]}, newIds:["touch_body","game_over","win"],
    goals:[{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1},{t:"ניצחון ב-10 נקודות",test:ST=>ST.wins>=1&&ST.maxScore>=10}],
    nudges:[{when:(ev)=>ev.hitBody&&!ev.over,t:"הראש עבר דרך הגוף והמשחק ממשיך. איזה כלל חסר?"},
            {when:(ev,S)=>ev.win&&S.score<10,t:"ניצחת, אבל לפני 10 נקודות. לחץ על המספר בכלל ושנה ל-10."}],
@@ -621,45 +629,44 @@ const LEVELS=[
 
  { n:7, st:2, title:"הנחש מקבל מוח", mode:"auto",
    concept:"עכשיו הנחש משחק לבד. בכל צעד ״המוח״ בודק איפה האוכל, ומחליט לאן לפנות. אלה כללים שאתה כותב.",
-   intro:"הנחש משחק לבד, אבל יודע רק לפנות ימינה. למד אותו לפנות לכל כיוון שבו נמצא האוכל.",
+   intro:"עכשיו הנחש משחק לבד, בלי חצים. בנה לו מוח: לאן לפנות לפי המקום של האוכל.",
    predict:{q:"האוכל למעלה מהנחש. מה יעשה הנחש?",opts:[{t:"יפנה למעלה",id:"up"},{t:"ימשיך ישר",id:"keep"}],right:"keep",
             check:ST=>ST.dirs.has("up")?"up":"keep", policy:"none", steps:12},
-   hint:"גרור ״האוכל למעלה״ ל״המוח של הנחש״ ולתוכו ״פנה ↑״. עשה אותו דבר ל-↓ ול-←.",
+   hint:"גרור ״האוכל למעלה״ ל״המוח של הנחש״ ולתוכו ״פנה ↑״. עשה אותו דבר ל-↓, ל-→ ול-←.",
    win:"הנחש מוצא אוכל לבד! כתבת לו מוח מכללים.",
-   phases:["brain","move","touch"], palette:{when:["food_up","food_down","food_right","food_left"],do:["turn_up","turn_down","turn_right","turn_left"]}, newIds:["food_up","food_down","food_left","food_right"],
-   starter:()=>[R("food_right","turn_right"),R("touch_food","score_add","food_new")],
-   solution:()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),R("touch_food","score_add","food_new")],
+   phases:["brain","move","touch","check"], palette:{when:["food_up","food_down","food_right","food_left"],do:["turn_up","turn_down","turn_right","turn_left"]}, newIds:["food_up","food_down","food_left","food_right"],
    goals:[{t:"הנחש אוכל לבד",test:ST=>ST.autoEaten>=1},{t:"3 נקודות לבד",test:ST=>ST.autoEaten>=3}],
    nudges:[],
-   qa:{runs:[{policy:"none",steps:150}]} },
+   qa:{runs:[{policy:"none",steps:300}]} },
 
- { n:8, st:2, title:"נחש זהיר", mode:"auto",
+ { n:8, st:2, title:"נחש זהיר", mode:"auto", focus:["score_at"],
    concept:"סדר חשוב: במוח, הכללים רצים מלמעלה למטה, והכלל האחרון שפוגע קובע. כלל הזהירות צריך להיות אחרון.",
-   intro:"עכשיו הנחש גדל, ולפעמים נכנס בעצמו. למד אותו להיזהר.",
+   intro:"הנחש גדל, ולפעמים נכנס בעצמו. שנה את הניצחון ל-20, ולמד אותו להיזהר.",
    predict:{q:"בלי כלל זהירות, מה יקרה?",opts:[{t:"יגיע ל-20 נקודות",id:"twenty"},{t:"ייכנס בעצמו",id:"crash"}],right:"crash",
-            check:ST=>ST.overBody?"crash":"twenty", policy:"none", steps:800},
-   hint:"גרור ״יש סכנה לפניי״ לסוף ״המוח של הנחש״, ולתוכו ״פנה לכיוון בטוח״.",
+            check:ST=>ST.overBody?"crash":"twenty", policy:"none", steps:800, prep:rs=>rs.map(r=>r.do.includes("win")?{...r,n:20}:r)},
+   hint:"לחץ על המספר בכלל הניצחון עד 20. אחר כך ״יש סכנה לפניי״ לסוף המוח, ולתוכו ״פנה לכיוון בטוח״.",
    win:"הנחש זהיר! הכלל האחרון במוח שומר עליו.",
-   phases:["brain","move","touch","check"], palette:{when:["danger_ahead","food_up","food_down","food_right","food_left"],do:["turn_safe","turn_up","turn_down","turn_right","turn_left"]}, newIds:["danger_ahead","turn_safe"],
-   starter:()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),Rn("score_at",20,"win")],
-   solution:()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),R("danger_ahead","turn_safe"),R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),Rn("score_at",20,"win")],
+   phases:["brain","move","touch","check"], palette:{when:["danger_ahead"],do:["turn_safe"]}, newIds:["danger_ahead","turn_safe"],
    goals:[{t:"20 נקודות בלי להיפסל",test:ST=>ST.wins>=1&&ST.maxScore>=20}],
-   nudges:[{when:(ev)=>ev.over,t:"הנחש נכנס בעצמו. מה הוא צריך לבדוק לפני כל צעד?"}],
+   nudges:[{when:(ev)=>ev.over,t:"הנחש נכנס בעצמו. מה הוא צריך לבדוק לפני כל צעד?"},
+           {when:(ev,S)=>ev.win&&S.score<20,t:"ניצחת ב-10. לחץ על המספר בכלל הניצחון ושנה ל-20."}],
    qa:{runs:[{policy:"none",steps:1000}]} },
 
- { n:9, st:3, title:"הנחש לומד ממך", mode:"learn",
+ { n:9, st:3, title:"הנחש לומד ממך", mode:"learn", carry:rs=>rs.filter(r=>T[r.when].ph!=="brain"),
    concept:"למידת מכונה: במקום לכתוב כללים, נותנים למחשב דוגמאות. הוא סופר מה עשית בכל מצב, ובוחר את מה שעשית הכי הרבה.",
    intro:"הפעם לא כותבים מוח. שחק, והנחש יאסוף דוגמאות ממך. אחר כך אמן אותו, ותן לו לשחק לבד.",
    predict:{q:"אם תמיד תלך לכיוון האוכל, מה המוח ילמד?",opts:[{t:"ללכת לכיוון האוכל",id:"food"},{t:"לזוז סתם",id:"random"}],right:"food",check:null},
    hint:"לחץ על החצים ותוביל את הנחש לאוכל, עד 12 דוגמאות. אחר כך ״אמן את המוח״ ו״הנחש משחק לבד״.",
    win:"הנחש למד ממך! זו למידת מכונה: דוגמאות במקום כללים.",
-   phases:["press","brain","move","touch"], palette:{when:[],do:[]}, newIds:[],
-   starter:()=>[...PRESS4(),R("touch_food","score_add","food_new")],
-   solution:()=>[...PRESS4(),R("touch_food","score_add","food_new")],
+   phases:["press","brain","move","touch","check"], palette:{when:[],do:[]}, newIds:[],
    goals:[{t:"אספת 12 דוגמאות",test:ST=>ST.examples>=12},{t:"אימנת את המוח",test:ST=>ST.trained},{t:"3 נקודות עם המוח שלמד",test:ST=>ST.learnedEaten>=3}],
    nudges:[],
    qa:{runs:[{policy:"greedy",steps:120,collect:true},{train:true},{policy:"none",steps:150,learned:true}], starterRuns:[{policy:"none",steps:150,learned:true}]} }
 ];
+LEVELS.forEach(l=>{ l.solution=SOL[l.n]; });
+// what a mission starts with when the kid has no saved work: the previous mission's answer, carried in
+const startRules=lv=>(lv.carry||(x=>x))(lv.n>1?SOL[lv.n-1]():[]);
+LEVELS.forEach(l=>{ l.starter=()=>startRules(l); });
 
 /* play policies (used by the QA run and by predict checks) */
 function greedyInput(S){
@@ -695,18 +702,25 @@ function trainModel(examples){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",color:"cyan",food:"apple"};
+// the kid's work is saved per mission (and between visits); each mission starts from the one before it
+const KEY="kidslab-snake-v1"; let SAVE={}, QA=false, showPrev={};
+try{ const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o){ SAVE=o.save||{}; DONE=new Set(o.done||[]); D=o.D||D; } }catch(e){}
+const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
+function persist(){ if(QA) return; if(LV.mode!=="design") SAVE[LV.n]=plain(rules); try{ localStorage.setItem(KEY,JSON.stringify({save:SAVE,done:[...DONE],D})); }catch(e){} }
+function startFor(lv){ const base = lv.n>1 ? (SAVE[lv.n-1] ? plain(SAVE[lv.n-1]) : SOL[lv.n-1]()) : []; return (lv.carry||(x=>x))(base); }
 let examples=[], model=null, learnMode="collect", showCode=false, palKind="do";
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
-function openLevel(lv){
-  stop(); LV=lv; rules=withIds(lv.starter()); predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect";
-  if(lv.mode==="design") D={name:"הנחש שלי",color:"cyan",food:"apple"};
+function openLevel(lv, fresh){
+  stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; showPrev={};
+  rules = (!fresh && SAVE[lv.n]) ? withIds(SAVE[lv.n]) : withIds(startFor(lv)).map(r=>({...r,carried:true}));
+  if(lv.mode==="design" && fresh) D={name:"הנחש שלי",color:"cyan",food:"apple"};
   palKind = lv.palette.do.length ? "do" : "when";
   ST=newStats(); newGame();
   $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
   $("#nextBtn").hidden=true;
   renderPredict(); renderBuild(); renderPalette(); renderGoals(); renderRail(); renderControls();
-  say(lv.intro, true);
+  say(lv.intro, true); persist(); flyGoal();
 }
 function newGame(){ S=newState(); overlay(null); renderBoard(); renderMem(true); highlight([]); }
 
@@ -752,14 +766,17 @@ function renderBuild(){
   $("#phases").innerHTML=PH.filter(p=>LV.phases.includes(p.id)).map(p=>{
     k++;
     if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR(A.turn_right,"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
-    const rs=rules.filter(r=>T[r.when].ph===p.id);
+    const all=rules.filter(r=>T[r.when].ph===p.id);
+    const folded=r=>r.carried && !(LV.focus||[]).includes(r.when) && !showPrev[p.id];
+    const rs=all.filter(r=>!folded(r)), nf=all.length-rs.length;
+    const prevBtn = all.some(r=>r.carried&&!(LV.focus||[]).includes(r.when)) ? `<button class="prev" type="button" data-prev="${p.id}">${showPrev[p.id]?"▴ הסתר":"▾ "+nf} ${showPrev[p.id]?"את הכללים ממשימות קודמות":"כללים ממשימות קודמות (שמורים ורצים)"}</button>` : "";
     const canDrop=LV.palette.when.some(w=>T[w].ph===p.id);
     const sub = p.id==="brain"&&LV.mode==="learn" ? "<small>· כאן יופיע מה שהמוח למד</small>" : "";
     return `<div class="phase" data-ph="${p.id}"><span class="pnum">${k}</span>
       <div class="ph"><span class="b" style="background:${CAT[p.cat]}">${glyph(p.icon)}</span><h4>${p.he}</h4>${sub}</div>
-      <div class="rules">${rs.map(ruleHTML).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!rs.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
+      <div class="rules">${prevBtn}${rs.map(r=>ruleHTML(r,all.indexOf(r))).join("")}${canDrop?`<div class="drop">גרור לכאן ״כאשר״${rs.length?" לכלל חדש":""}</div>`:""}${!all.length&&!canDrop?'<div class="drop">אין כללים</div>':""}</div></div>`;
   }).join("");
-  renderCode();
+  renderCode(); persist();
 }
 function renderCode(){
   const c=$("#code"); c.hidden=!showCode; $("#codeBtn").classList.toggle("on",showCode);
@@ -787,12 +804,12 @@ function renderDesign(){
     <span class="label">צבע הנחש</span><div class="chips">${Object.entries(COLORS).map(([k,v])=>`<button class="chip" type="button" data-color="${k}" aria-pressed="${D.color===k}" aria-label="${k}"><span class="sw" style="background:${v}"></span></button>`).join("")}</div>
     <span class="label">האוכל</span><div class="chips">${Object.entries(FOODS).map(([k,v])=>`<button class="chip" type="button" data-food="${k}" aria-pressed="${D.food===k}" aria-label="${k}"><svg width="30" height="30" viewBox="0 0 32 32">${v}</svg></button>`).join("")}</div>
   </div>`;
-  $("#dname").oninput=e=>{ D.name=e.target.value; $("#dTitle").textContent=D.name||"הנחש שלי"; renderGoals(); renderCode(); };
+  $("#dname").oninput=e=>{ D.name=e.target.value; $("#dTitle").textContent=D.name||"הנחש שלי"; renderGoals(); renderCode(); persist(); };
 }
 $("#designArea").addEventListener("click",e=>{
   const c=e.target.closest("[data-color]"), f=e.target.closest("[data-food]");
   if(c) D.color=c.dataset.color; else if(f) D.food=f.dataset.food; else return;
-  renderDesign(); renderBoard(); renderGoals(); renderCode();
+  renderDesign(); renderBoard(); renderGoals(); renderCode(); persist();
 });
 
 /* level 9: learning */
@@ -848,11 +865,12 @@ document.addEventListener("click",e=>{
   const a=e.target.closest("[data-rm-act]"), r=e.target.closest("[data-rm-rule]"), n=e.target.closest("[data-n]");
   if(a){ const [id,j]=a.dataset.rmAct.split(":"); rules.find(x=>x.id==id).do.splice(+j,1); renderBuild(); }
   else if(r){ rules=rules.filter(x=>x.id!=r.dataset.rmRule); renderBuild(); }
+  else if(e.target.closest("[data-prev]")){ const ph=e.target.closest("[data-prev]").dataset.prev; showPrev[ph]=!showPrev[ph]; renderBuild(); }
   else if(n){ const rr=rules.find(x=>x.id==n.dataset.n), ns=T[rr.when].ns; rr.n=ns[(ns.indexOf(rr.n)+1)%ns.length]; renderBuild(); }
 });
 $("#codeBtn").onclick=()=>{ showCode=!showCode; renderCode(); };
 $("#phases").addEventListener("input",e=>{ const m=e.target.closest("[data-msg]"); if(!m) return; const r=rules.find(x=>x.id==m.dataset.msg); r.text=m.value.trim()||"כל הכבוד!"; renderCode(); });
-$("#resetAll").onclick=()=>{ openLevel(LV); say("התחלנו את המשימה מחדש. "+LV.intro, true); };
+$("#resetAll").onclick=()=>{ openLevel(LV, true); say("התחלנו את המשימה מחדש. "+LV.intro, true); };
 
 /* ---------- running ---------- */
 function mode(){ return LV.mode==="auto" ? "auto" : LV.mode==="learn" ? learnMode : "manual"; }
@@ -933,13 +951,30 @@ function renderGoals(){
   $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}"><span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${g.t}</div>`).join("");
   const n=done.filter(Boolean).length; $("#gCount").textContent=`${n}/${done.length}`;
   const all=n===done.length; $("#goal").classList.toggle("all",all);
-  if(all && !DONE.has(LV.n)){ DONE.add(LV.n); renderRail(); }
+  if(all && !DONE.has(LV.n)){ DONE.add(LV.n); renderRail(); persist(); }
   if(all && !said.has("win")){ said.add("win"); say(LV.win); $("#nextBtn").hidden=LV.n===9; }
 }
 function say(t, quiet){ if(!t) return; $("#say").textContent=t; if(quiet) return; const b=$("#bubble"); b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),700); }
 $("#conceptBtn").onclick=()=>say(LV.concept);
 $("#hintBtn").onclick=()=>say(LV.hint);
 $("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n]);
+
+/* ---------- the goal card: big in the middle, then back to its place ---------- */
+let flyAnim=null;
+function flyGoal(){
+  if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(flyAnim){ flyAnim.finish(); }
+  const g=$("#goal"), r=g.getBoundingClientRect(); if(!r.width) return;
+  const c=g.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
+  c.classList.add("goalfly"); Object.assign(c.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",margin:0,zIndex:90});
+  const dim=document.createElement("div"); dim.className="dim";
+  document.body.append(dim,c); g.style.visibility="hidden";
+  const dx=innerWidth/2-(r.left+r.width/2), dy=innerHeight/2-(r.top+r.height/2), mid=`translate(${dx}px,${dy}px) scale(1.45)`;
+  flyAnim=c.animate([{transform:`translate(${dx}px,${dy}px) scale(.7)`},{transform:mid,offset:.12},{transform:mid,offset:.62},{transform:"none"}],{duration:2800,easing:"cubic-bezier(.3,.7,.2,1)"});
+  dim.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.55},{opacity:0}],{duration:2800,fill:"forwards"});
+  const end=()=>{ c.remove(); dim.remove(); g.style.visibility=""; g.classList.remove("pulse"); void g.offsetWidth; g.classList.add("pulse"); flyAnim=null; };
+  flyAnim.onfinish=end; c.onclick=()=>flyAnim&&flyAnim.finish(); dim.onclick=()=>flyAnim&&flyAnim.finish();
+}
 
 /* ---------- rail, home ---------- */
 function renderRail(){
@@ -969,6 +1004,7 @@ function simRun(lv, rs, run, ST0){
   return {S:S0, ST:st, ex};
 }
 function selftest(){
+  QA=true; SAVE={}; DONE=new Set(); D={name:"הנחש שלי",color:"cyan",food:"apple"};
   const out=[], fail=[]; const ok=(c,msg)=>{ out.push((c?"PASS ":"FAIL ")+msg); if(!c) fail.push(msg); };
   const errs=[]; window.addEventListener("error",e=>errs.push(e.message));
   const heb=/[֐-׿]/, latin=/[A-Za-z]{2,}/;
@@ -998,7 +1034,7 @@ function selftest(){
     ok(og.every(Boolean), tag+" C2 solution reaches all goals ("+og.map(b=>b?"✓":"·").join("")+")");
     // C3 predict is true
     if(lv.predict && lv.predict.check){
-      const p=lv.predict, rs = p.rules==="solution" ? lv.solution() : lv.starter();
+      const p=lv.predict, rs0 = p.rules==="solution" ? lv.solution() : lv.starter(), rs = p.prep ? p.prep(rs0) : rs0;
       const r=simRun(lv, rs, {policy:p.policy||"script", script:p.script, steps:p.steps});
       ok(p.check(r.ST)===p.right, tag+` C3 predict right answer is what happens (engine: ${p.check(r.ST)}, content: ${p.right})`);
     }
@@ -1012,13 +1048,14 @@ function selftest(){
       const before=rules.length;
       if(lv.palette.when.length){ const w=lv.palette.when[0]; ok(applyDrop({kind:"when",id:w},T[w].ph) && rules.length===before+1, tag+" B2 trigger drop makes a rule");
         const other=PH.find(p=>!p.fixed && p.id!==T[w].ph); ok(!applyDrop({kind:"when",id:w},other.id), tag+" B2 wrong phase refused"); }
-      if(lv.palette.do.length){ const r=rules.find(r=>!r.learned); while(r.do.length<3) applyDrop({kind:"do",id:lv.palette.do[0]},r.id);
+      if(lv.palette.do.length){ const r=rules.find(x=>x.id==document.querySelector(".rule:not(.learned)").dataset.rule); while(r.do.length<3) applyDrop({kind:"do",id:lv.palette.do[0]},r.id);
         ok(!applyDrop({kind:"do",id:lv.palette.do[0]},r.id), tag+" B1 4th action refused");
         const n0=r.do.length; document.querySelector(`[data-rm-act="${r.id}:0"]`).click(); ok(rules.find(x=>x.id===r.id).do.length===n0-1, tag+" B3 remove action");
         document.querySelector(`[data-rm-rule="${r.id}"]`).click(); ok(!rules.some(x=>x.id===r.id), tag+" B3 remove rule"); }
       const nb=document.querySelector("[data-n]"); if(nb){ const id=+nb.dataset.n, v0=rules.find(r=>r.id===id).n; nb.click(); ok(rules.find(r=>r.id===id).n!==v0, tag+" B4 number cycles"); }
       const mi=document.querySelector("[data-msg]"); if(mi){ mi.value="אלוף!"; mi.dispatchEvent(new Event("input",{bubbles:true}));
         const mr=rules.find(r=>r.id==mi.dataset.msg), ev={fired:[]}; doAct(newState(),"message",ev,lv,mr); ok(mr.text==="אלוף!" && ev.msg==="אלוף!" && $("#code").textContent.includes("אלוף!"), tag+" B8 kid edits the message and the game shows it"); }
+      const pb=document.querySelector("[data-prev]"); if(pb){ const c0=document.querySelectorAll(".rule").length; pb.click(); ok(document.querySelectorAll(".rule").length>c0, tag+" earlier rules unfold"); }
       $("#resetAll").click(); ok(rules.length===lv.starter().length && !predicted && goalsDone().every(g=>!g)||lv.mode==="design", tag+" B7 reset restores starter");
       $("#codeBtn").click(); ok(!$("#code").hidden && $("#code").textContent.length>10, tag+" B6 code view shows"); $("#codeBtn").click();
       if(lv.predict){ $("#runBtn").click(); ok(!timer, tag+" P1 run locked until guess"); $("#opts button").click(); }
@@ -1048,7 +1085,7 @@ function selftest(){
   document.title="QA:"+(fail.length?"FAIL":"PASS");
 }
 
-{ const m=location.hash.match(/^#lv=(\d)$/); openLevel(LEVELS[m?+m[1]-1:0]); }
+{ const m=location.hash.match(/^#lv=(\d)$/); openLevel(LEVELS[m?+m[1]-1:(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[8]).n-1]); }
 if(location.hash==="#selftest") setTimeout(()=>{ try{ selftest(); }catch(e){ const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent="QA CRASH "+e.stack; document.body.appendChild(pre); } }, 50);
 </script>
 </body>
