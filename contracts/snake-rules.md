@@ -33,7 +33,7 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 | `obstacles` | המכשולים שלי | The arena's layout, changed tile by tile by the kid (§2.1) | the arena's layout |
 
 ### 2.1 Obstacles: the kid builds the map
-In mission 1 the kid picks an **arena**, which comes with its own obstacle layout (8 tiles), drawn in the arena's style: trees, temple pillars, neon blocks or asteroids. With "צייר מכשולים" he taps board tiles to add or remove obstacles; "חזרה לזירה" restores the layout, "נקה" clears it.
+In mission 1 the kid picks an **arena**, which comes with its own obstacle layout (8 tiles), drawn in the arena's style: trees, temple pillars, neon blocks or asteroids. With "צייר מכשולים" he taps board tiles to add or remove obstacles; "חזרה לזירה המקורית" restores the layout, "נקה מכשולים" clears it.
 - Up to **12** obstacle tiles in the editor (the file format allows 20; the device limit is 64 things: snake up to 40, food 1, obstacles 20).
 - A tile that would close off part of the board is refused, so every free tile can always be reached.
 - **How they look:** missions 2–5 grey and see-through (the snake passes over them), mission 6 they glow until the kid writes a `touch_obstacle` rule, then normal.

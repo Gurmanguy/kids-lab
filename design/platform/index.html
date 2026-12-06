@@ -944,7 +944,7 @@ function renderDesign(){
     <label class="label" for="dname">שם המשחק</label><input id="dname" maxlength="20" value="${esc(D.name)}">
     <span class="label">הזירה</span><div class="arenas">${Object.entries(ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 120 100" aria-hidden="true">${arenaPreview(k)}</svg><span>${a.he}</span></button>`).join("")}</div>
     <div class="ptools"><button type="button" class="pbtn" id="paintBtn" aria-pressed="${painting}">${glyph("brush","width:18px;height:18px;stroke:currentColor")}צייר מכשולים</button>
-      <button type="button" class="pbtn" id="presetBtn">חזרה לזירה</button><button type="button" class="pbtn" id="clearObs">נקה</button>
+      <button type="button" class="pbtn" id="presetBtn">חזרה לזירה המקורית</button><button type="button" class="pbtn" id="clearObs">נקה מכשולים</button>
       <span class="label" id="obsCount">${(D.obs||ARENAS[D.arena].obs).length}/${MAXOBS}</span></div>
     ${painting?'<span class="label" style="color:var(--accent)">לחץ על הלוח כדי להוסיף או להסיר מכשול</span>':""}
     <span class="label">צבע הנחש</span><div class="chips">${Object.entries(COLORS).map(([k,v])=>`<button class="chip" type="button" data-color="${k}" aria-pressed="${D.color===k}" aria-label="${k}"><span class="sw" style="background:${v}"></span></button>`).join("")}</div>
