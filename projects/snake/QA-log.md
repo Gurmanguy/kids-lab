@@ -3,7 +3,7 @@
 System design (working): `platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 1153 of 1153 checks** (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 1711 of 1711 checks (whole platform)** (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -12,9 +12,9 @@ Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 mis
 | 1 | המשחק שלי | Name, arena (4), snake color, food; can paint obstacles (up to 12) | Settings | 4 design choices |
 | 2 | ראש שזז | Rules ↑ and → (from empty) | Event (when → then) | Turn up, go back right |
 | 3 | כיוון וחצים | Rules ↓ and ← | No U-turn into yourself | Left, all 4 directions |
-| 4 | אוכלים | Touch food → points +1, new food | Comparing positions | 1 point, food jumps, 3 points |
-| 5 | גדלים ונפסלים | Body grows; touch body → game over; points 10 → win | Variable (length), an end | Grows, ends on body, win at 10 |
-| 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | Obstacle does something, win in the arena |
+| 4 | אוכלים | Touch food → points +1, new food; points 5 → win | Comparing positions | 1 point, food jumps, win at 5 |
+| 5 | גדלים ונפסלים | Body grows; touch body → game over | Variable (length), an end | Grows, ends on body (one game) |
+| 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | Obstacle does something |
 | 7 | הנחש מקבל מוח | Food-direction rules (autoplay) | A brain made of rules | Eats alone, 3 alone |
 | 8 | נחש זהיר | Danger → turn safe, last in the brain (▲▼ to check); win rule 15 | Order: the last rule decides | 15 points without crashing |
 | 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play (written brain switched off) | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
@@ -47,6 +47,7 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | R2 | Race to 20: even with the right brain the kid won only 8–12 of 20 games (the long snake gets trapped) | Race to 15: 14–18 of 20; Biti's order (safety rule first) wins 0. Check R2 keeps it so |
 | C10 | With the win rule at 20 the kid "won" a race to 15 | The race ends at exactly 15; a nudge says to set the win rule to 15 |
 | T1 | Biti said "the row where the snake starts must stay clear", but the jungle had a tree on that row (only x 0–6 was kept clear) | New checks T1 (Biti's sentences vs. the real rules; failed first) and T2 (numbers in texts are real). The whole start row is clear in every arena, in painting and in the screen's file check |
+| C17 | Missions 5 and 6 asked to crash and also to win (two games, one lost on purpose) | New check C17. The win moved to mission 4; 5 and 6 each fit one game |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)

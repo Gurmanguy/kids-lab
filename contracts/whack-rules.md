@@ -5,8 +5,10 @@ What the platform sends and what the device runs for **תפוס את החפרפ�
 ## 1. The board and the clock
 - **4 × 3 holes**, numbered 0–11 left to right, top to bottom. On the device each hole is about 124 px wide (touch targets ≥ 75 px).
 - **A step is 0.1 s.** Moles stay up `upSteps` steps (starts at 14 = 1.4 s); a new mole pops every `gap` + random(0–3) steps (`gap` starts at 9).
-- A round: **30 s** (300 steps) when the mission uses time, **3 lives** when it uses lives.
+- A round lasts the seconds in the kid's rule **"הזמן נגמר אחרי N שניות"** (N = 20, 30, 45, 60; clicked, never typed; 30 if there is no rule). `time_add` adds 5 s. **3 lives** when the mission uses lives.
 - Special moles (from mission 6): each pop is gold 20%, bomb 20%, mole 60%. Bombs that hide by themselves cost nothing.
+- **Peekers** (from mission 5): 25% of pops are a figure that comes only half out and goes back down. Three speeds: slow (10 steps), medium (6), fast (3). A tap on a peeker is a miss (`tap_empty`); a peeker never "gets away".
+- **Double peekers** (from mission 7): 30% of real moles peek, hide, peek, hide, then come out. They can be hit only when out.
 - Every pop comes from the seed (xorshift32), so the same seed and taps always give the same round.
 
 ## 2. The step: fixed phases
@@ -24,7 +26,7 @@ Inside a phase, rules run top to bottom. "The mole" in an action is the one the 
 |---|---|---|
 | `tap_mole`, `tap_empty`, `tap_gold`, `tap_bomb` | נוגעים בחפרפרת / בחור ריק / בזהב / בפצצה | 1 |
 | `mole_up`, `mole_away` | חפרפרת קופצת / בורחת | 2 |
-| `every_n` (N = 5, 10 s), `time_up` | כל N שניות / הזמן נגמר | 3 |
+| `every_n` (N = 5, 10 s), `time_up` (N = 20, 30, 45, 60 s) | כל N שניות / הזמן נגמר אחרי N שניות | 3 |
 | `score_at` (N = 5, 10, 15, 20), `lives_at` | נקודות מגיעות ל-N / הלבבות נגמרים | 4 |
 
 ## 4. DO (actions)

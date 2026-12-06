@@ -43,6 +43,7 @@ Rules for the flow:
 | C14 Continuity | What the kid built in a mission is exactly what the next mission starts with (his own rules, numbers and texts), even if he peeked at later missions before finishing. A page load always starts fresh (no saved state between visits) |
 | C15 Choices never break later missions | When a mission lets the kid choose between answers (e.g. obstacle → game over **or** points −1), every choice keeps this mission and all later ones finishable |
 | C16 Self-play never gets stuck | A game that plays by itself never runs 400 steps without progress while the game is still on (4 long games per mission) |
+| C17 One game | All the goals of a mission can be reached in **one game** by some way of playing. Never "win, then lose on purpose in another game" (goals that end the game must not fight each other) |
 | T1 Biti tells the truth | Every fixed sentence Biti says about the rules (painting, sending) is checked against the real rule: if he says "the start row stays clear", no arena has an obstacle there and painting refuses the whole row; if he says "up to 12", the limit is 12 |
 | T2 Numbers are real | Every number in a mission's texts (intro, hint, win, concept, nudges, guess question) is one of that mission's real numbers: a goal's number, a rule's number, or 1 |
 
@@ -79,6 +80,9 @@ Rules for the flow:
 | U1 Play first | A mission that hands over a ready game to play and read shows its rules open and read-only (no ×, no ▲▼); it is not a mission where the kid builds, so C5 doesn't apply |
 | P10 Taps while the game runs | A tap counts the moment the finger or mouse goes down, even if the board redraws before it comes up (games redraw 10 times a second; a "click" would often be lost) |
 | P11 No placeholders | No "—" or empty value on the device or in game memory: a mission shows only what it uses (no clock before the mission that adds time) |
+| TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
+| PK1–PK4 Fake-outs | A figure that only peeks can't be hit and never costs a life; a kid who waits for the whole figure is never fooled, an impulsive one is; every speed appears; a double peeker can be hit only when it's out |
+| AN1–AN2 Motion | Figures move smoothly between game steps (not in jumps); a hit shows its animation (hammer, squash, points) |
 | G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
 | S1 The game file | For every mission × arena: the file sent to the screen passes the device's own checks (contracts/game-format.md §3) and the same game always makes the same file. The checker itself refuses broken files (too many rules, unknown ids, empty rule, obstacle in the start zone, too big, wrong version) |
 | S2 Sending | Connected: the file is sent with every rule and "got it" shows on the screen. Not connected: nothing is sent and Biti says why. A rule with no action is not sent and Biti says what to fix |

@@ -934,7 +934,7 @@ const WH_T = {
   mole_up:{he:"חפרפרת קופצת",icon:"mole-up",cat:"game",ph:"moles",code:"moleUp()"},
   mole_away:{he:"חפרפרת בורחת",icon:"mole-away",cat:"game",ph:"moles",code:"moleAway()"},
   every_n:{he:"כל ",he2:" שניות",icon:"every-n",cat:"time",ph:"time",code:"every(N seconds)",ns:[5,10],n:10},
-  time_up:{he:"הזמן נגמר",icon:"time-up",cat:"time",ph:"time",code:"time == 0"},
+  time_up:{he:"הזמן נגמר אחרי ",he2:" שניות",icon:"time-up",cat:"time",ph:"time",code:"seconds == N",ns:[20,30,45,60],n:30},
   score_at:{he:"נקודות מגיעות ל-",icon:"score-at",cat:"score",ph:"check",code:"score == N",ns:[5,10,15,20],n:10},
   lives_at:{he:"הלבבות נגמרים",icon:"lives-at",cat:"end",ph:"check",code:"lives == 0"}
 };
@@ -953,24 +953,37 @@ const WH_A = {
 };
 const WC=4, WRW=3;
 const holeXY=i=>[ (i%WC)*30+15, Math.floor(i/WC)*30+21 ];
+// peekers look half out and go back down. Three speeds (steps half out): slow (the first kind), medium, fast
+const PEEK_SPEEDS={slow:10, medium:6, fast:3};
+// the round lasts the seconds in the kid's "time is up after N seconds" rule (30 if there is none)
+function whLimit(rules){ const r=(rules||[]).find(x=>x.when==="time_up"); return (r?(r.n||30):30)*10; }
 function whNewState(arena, seed){
-  return {moles:[], score:0, lives:3, time:300, upSteps:14, gap:9, nextPop:4, steps:0, over:false, won:false, queue:[], rng:xorshift(seed||2026), seed:seed||2026, ctx:null, fx:[], idSeq:1, speed:1};
+  return {moles:[], score:0, lives:3, time:300, elapsed:0, bonus:0, timeUpDone:false, upSteps:14, gap:9, nextPop:4, steps:0, over:false, won:false, queue:[], rng:xorshift(seed||2026), seed:seed||2026, ctx:null, fx:[], idSeq:1, speed:1};
 }
+const segNow=m=>m.segs?m.segs[m.si]:{s:"up",n:1};
+const isUp=m=>segNow(m).s==="up";
 function whSpawn(S, lvl){
   const free=[...Array(WC*WRW).keys()].filter(i=>!S.moles.some(m=>m.hole===i)); if(!free.length) return null;
-  const hole=free[S.rng()%free.length]; let kind="mole";
-  if(lvl&&lvl.specials){ const r=S.rng()%10; kind = r<2?"gold" : r<4?"bomb" : "mole"; }
-  const m={id:S.idSeq++, hole, kind, left:S.upSteps, age:0}; S.moles.push(m); S.popCount=(S.popCount||{}); S.popCount[hole]=(S.popCount[hole]||0)+1; return m;
+  const hole=free[S.rng()%free.length]; let kind="mole", segs, pk=null;
+  if(lvl&&lvl.peekers && S.rng()%100<25){ kind="peek"; pk=["slow","medium","fast"][S.rng()%3]; segs=[{s:"peek",n:PEEK_SPEEDS[pk]}]; }
+  else {
+    if(lvl&&lvl.specials){ const r=S.rng()%10; kind = r<2?"gold" : r<4?"bomb" : "mole"; }
+    if(lvl&&lvl.doublePeek && kind!=="bomb" && S.rng()%10<3){ pk=["slow","medium","fast"][S.rng()%3]; const n=PEEK_SPEEDS[pk];
+      segs=[{s:"peek",n},{s:"down",n:3},{s:"peek",n},{s:"down",n:3},{s:"up",n:S.upSteps}]; }
+    else segs=[{s:"up",n:S.upSteps}];
+  }
+  const m={id:S.idSeq++, hole, kind, segs, si:0, sl:segs[0].n, pk, upAge:0, age:0};
+  S.moles.push(m); S.popCount=(S.popCount||{}); S.popCount[hole]=(S.popCount[hole]||0)+1; return m;
 }
 function whDoAct(S, a, ev, lvl, r){
   switch(a){
-    case "mole_hide": if(S.ctx && S.moles.includes(S.ctx)){ S.moles=S.moles.filter(m=>m!==S.ctx); ev.hidden=true; S.fx.push({hole:S.ctx.hole,t:5,k:"hit"}); } break;
+    case "mole_hide": if(S.ctx && S.moles.includes(S.ctx)){ S.moles=S.moles.filter(m=>m!==S.ctx); ev.hidden=true; ev.hitKind=S.ctx.kind; S.fx.push({hole:S.ctx.hole,t:5,k:"hit"}); } break;
     case "mole_new": whSpawn(S,lvl); ev.newMole=true; break;
     case "score_add": S.score=Math.min(999,S.score+1); break;
     case "score_add5": S.score=Math.min(999,S.score+5); ev.plus5=true; break;
     case "score_sub": S.score=Math.max(0,S.score-1); ev.lost=true; break;
     case "life_sub": S.lives=Math.max(0,S.lives-1); ev.lifeLost=true; break;
-    case "time_add": S.time+=50; ev.timeAdd=true; break;
+    case "time_add": S.bonus+=50; S.time+=50; ev.timeAdd=true; break;
     case "faster": S.upSteps=Math.max(6,S.upSteps-3); S.gap=Math.max(4,S.gap-2); S.speed++; ev.faster=true; break;
     case "message": ev.msg=(r&&r.text)||(lvl&&lvl.msg)||"כל הכבוד!"; break;
     case "game_over": S.over=true; ev.over=true; break;
@@ -978,33 +991,41 @@ function whDoAct(S, a, ev, lvl, r){
   }
 }
 function whEngineStep(S, rules, lvl, input){
-  const ev={fired:[], input, tap:null, away:0, over:false, win:false, msg:null};
+  const ev={fired:[], input, hole:input, tap:null, away:0, over:false, win:false, msg:null};
   if(S.over||S.won) return ev;
   const score0=S.score, lives0=S.lives, end=()=>S.over||S.won;
   if(input!=null && input!==undefined){                                                            // 1 tap
     const m=S.moles.find(x=>x.hole===input);
-    if(m){ ev.tap=m.kind; S.ctx=m; fire(S,rules,"tap",r=>r.when===(m.kind==="mole"?"tap_mole":"tap_"+m.kind),ev,lvl); }
-    else { ev.tap="empty"; S.ctx=null; S.fx.push({hole:input,t:4,k:"miss"}); fire(S,rules,"tap",r=>r.when==="tap_empty",ev,lvl); }
+    if(m && isUp(m)){ ev.tap=m.kind; S.ctx=m; fire(S,rules,"tap",r=>r.when===(m.kind==="mole"?"tap_mole":"tap_"+m.kind),ev,lvl); }
+    else { ev.tap="empty"; if(m) ev.peekTap=true; S.ctx=null; S.fx.push({hole:input,t:4,k:m?"early":"miss"}); fire(S,rules,"tap",r=>r.when==="tap_empty",ev,lvl); }
     if(end()) return ev;
   }
-  S.steps++;                                                                                       // 2 moles (built in) + their rules
-  for(const m of [...S.moles]){ m.age++; if(--m.left>0) continue; S.moles=S.moles.filter(x=>x!==m);
-    if(m.kind!=="bomb"){ ev.away++; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_away",ev,lvl); if(end()) return ev; } }
-  if(--S.nextPop<=0){ const m=whSpawn(S,lvl); S.nextPop=S.gap+S.rng()%4; if(m){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; } }
-  if(lvl&&lvl.useTime&&S.time>0){                                                                  // 3 time
-    S.time--; fire(S,rules,"time",r=>r.when==="every_n"&&S.steps%(r.n*10)===0,ev,lvl); if(end()) return ev;
-    if(S.time===0){ ev.timeUp=true; fire(S,rules,"time",r=>r.when==="time_up",ev,lvl); if(end()) return ev; }
+  S.steps++; S.elapsed++;                                                                          // 2 moles (built in) + their rules
+  for(const m of [...S.moles]){
+    m.age++; if(isUp(m)) m.upAge++;
+    if(--m.sl>0) continue;
+    m.si++;
+    if(m.si>=m.segs.length){ S.moles=S.moles.filter(x=>x!==m);
+      if(m.kind!=="bomb" && m.kind!=="peek" && m.upAge>0){ ev.away++; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_away",ev,lvl); if(end()) return ev; } continue; }
+    m.sl=m.segs[m.si].n;
+    if(m.segs[m.si].s==="up"){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; }
+  }
+  if(--S.nextPop<=0){ const m=whSpawn(S,lvl); S.nextPop=S.gap+S.rng()%4; if(m && isUp(m)){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; } }
+  if(lvl&&lvl.useTime&&!S.timeUpDone){                                                             // 3 time
+    S.time=Math.max(0, whLimit(rules)+S.bonus-S.elapsed);
+    fire(S,rules,"time",r=>r.when==="every_n"&&S.elapsed%(r.n*10)===0,ev,lvl); if(end()) return ev;
+    if(S.time===0){ S.timeUpDone=true; ev.timeUp=true; fire(S,rules,"time",r=>r.when==="time_up",ev,lvl); if(end()) return ev; }
   }
   fire(S,rules,"check",r=> r.when==="score_at" ? (score0<r.n && S.score>=r.n) : r.when==="lives_at" ? (lives0>0 && S.lives===0) : false, ev, lvl);   // 4 checks
   S.fx=S.fx.filter(f=>--f.t>0); ev.scoreGain=S.score-score0;
   return ev;
 }
 function whNewStats(){ return {picked:{name:false,arena:false,char:false}, rounds:0, hits:0, tapsMole:0, emptyTaps:0, emptyCost:0, away:0, lostLives:0, overLives:0, overTime:0,
-  wins:0, winAt:null, maxScore:0, goldTaps:0, gold5:0, bombTaps:0, bombLife:0, fasters:0, msgs:0, timeAdds:0, sent:0, ownFired:0, speedAt:[], dirs:new Set(), presses:0}; }
+  wins:0, winAt:null, maxScore:0, peekTaps:0, goldTaps:0, gold5:0, bombTaps:0, bombLife:0, fasters:0, msgs:0, timeAdds:0, sent:0, ownFired:0, speedAt:[], dirs:new Set(), presses:0}; }
 function whAddStats(ST, S, ev, mode){
   if(ev.input!=null) ST.presses++;
   if(ev.tap==="mole"){ ST.tapsMole++; if(ev.hidden) ST.hits++; }
-  if(ev.tap==="empty"){ ST.emptyTaps++; if(ev.lost) ST.emptyCost++; }
+  if(ev.tap==="empty"){ ST.emptyTaps++; if(ev.lost) ST.emptyCost++; if(ev.peekTap) ST.peekTaps++; }
   if(ev.tap==="gold"){ ST.goldTaps++; if(ev.plus5) ST.gold5++; }
   if(ev.tap==="bomb"){ ST.bombTaps++; if(ev.lifeLost) ST.bombLife++; }
   if(ev.away){ ST.away+=ev.away; if(ev.lifeLost&&ev.tap!=="bomb") ST.lostLives++; }
@@ -1067,17 +1088,17 @@ const WH_LEVELS=[
    concept:"שעון עצר סופר אחורה בכל צעד. כשהוא מגיע לאפס, קורה האירוע ״הזמן נגמר״.",
    intro:"יש שעון, אבל כשהוא נגמר לא קורה כלום. תן לזמן לסיים את המשחק, ונסה להגיע ל-10 לפני כן.",
    predict:{q:"מה יקרה כשהזמן ייגמר?",opts:[{t:"המשחק ייגמר",id:"over"},{t:"נמשיך לשחק",id:"keep"}],right:"keep",
-            check:ST=>ST.overTime?"over":"keep", policy:"idle", steps:320},
-   hint:"גרור ״הזמן נגמר״ ל״הזמן״, ולתוכו ״סוף המשחק״.",
+            check:ST=>ST.overTime?"over":"keep", policy:"idle", steps:320},   // (with the default 30 seconds)
+   hint:"גרור ״הזמן נגמר״ ל״הזמן״, ולתוכו ״סוף המשחק״. לחץ על המספר כדי לבחור כמה שניות.",
    win:"משחק אמיתי: יש שעון ויש סוף!",
    phases:["tap","moles","time","check"], palette:{when:["time_up"],do:["game_over"]}, newIds:["time_up","game_over"],
    goals:[{t:"הזמן נגמר ← סוף המשחק",test:ST=>ST.overTime>=1},{t:"10 נקודות לפני שהזמן נגמר",test:ST=>ST.timeUpScore>=10}],
    nudges:[{when:(ev)=>ev.timeUp&&!ev.over,t:"הזמן נגמר והמשחק ממשיך. איזה כלל חסר?"},
            {when:(ev,S)=>ev.timeUp&&ev.over&&S.score<10,t:"הזמן נגמר לפני 10 נקודות. נסה שוב, מהר יותר!"}],
-   qa:{runs:[{policy:"tapper",steps:400}]} },
+   qa:{runs:[{policy:"tapper",steps:700}]} },
 
- { n:5, st:2, title:"פספוסים", mode:"manual", useTime:true, useLives:true,
-   concept:"״לבבות״ הוא עוד משתנה. כל פספוס מוריד ממנו, וכשהוא מגיע לאפס המשחק נגמר.",
+ { n:5, st:2, title:"פספוסים", mode:"manual", useTime:true, useLives:true, peekers:true,
+   concept:"״לבבות״ הוא עוד משתנה. כל פספוס מוריד ממנו, וכשהוא מגיע לאפס המשחק נגמר. מציץ שלא יצא כולו הוא עוד לא חפרפרת: נגיעה בו היא פספוס.",
    intro:"אפשר לגעת בכל מקום בלי עונש, וחפרפרת שבורחת לא עולה כלום. תן לפספוסים מחיר.",
    predict:{q:"מה יקרה כשחפרפרת תברח?",opts:[{t:"נאבד לב",id:"life"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.lostLives>0?"life":"none", policy:"idle", steps:80},
@@ -1086,10 +1107,11 @@ const WH_LEVELS=[
    phases:["tap","moles","time","check"], palette:{when:["tap_empty","mole_away","lives_at"],do:["score_sub","life_sub","game_over"]}, newIds:["tap_empty","mole_away","lives_at","score_sub","life_sub"],
    goals:[{t:"חור ריק ← נקודה פחות",test:ST=>ST.emptyCost>=1},{t:"חפרפרת בורחת ← לב פחות",test:ST=>ST.lostLives>=1},{t:"הלבבות נגמרו ← סוף המשחק",test:ST=>ST.overLives>=1}],
    nudges:[{when:(ev)=>ev.tap==="empty"&&!ev.lost,t:"נגעת בחור ריק בלי מחיר. איזה כלל חסר?"},
-           {when:(ev)=>ev.away&&!ev.lifeLost,t:"חפרפרת ברחה ולא קרה כלום. מה צריך לקרות?"}],
+           {when:(ev)=>ev.away&&!ev.lifeLost,t:"חפרפרת ברחה ולא קרה כלום. מה צריך לקרות?"},
+           {when:(ev)=>ev.peekTap,t:"זו רק הצצה! חכה שהחפרפרת תצא כולה, ואז גע בה."}],
    qa:{runs:[{policy:"sloppy",steps:400}]} },
 
- { n:6, st:2, title:"חפרפרות מיוחדות", mode:"manual", useTime:true, useLives:true, specials:true,
+ { n:6, st:2, title:"חפרפרות מיוחדות", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true,
    concept:"יש כמה סוגים. לכל סוג יש אירוע משלו, וכך המשחק מגיב אחרת לכל אחד.",
    intro:"עכשיו קופצות גם חפרפרות זהב ופצצות, אבל אין להן כללים. תחליט מה הן עושות.",
    predict:{q:"מה יקרה כשתיגע בחפרפרת זהב?",opts:[{t:"5 נקודות",id:"five"},{t:"לא יקרה כלום",id:"none"}],right:"none",
@@ -1102,7 +1124,7 @@ const WH_LEVELS=[
            {when:(ev)=>ev.tap==="bomb"&&!ev.lifeLost,t:"נגעת בפצצה בלי מחיר. מה היא צריכה לעשות?"}],
    qa:{runs:[{policy:"gold",steps:400},{policy:"bomber",steps:400}]} },
 
- { n:7, st:2, title:"יותר מהר", mode:"manual", useTime:true, useLives:true, specials:true,
+ { n:7, st:2, title:"יותר מהר", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true, doublePeek:true,
    concept:"לולאה של זמן: כל כמה שניות קורה אותו דבר שוב. כך המשחק נהיה קשה יותר לאט לאט.",
    intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ותן ניצחון ב-15 נקודות.",
    predict:{q:"מה יקרה אחרי 10 שניות?",opts:[{t:"החפרפרות יאיצו",id:"fast"},{t:"לא יקרה כלום",id:"none"}],right:"none",
@@ -1111,10 +1133,11 @@ const WH_LEVELS=[
    win:"המשחק מאיץ לבד ויש לו ניצחון! לולאת זמן עושה אותו מאתגר.",
    phases:["tap","moles","time","check"], palette:{when:["every_n","score_at"],do:["faster","win","message"]}, newIds:["every_n","faster","score_at","win"],
    goals:[{t:"החפרפרות מהירות יותר",test:ST=>ST.fasters>=1},{t:"ניצחון ב-15 נקודות",test:ST=>ST.winN===15}],
-   nudges:[{when:(ev,S)=>ev.win&&ev.winN<15,t:"עצרת לפני 15. שנה את המספר בכלל הניצחון ל-15."}],
+   nudges:[{when:(ev,S)=>ev.win&&ev.winN<15,t:"עצרת לפני 15. שנה את המספר בכלל הניצחון ל-15."},
+           {when:(ev)=>ev.peekTap,t:"מציץ כפול! הוא מציץ פעמיים, ורק אז יוצא. חכה לו."}],
    qa:{runs:Array(4).fill({policy:"tapper",steps:400})} },
 
- { n:8, st:3, title:"הרמה שלי", mode:"manual", useTime:true, useLives:true, specials:true, msg:"תפוס אותי!",
+ { n:8, st:3, title:"הרמה שלי", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true, doublePeek:true, msg:"תפוס אותי!",
    concept:"עכשיו אתה המעצב: אתה מחליט על הקצב, על הבונוסים ועל המטרה. ככה בונים משחק משלך.",
    intro:"זו הרמה שלך! הוסף כלל משלך, שחק, ושלח את המשחק למסך בשביל חבר.",
    hint:"למשל: ״חפרפרת קופצת״ עם ״הודעה״ שאתה כותב, או בונוס זמן. אחר כך לחץ ״שלח למסך״.",
@@ -1148,7 +1171,8 @@ function whCheckGameFile(f){
 }
 // QA players: a kid who taps a mole after a reaction time, a slow kid, a kid who misses, one who hits bombs, one who goes for gold, one who waits
 function whPolicyInput(p, S, i){
-  const up=(r,k)=>S.moles.find(m=>m.age>=r && (k?k(m):m.kind!=="bomb"));
+  const up=(r,k)=>S.moles.find(m=>isUp(m) && m.upAge>=r && (k?k(m):m.kind!=="bomb"));
+  if(p==="impulsive"){ const m=S.moles.find(m=>m.age>=2); return m?m.hole:null; }
   if(p==="tapper"){ const m=up(6); return m?m.hole:null; }
   if(p==="sloppy"){ if(i%8===0){ const e=[...Array(WC*WRW).keys()].find(h=>!S.moles.some(m=>m.hole===h)); if(e!=null) return e; } return null; }
   if(p==="slow"){ const m=up(12); return m?m.hole:null; }
@@ -1182,16 +1206,19 @@ const PROJECTS={
     newState:whNewState, engineStep:whEngineStep, newStats:whNewStats, addStats:whAddStats, doAct:whDoAct,
     buildGameFile:whBuildGameFile, checkGameFile:whCheckGameFile, policyInput:whPolicyInput,
     plans:[["tapper","tapper","tapper","tapper"],["misser","idle","tapper","tapper"],["idle","misser","tapper","tapper"],["bomber","gold","tapper","tapper"],["gold","bomber","tapper","tapper"],["idle","tapper","tapper"],["slow","tapper","tapper"]],
-    cloneS:S=>({...S, moles:S.moles.map(m=>({...m})), fx:[], queue:[], ctx:null, popCount:{...(S.popCount||{})}, rng:xorshift(S.steps*31+7)}),
+    cloneS:S=>({...S, moles:S.moles.map(m=>({...m, segs:m.segs.map(x=>({...x}))})), fx:[], queue:[], ctx:null, popCount:{...(S.popCount||{})}, rng:xorshift(S.steps*31+7)}),
     cloneST:st=>({...st, picked:{...st.picked}, speedAt:[...st.speedAt], dirs:new Set(st.dirs)}),
     renderBoard:()=>whRenderBoard(), renderMem:(a,b)=>whRenderMem(a,b), renderDesign:()=>whRenderDesign(),
-    renderControls:()=>{ $("#autoNote").hidden=true; }, startDemo:()=>whStartDemo(), interval:()=>100,
+    renderControls:()=>{ $("#autoNote").hidden=true; }, startDemo:()=>whStartDemo(), interval:()=>100, onStep:ev=>whOnStep(ev),
     journey:()=>[["brush","שחק במשחק מוכן ועצב אותו"],["tap-mole","נגיעה, נקודות"],["time-up","זמן, לבבות, סוגים, מהירות"],["mole-new","הרמה שלך, נשלחת למסך"]],
     design0:()=>({name:"החפרפרות שלי",arena:"garden",char:"mole"}), lead:"נבנה ביחד משחק תפוס את החפרפרת, ונשלח אותו למסך.", skills:["אירועים","משתנים","זמן","סוגים","מקריות"], sess:null,
     memSnap:S=>({score:S.score,lives:S.lives,time:Math.ceil(S.time/10),speed:S.speed,moles:S.moles.length}),
     overText:(ev,S)=>S.lives===0?"נגמרו הלבבות":ev.timeUp?"הזמן נגמר":"",
     randomInput:rnd=>rnd()%3===0?rnd()%12:null,
     uiPressTest:(ok,tag)=>{ S.queue=[]; tapHole(0,true); ok(S.queue[0]===0, tag+" P1 a tap on a hole queues it");
+      { newGame(); S.moles=[]; S.nextPop=999; const m={id:77,hole:2,kind:"mole",segs:[{s:"up",n:14}],si:0,sl:14,upAge:0,age:0}; S.moles.push(m); ANIM=[];
+        const sv=rules; rules=withIds([{when:"tap_mole",do:["mole_hide","score_add"]}]); S.queue=[2]; step(); rules=sv;
+        ok(ANIM.some(a=>a.k==="hit"&&a.gain===1) && ANIM.some(a=>a.k==="hammer"), tag+" AN2 a hit shows the hammer, the squash and the +1"); ANIM=[]; }
       for(const h of [0,5,11]){ newGame(); S.moles=[]; tapHole(h,true); step(); ok(S.fx.some(f=>f.hole===h), tag+` P1 tapping hole ${h} reaches the game (every hole, including the first)`); } newGame();
       // P10 a tap counts the moment the finger/mouse goes down: the board redraws 10 times a second, so a "click" (down + up on the same drawing) is often lost
       { newGame(); start(); S.queue=[]; const bb=$("#board").getBoundingClientRect(), x=bb.left+bb.width*0.6, y=bb.top+bb.height*0.5;
@@ -1259,7 +1286,7 @@ function openLevel(lv, fresh, quiet){
 // in place: the goal card gets a yellow border for a moment (used when jumping between missions)
 function pulseGoal(){ if(QA) return; const g=$("#goal"); g.classList.remove("pulse"); void g.offsetWidth; g.classList.add("pulse"); setTimeout(()=>g.classList.remove("pulse"),1600); }
 let gameNo=0; const seedOf=n=>2026+n*7919;
-function newGame(){ S=newState(null, seedOf(gameNo++)); overlay(null); renderBoard(); renderMem(true); highlight([]); }
+function newGame(){ S=newState(null, seedOf(gameNo++)); ANIM=[]; overlay(null); renderBoard(); renderMem(true); highlight([]); }
 
 /* ---------- predict ---------- */
 function renderPredict(){
@@ -1470,7 +1497,9 @@ function step(){
   let input = (m==="manual"||m==="collect") && S.queue.length ? S.queue.shift() : null; if(m!=="manual"&&m!=="collect") S.queue=[];
   if(m==="collect" && input){ const sit=mainDir(S); if(sit){ examples.push({sit,label:input}); ST.examples=examples.length; } }
   const speed0=S.speed, prev=P.memSnap(S);
+  lastStepAt=performance.now();
   const ev=engineStep(S, rules, LV, input);
+  if(P.onStep) P.onStep(ev);
   addStats(ST, S, ev, m);
   highlight(ev.fired); renderBoard(); renderMem(false, prev);
   if(ev.msg) toast(ev.msg);
@@ -1485,7 +1514,7 @@ function step(){
 }
 const interval=()=>P.interval();
 function restartTimer(){ if(timer){ clearInterval(timer); timer=setInterval(step, interval()); } }
-function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
+function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); lastStepAt=performance.now(); if(P.key==="whack") whKick(); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
 function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
 $("#runBtn").onclick=()=>{
   if(timer){ stop(); return; }
@@ -1548,26 +1577,80 @@ function whArenaSVG(k){
   return whCache[k]=s;
 }
 const CHARS={mole:{he:"חפרפרת",body:"#8b5a2b"}, robot:{he:"רובוט",body:"#6a4cff"}, alien:{he:"חייזר",body:"#2bc48a"}};
-function charSVG(ch, kind, cx, cy){
-  if(kind==="bomb") return `<circle cx="${cx}" cy="${cy-6.5}" r="6.3" fill="#1d1b3a"/><circle cx="${cx-2}" cy="${cy-8.5}" r="1.6" fill="#fff" opacity=".35"/><path d="M${cx+4} ${cy-11}q2.5-3 5-2" stroke="#8b5a2b" stroke-width="1.1" fill="none"/><circle cx="${cx+9.2}" cy="${cy-13}" r="1.6" fill="#ffd84d"/><circle cx="${cx+9.2}" cy="${cy-13}" r=".8" fill="#ff5fa2"/>`;
+function charSVG(ch, kind, cx, cy, o){
+  o=o||{}; const now=o.now||0, blink=o.id!=null && ((now/1000+o.id*0.37)%2.8)<0.13;
+  if(kind==="bomb"){ const sp=1.4+0.7*Math.abs(Math.sin(now/70));
+    return `<circle cx="${cx}" cy="${cy-6.5}" r="6.3" fill="#1d1b3a"/><circle cx="${cx-2}" cy="${cy-8.5}" r="1.6" fill="#fff" opacity=".35"/><path d="M${cx+4} ${cy-11}q2.5-3 5-2" stroke="#8b5a2b" stroke-width="1.1" fill="none"/><circle cx="${cx+9.2}" cy="${cy-13}" r="${sp}" fill="#ffd84d"/><circle cx="${cx+9.2}" cy="${cy-13}" r="${sp/2}" fill="#ff5fa2"/>`; }
   const gold=kind==="gold", col=gold?"#ffd84d":CHARS[ch].body, st=gold?` stroke="#b07800" stroke-width=".6"`:"";
-  let s=`<path d="M${cx-8} ${cy} v-5.5 a8 8 0 0 1 16 0 v5.5 z" fill="${col}"${st}/>`;
-  if(ch==="mole") s+=`<circle cx="${cx-3}" cy="${cy-8}" r="1.7" fill="#fff"/><circle cx="${cx+3}" cy="${cy-8}" r="1.7" fill="#fff"/><circle cx="${cx-3}" cy="${cy-7.8}" r=".85" fill="#1d1b3a"/><circle cx="${cx+3}" cy="${cy-7.8}" r=".85" fill="#1d1b3a"/><ellipse cx="${cx}" cy="${cy-5}" rx="1.7" ry="1.1" fill="#ff8fb3"/><rect x="${cx-1.1}" y="${cy-3.9}" width="2.2" height="1.6" rx=".3" fill="#fff"/>`;
-  if(ch==="robot") s+=`<rect x="${cx-5.8}" y="${cy-10.5}" width="11.6" height="5" rx="2.2" fill="#1f1b45"/><circle cx="${cx-2.6}" cy="${cy-8}" r="1.2" fill="#9fe8f2"/><circle cx="${cx+2.6}" cy="${cy-8}" r="1.2" fill="#9fe8f2"/><path d="M${cx} ${cy-13.5}v-3" stroke="${col}" stroke-width="1.2"/><circle cx="${cx}" cy="${cy-17}" r="1.4" fill="#ff5fa2"/>`;
-  if(ch==="alien") s+=`<circle cx="${cx}" cy="${cy-8}" r="3.2" fill="#fff"/><circle cx="${cx}" cy="${cy-7.8}" r="1.5" fill="#1d1b3a"/><path d="M${cx-4} ${cy-12}l-2-4M${cx+4} ${cy-12}l2-4" stroke="${col}" stroke-width="1.1"/><circle cx="${cx-6}" cy="${cy-16.5}" r="1.1" fill="#ffd84d"/><circle cx="${cx+6}" cy="${cy-16.5}" r="1.1" fill="#ffd84d"/>`;
-  if(gold) s+=`<path d="M${cx-4.5} ${cy-13.5}l1.6-3 1.5 2 1.4-3 1.4 3 1.5-2 1.6 3z" fill="#ffd84d" stroke="#b07800" stroke-width=".5"/>`;
+  const eye=(x,y,r)=> blink ? `<path d="M${x-r} ${y}h${2*r}" stroke="#1d1b3a" stroke-width=".7"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+(o.look||0)}" cy="${y+.2}" r="${r/2}" fill="#1d1b3a"/>`;
+  let s=`<path d="M${cx-8} ${cy+2} v-7.5 a8 8 0 0 1 16 0 v7.5 z" fill="${col}"${st}/>`;
+  if(ch==="mole") s+=eye(cx-3,cy-8,1.7)+eye(cx+3,cy-8,1.7)+`<ellipse cx="${cx}" cy="${cy-5}" rx="1.7" ry="1.1" fill="#ff8fb3"/><rect x="${cx-1.1}" y="${cy-3.9}" width="2.2" height="1.6" rx=".3" fill="#fff"/>`;
+  if(ch==="robot") s+=`<rect x="${cx-5.8}" y="${cy-10.5}" width="11.6" height="5" rx="2.2" fill="#1f1b45"/>`+(blink?`<path d="M${cx-3.6} ${cy-8}h2M${cx+1.6} ${cy-8}h2" stroke="#9fe8f2" stroke-width=".8"/>`:`<circle cx="${cx-2.6+(o.look||0)}" cy="${cy-8}" r="1.2" fill="#9fe8f2"/><circle cx="${cx+2.6+(o.look||0)}" cy="${cy-8}" r="1.2" fill="#9fe8f2"/>`)+`<path d="M${cx} ${cy-13.5}v-3" stroke="${col}" stroke-width="1.2"/><circle cx="${cx}" cy="${cy-17}" r="1.4" fill="#ff5fa2"/>`;
+  if(ch==="alien") s+=eye(cx,cy-8,3.2)+`<path d="M${cx-4} ${cy-12}l-2-4M${cx+4} ${cy-12}l2-4" stroke="${col}" stroke-width="1.1"/><circle cx="${cx-6}" cy="${cy-16.5}" r="1.1" fill="#ffd84d"/><circle cx="${cx+6}" cy="${cy-16.5}" r="1.1" fill="#ffd84d"/>`;
+  if(gold){ const a=now/260; s+=`<path d="M${cx-4.5} ${cy-13.5}l1.6-3 1.5 2 1.4-3 1.4 3 1.5-2 1.6 3z" fill="#ffd84d" stroke="#b07800" stroke-width=".5"/>`
+    +[0,1].map(k=>{ const x=cx+9*Math.cos(a+k*Math.PI), y=cy-9+5*Math.sin(a+k*Math.PI); return `<path d="M${x} ${y-1.8}l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#fff"/>`; }).join(""); }
   return s;
 }
-function whBoardSVG(st, arena, ch){
-  const A_=WH_ARENAS[arena]; let s=whArenaSVG(arena);
-  for(const m of st.moles){ const [cx,cy]=holeXY(m.hole); s+=charSVG(ch,m.kind,cx,cy); }
-  for(const f of st.fx){ const [cx,cy]=holeXY(f.hole);
-    if(f.k==="hit") s+=[0,72,144,216,288].map(a=>{ const r=9, x=cx+r*Math.cos(a*Math.PI/180), y=cy-8+r*Math.sin(a*Math.PI/180); return `<path d="M${x} ${y-1.6}l.5 1.1 1.2.1-.9.8.3 1.2-1.1-.6-1.1.6.3-1.2-.9-.8 1.2-.1z" fill="#ffd84d"/>`; }).join("")+`<text x="${cx}" y="${cy-15}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="5" fill="#fff" stroke="#1d1b3a" stroke-width=".6" paint-order="stroke">בום!</text>`;
-    else s+=`<circle cx="${cx-3}" cy="${cy-2}" r="2" fill="#fff" opacity=".55"/><circle cx="${cx+2.5}" cy="${cy-3}" r="1.6" fill="#fff" opacity=".45"/><circle cx="${cx}" cy="${cy-5}" r="1.3" fill="#fff" opacity=".4"/>`; }
+// how far a mole is out of its hole (0 = inside, 1 = all out), smooth between steps (f = 0..1 of the current step)
+function moleHeight(m, f){
+  if(!m.segs) return 1; const seg=segNow(m); if(seg.s==="down") return 0;
+  const n=seg.n, done=n-m.sl+f, remain=m.sl-f, ramp=seg.s==="peek"?Math.min(2,n/2):2.5, top=seg.s==="peek"?0.45:1;
+  let e=Math.max(0,Math.min(1, done/ramp, remain/ramp+0.15)); e=1-Math.pow(1-e,3); return top*e;
+}
+const holeClips=()=>`<defs>${[...Array(WC*WRW).keys()].map(i=>{ const [cx,cy]=holeXY(i); return `<clipPath id="hc${i}"><rect x="${cx-14}" y="${cy-34}" width="28" height="${34+1.2}"/></clipPath>`; }).join("")}</defs>`;
+function molesSVG(st, ch, f, now){
+  let s=""; for(const m of st.moles){ const [cx,cy]=holeXY(m.hole), h=moleHeight(m,f); if(h<=0.02) continue;
+    const look = m.kind==="peek"||segNow(m).s==="peek" ? Math.sin(now/220+m.id)*0.7 : 0;
+    s+=`<g clip-path="url(#hc${m.hole})"><g transform="translate(0 ${((1-h)*19).toFixed(2)})">${charSVG(ch, m.kind==="peek"?"mole":m.kind, cx, cy, {now, id:m.id, look})}</g></g>`; }
   return s;
 }
+function whBoardSVG(st, arena, ch){ return holeClips()+whArenaSVG(arena)+molesSVG(st, ch, 0, performance.now()); }
+// short animations, in real time (ms): hammer, hit (squash, stars, points), miss (dust), early tap, bomb (flash + shake)
+let ANIM=[], lastStepAt=0, whRAF=0;
+function whOnStep(ev){
+  const now=performance.now();
+  if(ev.hole!=null) ANIM.push({k:"hammer",hole:ev.hole,born:now,dur:260});
+  if(ev.hidden) ANIM.push({k:"hit",hole:ev.hole,kind:ev.hitKind,gain:ev.scoreGain||0,bomb:ev.tap==="bomb",born:now,dur:560});
+  else if(ev.tap==="empty") ANIM.push({k:ev.peekTap?"early":"miss",hole:ev.hole,born:now,dur:480});
+  if(ev.tap==="bomb"&&ev.lifeLost) ANIM.push({k:"shake",born:now,dur:380});
+  if(ev.timeAdd) ANIM.push({k:"plus",txt:"+5",born:now,dur:700});
+}
+function animSVG(a, now){
+  const p=Math.min(1,(now-a.born)/a.dur), ease=1-Math.pow(1-p,2);
+  if(a.k==="shake"||a.k==="plus") return "";
+  const [cx,cy]=holeXY(a.hole);
+  if(a.k==="hammer"){ const ang = p<0.35 ? -60+60*(p/0.35) : -12*Math.sin((p-0.35)/0.65*Math.PI);
+    return `<g transform="translate(${cx+6} ${cy-14}) rotate(${ang.toFixed(1)})" opacity="${(1-Math.max(0,p-0.7)/0.3).toFixed(2)}"><rect x="-0.9" y="-1" width="1.8" height="11" rx=".8" fill="#a06a3a"/><rect x="-4.5" y="-4.5" width="9" height="5" rx="1.2" fill="#9aa0b5" stroke="#5c677d" stroke-width=".5"/></g>`; }
+  if(a.k==="hit"){ let s="";
+    if(!a.bomb) s+=`<g clip-path="url(#hc${a.hole})"><g transform="translate(${cx} ${cy+ease*14}) scale(${1+0.3*ease} ${1-0.55*ease}) translate(${-cx} ${-cy})">${charSVG(D.char,a.kind,cx,cy,{now})}</g></g>`;
+    else s+=`<circle cx="${cx}" cy="${cy-6}" r="${(3+14*ease).toFixed(2)}" fill="#ff8a3d" opacity="${(0.8*(1-p)).toFixed(2)}"/><circle cx="${cx}" cy="${cy-6}" r="${(2+8*ease).toFixed(2)}" fill="#ffd84d" opacity="${(0.9*(1-p)).toFixed(2)}"/>`;
+    for(let k=0;k<5;k++){ const an=k*72*Math.PI/180+p*3, r=6+9*ease, x=cx+r*Math.cos(an), y=cy-9+r*0.7*Math.sin(an);
+      s+=`<path d="M${x} ${y-1.8}l.6 1.2 1.3.2-1 .9.3 1.3-1.2-.7-1.2.7.3-1.3-1-.9 1.3-.2z" fill="${a.kind==="gold"?"#fff":"#ffd84d"}" opacity="${(1-p).toFixed(2)}"/>`; }
+    if(a.gain) s+=`<text x="${cx}" y="${(cy-16-12*ease).toFixed(2)}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="${a.gain>1?6.5:5.5}" fill="${a.gain>1?"#ffd84d":"#fff"}" stroke="#1d1b3a" stroke-width=".7" paint-order="stroke" opacity="${(1-p*p).toFixed(2)}">+${a.gain}</text>`;
+    if(a.bomb) s+=`<text x="${cx}" y="${(cy-16-12*ease).toFixed(2)}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="5.5" fill="#ff5fa2" stroke="#1d1b3a" stroke-width=".7" paint-order="stroke" opacity="${(1-p*p).toFixed(2)}">בום!</text>`;
+    return s; }
+  if(a.k==="miss"||a.k==="early"){ let s="";
+    for(const [dx,dy,r0] of [[-4,-1,2],[3,-2,1.7],[0,-4,1.4],[5,0,1.2]]) s+=`<circle cx="${cx+dx*(1+ease)}" cy="${cy+dy-3*ease}" r="${(r0*(1+ease)).toFixed(2)}" fill="#fff" opacity="${(0.55*(1-p)).toFixed(2)}"/>`;
+    if(a.k==="early") s+=`<text x="${cx}" y="${(cy-12-8*ease).toFixed(2)}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="4.6" fill="#fff" stroke="#1d1b3a" stroke-width=".7" paint-order="stroke" opacity="${(1-p).toFixed(2)}">מוקדם מדי!</text>`;
+    return s; }
+  return "";
+}
+function whDrawFg(now){
+  const fg=$("#wfg"); if(!fg) return;
+  const f = timer ? Math.max(0,Math.min(1,(now-lastStepAt)/interval())) : 0;
+  let s=molesSVG(S, D.char, f, now); for(const a of ANIM) s+=animSVG(a, now);
+  ANIM=ANIM.filter(a=>now-a.born<a.dur); fg.innerHTML=s;
+  const sh=ANIM.find(a=>a.k==="shake"); $("#board").style.transform = sh ? `translate(${(Math.sin(now/22)*1.6*(1-(now-sh.born)/sh.dur)).toFixed(2)}px,0)` : "";
+}
+function whLoop(){
+  whRAF=0; if(P.key!=="whack") return; whDrawFg(performance.now());
+  if(timer || ANIM.length) whRAF=requestAnimationFrame(whLoop);
+}
+function whKick(){ if(!whRAF && !QA) whRAF=requestAnimationFrame(whLoop); }
 function whRenderBoard(){
-  const b=$("#board"); b.setAttribute("viewBox","0 0 120 90"); b.innerHTML=whBoardSVG(S, D.arena, D.char);
+  const b=$("#board"); if(S.steps===0 && !S.over && !S.won) S.time=whLimit(rules);
+  if(!$("#wfg") || b.dataset.ar!==D.arena){ b.setAttribute("viewBox","0 0 120 90"); b.innerHTML=holeClips()+`<g id="wbg">${whArenaSVG(D.arena)}</g><g id="wfg"></g>`; b.dataset.ar=D.arena; }
+  whDrawFg(performance.now()); whKick();
   $("#dScore").textContent=S.score; $("#dTitle").textContent=D.name||"החפרפרות שלי";
   const secs=Math.ceil(S.time/10), lv=LV;
   $("#wside").innerHTML=(lv.useTime?`<div class="wt ${secs<=5&&S.time>0?"low":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M10 2h4"/></svg><b>${secs}</b></div>`:"")+`
@@ -1598,16 +1681,19 @@ function tapHole(i, force){
   if(S.queue.length<2) S.queue.push(i);
 }
 function whStartDemo(){
-  clearInterval(demoT); let g=whNewState(null,7); const rs=withIds(WH_DEMO()), lv=WH_LEVELS[0]; $("#ldemo").setAttribute("viewBox","0 0 120 90");
-  const draw=()=>{ $("#ldemo").innerHTML=whBoardSVG(g, D.arena, D.char); };
+  clearInterval(demoT); let g=whNewState(null,7), last=performance.now(); const rs=withIds(WH_DEMO()), lv={...WH_LEVELS[0], peekers:true}; $("#ldemo").setAttribute("viewBox","0 0 120 90");
+  $("#ldemo").innerHTML=holeClips()+whArenaSVG(D.arena)+`<g id="ldfg"></g>`;
+  const draw=()=>{ const now=performance.now(); const el=$("#ldfg"); if(el) el.innerHTML=molesSVG(g, D.char, Math.min(1,(now-last)/100), now); };
   draw(); if(matchMedia("(prefers-reduced-motion: reduce)").matches || QA) return;
-  demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } const inp=whPolicyInput("tapper",g,g.steps); whEngineStep(g,rs,lv,inp); if(g.over||g.won) g=whNewState(null,g.seed+1); draw(); },100);
+  demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } const inp=whPolicyInput("tapper",g,g.steps); whEngineStep(g,rs,lv,inp); last=performance.now(); if(g.over||g.won) g=whNewState(null,g.seed+1); },100);
+  const loop=()=>{ if($("#home").hidden||P.key!=="whack") return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
 
 /* ---------- board ---------- */
 $("#axx").innerHTML=Array.from({length:W},(_,i)=>`<span>${i}</span>`).join("");
 $("#axy").innerHTML=Array.from({length:H},(_,i)=>`<span>${i}</span>`).join("");
 function snakeRenderBoard(){
+  $("#board").setAttribute("viewBox","0 0 120 100"); $("#board").dataset.ar=""; $("#board").style.transform="";
   const C=10, AR=ARENAS[D.arena]; let s=arenaSVG(D.arena)+obstaclesSVG(D.arena, S.obs, obsLook());
   const [hx,hy]=S.snake[0];
   s+=`<rect x="${hx*C}" y="0" width="${C}" height="100" fill="${AR.guide}"/><rect x="0" y="${hy*C}" width="120" height="${C}" fill="${AR.guide}"/>`;
@@ -1940,6 +2026,34 @@ function projectQA(ok){
     if(P.key==="snake") broken.obstacles=f=>{ f.design.obstacles.push([3,5]); };
     ok(checkGameFile(good()).bad.length===0, "S1 a correct file passes the checker");
     for(const [k,fn] of Object.entries(broken)){ const f=good(); fn(f); ok(checkGameFile(f).bad.includes(k), `S1 the checker refuses a broken file: ${k}`); } }
+  if(P.key==="whack"){
+    // TM1 the round lasts exactly the seconds in the rule, for every value the kid can pick
+    for(const v of T.time_up.ns){ const S0=newState(null,seedOf(9)), rr=withIds([{when:"time_up",n:v,do:["game_over"]}]); for(let i=0;i<1000&&!S0.over;i++) engineStep(S0,rr,LEVELS[3],null);
+      ok(S0.over && S0.elapsed===v*10, `TM1 "time is up after ${v} seconds" ends the round after exactly ${v} seconds (${S0.elapsed/10})`); }
+    { const S0=newState(null,seedOf(9)), rr=withIds([{when:"time_up",n:20,do:["game_over"]},{when:"every_n",n:10,do:["time_add"]}]); let adds=0;
+      for(let i=0;i<3000&&!S0.over;i++){ const ev=engineStep(S0,rr,LEVELS[3],null); if(ev.timeAdd) adds++; }
+      ok(S0.elapsed===200+50*adds, `TM1 every "time +5" really adds 5 seconds (${adds} bonuses → ${S0.elapsed/10} s)`); }
+    // PK1 a peeker can't be hit, and it never "gets away" (no cost for a kid who waits)
+    { const lv5=LEVELS[4], S0=newState(null,seedOf(4)), rr=withIds(lv5.solution()); S0.nextPop=999; S0.moles=[{id:1,hole:2,kind:"peek",segs:[{s:"peek",n:6}],si:0,sl:6,upAge:0,age:0}];
+      const e1=engineStep(S0,rr,lv5,2); ok(e1.tap==="empty" && e1.peekTap && S0.lives===3, "PK1 tapping a peeker is a miss, never a hit");
+      let away=0; for(let i=0;i<10;i++) away+=engineStep(S0,rr,lv5,null).away; ok(away===0 && S0.lives===3 && !S0.moles.length, "PK1 a peeker goes back down without costing a life"); }
+    // PK2 fake-outs are fair: a kid who waits for the whole mole never taps a peeker; an impulsive kid does
+    for(const lv of LEVELS.filter(l=>l.peekers)){ const rr=withIds(lv.solution()); let careful=0, imp=0;
+      for(let g=0;g<4;g++){ for(const [pol,set] of [["tapper",v=>careful+=v],["impulsive",v=>imp+=v]]){ const S0=newState(null,seedOf(50+g)), st=newStats();
+          for(let i=1;i<=400&&!S0.over&&!S0.won;i++){ const ev=engineStep(S0,rr,lv,policyInput(pol,S0,i)); addStats(st,S0,ev,"manual"); } set(st.peekTaps); } }
+      ok(careful===0 && imp>0, `L${lv.n} PK2 peekers fool an impulsive player (${imp} taps) but never a player who waits (${careful})`); }
+    // PK3 peekers come in three speeds; PK4 double peekers peek twice before coming out, and can be hit only when out
+    { const S0=newState(null,seedOf(6)), speeds=new Set(); for(let i=0;i<400;i++){ const m=whSpawn(S0,LEVELS[4]); if(m&&m.kind==="peek") speeds.add(m.segs[0].n); S0.moles=[]; }
+      ok([...Object.values(PEEK_SPEEDS)].every(v=>speeds.has(v)), `PK3 peekers come slow, medium and fast (${[...speeds].sort((a,b)=>a-b).join(",")} steps)`);
+      let dbl=null; for(let i=0;i<400&&!dbl;i++){ const m=whSpawn(S0,LEVELS[6]); if(m&&m.segs.length===5) dbl=m; else S0.moles=[]; }
+      ok(!!dbl && dbl.segs.map(x=>x.s).join(",")==="peek,down,peek,down,up", "PK4 a double peeker peeks, hides, peeks, hides, then comes out");
+      if(dbl){ S0.moles=[dbl]; S0.nextPop=999; const rr=withIds(LEVELS[6].solution()); const e1=engineStep(S0,rr,LEVELS[6],dbl.hole);
+        let k=0; while(!isUp(dbl)&&k++<60) engineStep(S0,rr,LEVELS[6],null); const e2=engineStep(S0,rr,LEVELS[6],dbl.hole);
+        ok(e1.peekTap && e2.tap===dbl.kind, "PK4 it can't be hit while peeking, and can when it's out"); } }
+    // AN1 the board moves between steps: a mole coming up is higher a moment later
+    { const m={id:9,hole:0,kind:"mole",segs:[{s:"up",n:14}],si:0,sl:14,upAge:0,age:0}; ok(moleHeight(m,0)<moleHeight(m,0.5) && moleHeight(m,0.5)<moleHeight({...m,sl:13},0.5), "AN1 a mole rises smoothly between steps (not in jumps)");
+      const p={id:9,hole:0,kind:"peek",segs:[{s:"peek",n:10}],si:0,sl:5,upAge:0,age:0}; ok(moleHeight(p,0)<=0.45+1e-9 && moleHeight(p,0)>0.2, "AN1 a peeker only comes half out"); }
+  }
   // TT1 every touch target on the device is at least 75 px
   for(const [what,px] of P.touchTargets()) ok(px>=75, `TT1 ${what} are ${Math.round(px)} px on the device (at least 75)`);
   // FC1 fair chance: when the game places things at random, every place gets its turn
