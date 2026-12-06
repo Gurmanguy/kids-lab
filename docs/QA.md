@@ -44,6 +44,8 @@ Rules for the flow:
 | C15 Choices never break later missions | When a mission lets the kid choose between answers (e.g. obstacle → game over **or** points −1), every choice keeps this mission and all later ones finishable |
 | C16 Self-play never gets stuck | A game that plays by itself never runs 400 steps without progress while the game is still on (4 long games per mission) |
 | C17 One game | All the goals of a mission can be reached in **one game** by some way of playing. Never "win, then lose on purpose in another game" (goals that end the game must not fight each other) |
+| G2 Positive goals | Every goal is something the kid achieves. A kid who only plays to win (never fails on purpose) reaches every goal. A rule that punishes (game over, lose a life) is proved with a **▶ בדוק** test, never by asking the kid to fail |
+| GT1–GT2 Tests | Every ▶ test fails before the rule is built and passes after; the goal shows the ▶ button, the scene plays on the screen and Biti says the result |
 | T1 Biti tells the truth | Every fixed sentence Biti says about the rules (painting, sending) is checked against the real rule: if he says "the start row stays clear", no arena has an obstacle there and painting refuses the whole row; if he says "up to 12", the limit is 12 |
 | T2 Numbers are real | Every number in a mission's texts (intro, hint, win, concept, nudges, guess question) is one of that mission's real numbers: a goal's number, a rule's number, or 1 |
 
@@ -81,6 +83,8 @@ Rules for the flow:
 | P10 Taps while the game runs | A tap counts the moment the finger or mouse goes down, even if the board redraws before it comes up (games redraw 10 times a second; a "click" would often be lost) |
 | P11 No placeholders | No "—" or empty value on the device or in game memory: a mission shows only what it uses (no clock before the mission that adds time) |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
+| FA1 Fair speed | At every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react |
+| IC1 Icons | Every trigger, action and phase has its icon |
 | L1 Levels | When a game has class levels (easy / medium / hard), **every content check runs at every level**, with a QA kid whose reaction fits the level (1.0 s / 0.6 s / 0.4 s). Every mission must be finishable at every level |
 | PK1–PK4 Fake-outs | A figure that only peeks can't be hit and never costs a life; a kid who waits for the whole figure is never fooled, an impulsive one is; every speed appears; a double peeker can be hit only when it's out |
 | AN1–AN2 Motion | Figures move smoothly between game steps (not in jumps); a hit shows its animation (hammer, squash, points) |

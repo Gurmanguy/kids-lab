@@ -258,7 +258,9 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .goal.all #gCount{background:#2bc48a;color:#1f1b45}
 .gi{display:flex;align-items:center;gap:10px;color:#e9e6ff}
 .gi .bx{width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.4);flex:none;display:grid;place-items:center}
-.gi.ok{color:#fff}.gi.ok .bx{background:#2bc48a;border-color:#2bc48a}
+.gi.ok{color:#fff}
+.gtest{order:3;margin-inline-start:auto;height:26px;padding:0 10px;border-radius:999px;border:0;background:#ffd84d;color:#1f1b45;font:700 12px var(--fb);flex:none}
+.gtest:hover{background:#fff}.gi.ok .bx{background:#2bc48a;border-color:#2bc48a}
 /* toolbox */
 .pp{display:flex;flex-direction:column;gap:8px}
 .ph2{display:flex;align-items:center;gap:8px}
@@ -488,6 +490,7 @@ const G = {
   "touch-obstacle":'<rect x="1" y="8" width="9" height="8" rx="3.5"/><circle cx="7" cy="11" r="1.1" fill="#fff" stroke="none"/><path d="M12.2 6.8l.9 1.8M12.4 12h1.6M12.2 17.2l.9-1.8"/><rect x="16" y="7" width="7" height="10" rx="1.5"/><path d="M17.8 9.6l3.4 4.8M21.2 9.6l-3.4 4.8"/>',
   "score-sub":'<g transform="translate(-1.5 3) scale(.8)" stroke-width="2.45"><path d="M10 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1L2.7 8.4l5.1-.6z"/></g><path d="M15.5 12h8"/>',
   "arena":'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/><circle cx="15" cy="15" r="2" fill="#fff"/>',
+  "every-n":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M12 3v1.5M21 12h-1.5M12 21v-1.5M3 12h1.5"/>',
   "tap-mole":'<path d="M5 21a7 7 0 0 1 14 0z"/><circle cx="9.5" cy="16" r=".9" fill="#fff" stroke="none"/><circle cx="14.5" cy="16" r=".9" fill="#fff" stroke="none"/><path d="M12 3v3M7 5l1.6 2.2M17 5l-1.6 2.2"/>',
   "tap-empty":'<ellipse cx="12" cy="18" rx="8" ry="3"/><path d="M12 4v5M7 6l2 3.4M17 6l-2 3.4"/>',
   "tap-gold":'<path d="M5 21a7 7 0 0 1 14 0z"/><path d="M7.5 11l1.5-4 3 3 3-3 1.5 4z"/>',
@@ -693,7 +696,7 @@ function snakeEngineStep(S, rules, lvl, input){
   return ev;
 }
 // what the whole run has shown so far (goals are checked on this, never on which blocks exist)
-function snakeNewStats(){ return {picked:{name:false,arena:false,color:false,food:false}, obsHits:0, obsHandled:0, overObs:0, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
+function snakeNewStats(){ return {tested:{}, picked:{name:false,arena:false,color:false,food:false}, obsHits:0, obsHandled:0, overObs:0, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
 function snakeAddStats(ST, S, ev, mode){
   if(ev.input) ST.presses++;
   if(ev.input && ev.input===OPP[S.dir] && !ev.turned) ST.uturnIgnored++;
@@ -784,10 +787,12 @@ const SNAKE_LEVELS=[
    intro:"הנחש לא גדל, ואפשר לעבור דרך הגוף. תן לו לגדול, ולסיים את המשחק כשהראש נוגע בגוף.",
    predict:{q:"מה יקרה כשהראש יגיע לאוכל?",opts:[{t:"יגדל ויקבל נקודה",id:"grow"},{t:"רק יקבל נקודה",id:"point"}],right:"point",
             check:ST=>ST.grewOnEat>0?"grow":"point", policy:"greedy", steps:40},
-   hint:"״הגוף גדל ב-1״ לכלל האוכל. ״הראש נוגע בגוף״ עם ״סוף המשחק״.",
+   hint:"״הגוף גדל ב-1״ לכלל האוכל. ״הראש נוגע בגוף״ עם ״סוף המשחק״. ואז ״▶ בדוק״ במטרה.",
    win:"עכשיו זה משחק אמיתי: הנחש גדל, ואפשר להיפסל!",
    phases:["press","move","touch","check"], palette:{when:["touch_body"],do:["grow","game_over","speed_up","message"]}, newIds:["grow","touch_body","game_over"],
-   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1}],
+   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"בדקת: נגיעה בגוף מסיימת",testId:"body",test:ST=>!!ST.tested.body}],
+   tests:[{id:"body", ok:"הבדיקה עברה! הראש נגע בגוף, והמשחק נגמר.", bad:"הבדיקה נכשלה: הראש נגע בגוף והמשחק המשיך. איזה כלל חסר?",
+     setup:()=>{ const S0=newState(null,seedOf(1)); S0.snake=[[5,5],[6,5],[6,6],[5,6],[4,6],[3,6]]; S0.dir=S0.next="down"; S0.obs=[]; S0.food=[10,1]; return S0; }, inputs:[null], expect:(S0)=>S0.over}],
    nudges:[{when:(ev)=>ev.ate&&!ev.grew,t:"הנחש קיבל נקודה אבל לא גדל. גרור ״הגוף גדל ב-1״ לכלל של האוכל."},
            {when:(ev)=>ev.hitBody&&!ev.over,t:"הראש עבר דרך הגוף והמשחק ממשיך. איזה כלל חסר?"}],
    qa:{runs:[{policy:"crash",steps:200}]} },
@@ -797,10 +802,12 @@ const SNAKE_LEVELS=[
    intro:"המכשולים בזירה זוהרים: הנחש עדיין עובר דרכם. תחליט מה קורה כשהראש נוגע במכשול.",
    predict:{q:"מה יקרה כשהראש ייגע במכשול?",opts:[{t:"המשחק ייגמר",id:"over"},{t:"יעבור דרכו",id:"pass"}],right:"pass",
             check:ST=>ST.overObs?"over":"pass", policy:"hitobs", steps:60},
-   hint:"גרור ״הראש נוגע במכשול״ ל״כשנוגעים״, ולתוכו ״סוף המשחק״ או ״נקודות -1״.",
+   hint:"גרור ״הראש נוגע במכשול״ ל״כשנוגעים״, ולתוכו ״סוף המשחק״ או ״נקודות -1״. ואז ״▶ בדוק״.",
    win:"המכשולים אמיתיים עכשיו! הזירה שלך היא חלק מהמשחק.",
    phases:["press","move","touch","check"], palette:{when:["touch_obstacle"],do:["game_over","score_sub"]}, newIds:["touch_obstacle","score_sub"],
-   goals:[{t:"נגיעה במכשול עושה משהו",test:ST=>ST.obsHandled>=1}],
+   goals:[{t:"בדקת: מכשול עושה משהו",testId:"obstacle",test:ST=>!!ST.tested.obstacle}],
+   tests:[{id:"obstacle", ok:"הבדיקה עברה! הראש נגע במכשול, והכלל שלך פעל.", bad:"הבדיקה נכשלה: הראש עבר דרך המכשול. איזה כלל חסר?",
+     setup:()=>{ const S0=newState(null,seedOf(1)); S0.snake=[[3,3],[2,3],[1,3]]; S0.dir=S0.next="right"; S0.obs=[[4,3]]; S0.food=[10,8]; return S0; }, inputs:[null], expect:(S0,evs)=>!!evs[0].obsHandled}],
    nudges:[{when:(ev)=>ev.hitObs&&!ev.obsHandled,t:"הראש עבר דרך המכשול. איזה כלל חסר?"}],
    // the kid may choose either answer: both must keep this mission and every later one playable
    alts:[rs=>rs.map(r=>r.when==="touch_obstacle"?{...r,do:["score_sub"]}:r)],
@@ -956,7 +963,10 @@ const holeXY=i=>[ (i%WC)*30+15, Math.floor(i/WC)*30+21 ];
 // peekers look half out and go back down. Three speeds (steps half out): slow (the first kind), medium, fast
 const PEEK_SPEEDS={slow:10, medium:6, fast:3};
 // level per class (the teacher's link: ?tier=easy|medium|hard; never in the kid's screen). Steps a mole stays out: 1.2 / 0.9 / 0.7 s
-const TIERS={easy:{up:12, react:10}, medium:{up:9, react:6}, hard:{up:7, react:4}};
+// up = steps a medium-speed mole stays out; min = speed-ups never go below this (always hittable); react = the QA kid's reaction
+const TIERS={easy:{up:12, min:11, react:8}, medium:{up:9, min:7, react:5}, hard:{up:7, min:6, react:4}};   // the fastest mole (0.8 × min) stays out at least one step more than "react"
+// moles come in three speeds too: fast, medium, slow (× the level's time out)
+const MOLE_SPEEDS=[0.8,1,1.25];
 let TIER=(typeof location!=="undefined" && new URLSearchParams(location.search).get("tier")) || "medium"; if(!TIERS[TIER]) TIER="medium";
 // the round lasts the seconds in the kid's "time is up after N seconds" rule (30 if there is none)
 function whLimit(rules){ const r=(rules||[]).find(x=>x.when==="time_up"); return (r?(r.n||30):30)*10; }
@@ -973,7 +983,7 @@ function whSpawn(S, lvl){
     if(lvl&&lvl.specials){ const r=S.rng()%10; kind = r<2?"gold" : r<4?"bomb" : "mole"; }
     if(lvl&&lvl.doublePeek && kind!=="bomb" && S.rng()%10<3){ pk=["slow","medium","fast"][S.rng()%3]; const n=PEEK_SPEEDS[pk];
       segs=[{s:"peek",n},{s:"down",n:3},{s:"peek",n},{s:"down",n:3},{s:"up",n:Math.round(S.upSteps)}]; }
-    else segs=[{s:"up",n:Math.round(S.upSteps)}];
+    else segs=[{s:"up",n:Math.max(Math.round(TIERS[TIER].min*0.8),Math.round(S.upSteps*MOLE_SPEEDS[S.rng()%3]))}];
   }
   const m={id:S.idSeq++, hole, kind, segs, si:0, sl:segs[0].n, pk, upAge:0, age:0};
   S.moles.push(m); S.popCount=(S.popCount||{}); S.popCount[hole]=(S.popCount[hole]||0)+1; return m;
@@ -987,7 +997,7 @@ function whDoAct(S, a, ev, lvl, r){
     case "score_sub": S.score=Math.max(0,S.score-1); ev.lost=true; break;
     case "life_sub": S.lives=Math.max(0,S.lives-1); ev.lifeLost=true; break;
     case "time_add": S.bonus+=50; S.time+=50; ev.timeAdd=true; break;
-    case "faster": S.upSteps=Math.max(4.5,S.upSteps-1.5); S.gap=Math.max(3,S.gap-1); S.speed++; ev.faster=true; break;
+    case "faster": S.upSteps=Math.max(TIERS[TIER].min,S.upSteps-1.5); S.gap=Math.max(3,S.gap-1); S.speed++; ev.faster=true; break;
     case "message": ev.msg=(r&&r.text)||(lvl&&lvl.msg)||"כל הכבוד!"; break;
     case "game_over": S.over=true; ev.over=true; break;
     case "win": S.won=true; ev.win=true; ev.winN=r&&r.n; break;   // which "points reach N" rule gave the win (a +5 can jump past N)
@@ -1023,7 +1033,7 @@ function whEngineStep(S, rules, lvl, input){
   S.fx=S.fx.filter(f=>--f.t>0); ev.scoreGain=S.score-score0;
   return ev;
 }
-function whNewStats(){ return {picked:{name:false,arena:false,char:false}, rounds:0, hits:0, tapsMole:0, emptyTaps:0, emptyCost:0, away:0, lostLives:0, overLives:0, overTime:0,
+function whNewStats(){ return {tested:{}, picked:{name:false,arena:false,char:false}, rounds:0, hits:0, tapsMole:0, emptyTaps:0, emptyCost:0, away:0, lostLives:0, overLives:0, overTime:0,
   wins:0, winAt:null, maxScore:0, peekTaps:0, goldTaps:0, gold5:0, bombTaps:0, bombLife:0, fasters:0, msgs:0, timeAdds:0, sent:0, ownFired:0, speedAt:[], dirs:new Set(), presses:0}; }
 function whAddStats(ST, S, ev, mode){
   if(ev.input!=null) ST.presses++;
@@ -1035,6 +1045,7 @@ function whAddStats(ST, S, ev, mode){
   if(ev.over){ ST.rounds++; if(S.lives===0) ST.overLives++; if(ev.timeUp) ST.overTime++; }
   if(ev.win){ ST.rounds++; ST.wins++; ST.winAt=S.score; ST.winN=ev.winN; }
   if(ev.timeUp) ST.timeUpScore=Math.max(ST.timeUpScore||0,S.score);
+  if(ev.timeUp && S.lives>0) ST.survived=(ST.survived||0)+1;
   if(ev.faster) ST.fasters++; if(ev.msg) ST.msgs++; if(ev.timeAdd) ST.timeAdds++; if(ev.ownFired) ST.ownFired++;
   ST.maxScore=Math.max(ST.maxScore,S.score);
 }
@@ -1047,8 +1058,8 @@ const WH_SOL={
   4:()=>[...WH_SOL[3](),R("time_up","game_over")],
   5:()=>[...WH_SOL[4](),R("tap_empty","score_sub"),R("mole_away","life_sub"),R("lives_at","game_over")],
   6:()=>[...WH_SOL[5](),R("tap_gold","mole_hide","score_add5"),R("tap_bomb","mole_hide","life_sub")],
-  7:()=>[...WH_SOL[6](),Rn("every_n",10,"faster"),Rn("score_at",15,"win")],
-  8:()=>[...WH_SOL[7](),R("mole_up","message")]
+  7:()=>[...WH_SOL[6](),Rn("every_n",10,"faster")],
+  8:()=>[...WH_SOL[7](),Rn("score_at",20,"win")]
 };
 const WH_LEVELS=[
  { n:1, st:0, title:"המשחק שלי", mode:"design", useTime:true, demo:WH_DEMO,
@@ -1105,52 +1116,62 @@ const WH_LEVELS=[
    intro:"אפשר לגעת בכל מקום בלי עונש, וחפרפרת שבורחת לא עולה כלום. תן לפספוסים מחיר.",
    predict:{q:"מה יקרה כשחפרפרת תברח?",opts:[{t:"נאבד לב",id:"life"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.lostLives>0?"life":"none", policy:"idle", steps:80},
-   hint:"״נוגעים בחור ריק״ עם ״נקודות -1״. ״חפרפרת בורחת״ עם ״לב -1״. ״הלבבות נגמרים״ עם ״סוף המשחק״.",
-   win:"עכשיו לכל פספוס יש מחיר. תחשוב לפני שאתה נוגע!",
+   hint:"״חור ריק״ עם ״נקודות -1״, ״חפרפרת בורחת״ עם ״לב -1״, ״הלבבות נגמרים״ עם ״סוף המשחק״. ואז ״▶ בדוק״.",
+   win:"עכשיו לכל פספוס יש מחיר, ושרדת! בדקת כל כלל כמו מתכנת אמיתי.",
    phases:["tap","moles","time","check"], palette:{when:["tap_empty","mole_away","lives_at"],do:["score_sub","life_sub","game_over"]}, newIds:["tap_empty","mole_away","lives_at","score_sub","life_sub"],
-   goals:[{t:"חור ריק ← נקודה פחות",test:ST=>ST.emptyCost>=1},{t:"חפרפרת בורחת ← לב פחות",test:ST=>ST.lostLives>=1},{t:"הלבבות נגמרו ← סוף המשחק",test:ST=>ST.overLives>=1}],
+   goals:[{t:"בדקת: חור ריק מוריד נקודה",testId:"empty",test:ST=>!!ST.tested.empty},{t:"בדקת: בריחה מורידה לב",testId:"away",test:ST=>!!ST.tested.away},
+          {t:"בדקת: בלי לבבות המשחק נגמר",testId:"lives",test:ST=>!!ST.tested.lives},{t:"שרדת עד סוף הזמן",test:ST=>ST.survived>=1}],
+   tests:[
+     {id:"empty", ok:"הבדיקה עברה! נגיעה בחור ריק הורידה נקודה.", bad:"הבדיקה נכשלה: נגעת בחור ריק והנקודות לא ירדו.",
+      setup:()=>{ const S0=newState(null,seedOf(1)); S0.score=3; S0.nextPop=999; return S0; }, inputs:[5], expect:(S0)=>S0.score===2},
+     {id:"away", ok:"הבדיקה עברה! החפרפרת ברחה, וירד לב.", bad:"הבדיקה נכשלה: חפרפרת ברחה ולא ירד לב.",
+      setup:()=>{ const S0=newState(null,seedOf(1)); S0.nextPop=999; S0.moles=[{id:91,hole:4,kind:"mole",segs:[{s:"up",n:9}],si:0,sl:1,upAge:3,age:3}]; return S0; }, inputs:[null], expect:(S0)=>S0.lives===2},
+     {id:"lives", ok:"הבדיקה עברה! הלב האחרון ירד, והמשחק נגמר.", bad:"הבדיקה נכשלה: הלבבות נגמרו והמשחק המשיך.",
+      setup:()=>{ const S0=newState(null,seedOf(1)); S0.lives=1; S0.nextPop=999; S0.moles=[{id:91,hole:4,kind:"mole",segs:[{s:"up",n:9}],si:0,sl:1,upAge:3,age:3}]; return S0; }, inputs:[null], expect:(S0)=>S0.over}],
    nudges:[{when:(ev)=>ev.tap==="empty"&&!ev.lost,t:"נגעת בחור ריק בלי מחיר. איזה כלל חסר?"},
            {when:(ev)=>ev.away&&!ev.lifeLost,t:"חפרפרת ברחה ולא קרה כלום. מה צריך לקרות?"},
            {when:(ev)=>ev.peekTap,t:"זו רק הצצה! חכה שהחפרפרת תצא כולה, ואז גע בה."}],
-   qa:{runs:[{policy:"sloppy",steps:400}]} },
+   qa:{runs:[{policy:"tapper",steps:700}]} },
 
  { n:6, st:2, title:"חפרפרות מיוחדות", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true,
    concept:"יש כמה סוגים. לכל סוג יש אירוע משלו, וכך המשחק מגיב אחרת לכל אחד.",
    intro:"עכשיו קופצות גם חפרפרות זהב ופצצות, אבל אין להן כללים. תחליט מה הן עושות.",
    predict:{q:"מה יקרה כשתיגע בחפרפרת זהב?",opts:[{t:"5 נקודות",id:"five"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.gold5?"five":"none", policy:"gold", steps:200},
-   hint:"״נוגעים בזהב״ עם ״החפרפרת נעלמת״ ו״נקודות +5״. ״נוגעים בפצצה״ עם ״החפרפרת נעלמת״ ו״לב -1״.",
+   hint:"״זהב״ עם ״החפרפרת נעלמת״ ו״נקודות +5״. ״פצצה״ עם ״החפרפרת נעלמת״ ו״לב -1״. ואז ״▶ בדוק״.",
    win:"זהב שווה הרבה, פצצה כואבת. לכל סוג יש כלל משלו!",
    phases:["tap","moles","time","check"], palette:{when:["tap_gold","tap_bomb"],do:["mole_hide","score_add5","life_sub"]}, newIds:["tap_gold","tap_bomb","score_add5"],
-   goals:[{t:"זהב ← 5 נקודות",test:ST=>ST.gold5>=1},{t:"פצצה ← לב פחות",test:ST=>ST.bombLife>=1}],
+   goals:[{t:"תפסת זהב: 5 נקודות",test:ST=>ST.gold5>=1},{t:"בדקת: פצצה מורידה לב",testId:"bomb",test:ST=>!!ST.tested.bomb}],
+   tests:[{id:"bomb", ok:"הבדיקה עברה! נגעת בפצצה, וירד לב.", bad:"הבדיקה נכשלה: נגעת בפצצה ולא קרה כלום.",
+     setup:()=>{ const S0=newState(null,seedOf(1)); S0.nextPop=999; S0.moles=[{id:91,hole:3,kind:"bomb",segs:[{s:"up",n:9}],si:0,sl:5,upAge:3,age:3}]; return S0; }, inputs:[3], expect:(S0)=>S0.lives===2}],
    nudges:[{when:(ev)=>ev.tap==="gold"&&!ev.plus5,t:"נגעת בזהב ולא קרה כלום. איזה כלל חסר?"},
            {when:(ev)=>ev.tap==="bomb"&&!ev.lifeLost,t:"נגעת בפצצה בלי מחיר. מה היא צריכה לעשות?"}],
    qa:{runs:[{policy:"gold",steps:400},{policy:"bomber",steps:400}]} },
 
  { n:7, st:2, title:"יותר מהר", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true, doublePeek:true,
    concept:"לולאה של זמן: כל כמה שניות קורה אותו דבר שוב. כך המשחק נהיה קשה יותר לאט לאט.",
-   intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ותן ניצחון ב-15 נקודות.",
+   intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ונסה לשרוד עד הסוף.",
    predict:{q:"מה יקרה אחרי 10 שניות?",opts:[{t:"החפרפרות יאיצו",id:"fast"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.fasters?"fast":"none", policy:"tapper", steps:150},
-   hint:"גרור ״כל 10 שניות״ עם ״חפרפרות מהירות יותר״. אחר כך ״נקודות מגיעות ל-15״ עם ״ניצחון״.",
-   win:"המשחק מאיץ לבד ויש לו ניצחון! לולאת זמן עושה אותו מאתגר.",
-   phases:["tap","moles","time","check"], palette:{when:["every_n","score_at"],do:["faster","win","message"]}, newIds:["every_n","faster","score_at","win"],
-   goals:[{t:"החפרפרות מהירות יותר",test:ST=>ST.fasters>=1},{t:"ניצחון ב-15 נקודות",test:ST=>ST.winN===15}],
-   nudges:[{when:(ev,S)=>ev.win&&ev.winN<15,t:"עצרת לפני 15. שנה את המספר בכלל הניצחון ל-15."},
-           {when:(ev)=>ev.peekTap,t:"מציץ כפול! הוא מציץ פעמיים, ורק אז יוצא. חכה לו."}],
-   qa:{runs:Array(4).fill({policy:"tapper",steps:400})} },
+   hint:"גרור ״כל 10 שניות״ ל״הזמן״, ולתוכו ״חפרפרות מהירות יותר״.",
+   win:"שרדת משחק שמאיץ לבד! לולאת זמן עושה אותו מאתגר.",
+   phases:["tap","moles","time","check"], palette:{when:["every_n"],do:["faster","message"]}, newIds:["every_n","faster"],
+   goals:[{t:"החפרפרות מהירות יותר",test:ST=>ST.fasters>=1},{t:"שרדת עד סוף הזמן",test:ST=>ST.survived>=1}],
+   nudges:[{when:(ev)=>ev.peekTap,t:"מציץ כפול! הוא מציץ פעמיים, ורק אז יוצא. חכה לו."}],
+   qa:{runs:Array(4).fill({policy:"tapper",steps:700})} },
 
  { n:8, st:3, title:"הרמה שלי", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true, doublePeek:true, msg:"תפוס אותי!",
    concept:"עכשיו אתה המעצב: אתה מחליט על הקצב, על הבונוסים ועל המטרה. ככה בונים משחק משלך.",
-   intro:"זו הרמה שלך! הוסף כלל משלך, שחק, ושלח את המשחק למסך בשביל חבר.",
-   hint:"למשל: ״חפרפרת קופצת״ עם ״הודעה״ שאתה כותב, או בונוס זמן. אחר כך לחץ ״שלח למסך״.",
+   intro:"זו הרמה שלך! הוסף כלל משלך, למשל ניצחון, שחק, ושלח את המשחק למסך בשביל חבר.",
+   hint:"למשל: ״נקודות מגיעות ל-20״ עם ״ניצחון״, או בונוס זמן משלך. אחר כך לחץ ״שלח למסך״.",
    win:"בנית רמה משלך ושלחת אותה! עכשיו חבר יכול לשחק.",
-   phases:["tap","moles","time","check"], palette:{when:["mole_up","every_n","score_at"],do:["time_add","faster","mole_new","message"]}, newIds:["mole_up","time_add","mole_new"],
+   phases:["tap","moles","time","check"], palette:{when:["mole_up","every_n","score_at"],do:["win","time_add","faster","mole_new","message"]}, newIds:["score_at","win","time_add","mole_new"],
    goals:[{t:"כלל חדש שלך פעל במשחק",test:ST=>ST.ownFired>=1},{t:"ניצחת ברמה שלך",test:ST=>ST.wins>=1},{t:"שלחת את המשחק למסך",test:ST=>ST.sent>=1}],
    nudges:[{when:(ev,S,ST)=>(ev.win||ev.over)&&!ST.ownFired,t:"המשחק נגמר לפני שהכלל החדש שלך הספיק לפעול. נסה מספר אחר."}],
    qa:{runs:Array(3).fill({policy:"tapper",steps:1500}), send:true} }
 ];
-WH_LEVELS.forEach(l=>{ l.solution = l.demo || WH_SOL[l.n]; l.starter=()=>(l.n>1?WH_SOL[l.n-1]():[]); });
+WH_LEVELS.forEach(l=>{ l.peekers=true; if(!(l.nudges||[]).some(n=>/הצצה|מציץ/.test(n.t))) (l.nudges=l.nudges||[]).push({when:(ev)=>ev.peekTap,t:"זו רק הצצה! חכה שהחפרפרת תצא כולה, ואז גע בה."});
+  l.solution = l.demo || WH_SOL[l.n]; l.starter=()=>(l.n>1?WH_SOL[l.n-1]():[]); });
 
 // the game file (contracts/whack-rules.md)
 const WH_WHEN=Object.keys(WH_T), WH_DO=["mole_hide","mole_new","score_add","score_sub","life_sub","time_add","faster","message","game_over","win"];
@@ -1203,14 +1224,14 @@ const PROJECTS={
     uiPressTest:(ok,tag)=>{ document.querySelector('.dp[data-d="up"]').click(); ok(S.queue[0]==="up", tag+" P1 arrow button queues a press"); },
     uiDesignTest:(ok,tag)=>snakeUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-color="${sd.color}"]`).click(); document.querySelector(`[data-food="${sd.food}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:null, touchTargets:()=>[["arrow buttons",800*0.115]], c17:["careful","crash","greedy","hitobs","spin"]},
+    qaConfigs:null, touchTargets:()=>[["arrow buttons",800*0.115]], c17:["careful","crash","greedy","hitobs","spin"], natural:"careful"},
   whack:{key:"whack", he:"תפוס את החפרפרת", icon:"mole", col:"#8b5a2b",
     PH:WH_PH, T:WH_T, A:WH_A, STAGES:WH_STAGES, SOL:WH_SOL, LEVELS:WH_LEVELS,
     newState:whNewState, engineStep:whEngineStep, newStats:whNewStats, addStats:whAddStats, doAct:whDoAct,
     buildGameFile:whBuildGameFile, checkGameFile:whCheckGameFile, policyInput:whPolicyInput,
     plans:[["tapper","tapper","tapper","tapper"],["misser","idle","tapper","tapper"],["idle","misser","tapper","tapper"],["bomber","gold","tapper","tapper"],["gold","bomber","tapper","tapper"],["idle","tapper","tapper"],["slow","tapper","tapper"]],
     cloneS:S=>({...S, moles:S.moles.map(m=>({...m, segs:m.segs.map(x=>({...x}))})), fx:[], queue:[], ctx:null, popCount:{...(S.popCount||{})}, rng:xorshift(S.steps*31+7)}),
-    cloneST:st=>({...st, picked:{...st.picked}, speedAt:[...st.speedAt], dirs:new Set(st.dirs)}),
+    cloneST:st=>({...st, tested:{...st.tested}, picked:{...st.picked}, speedAt:[...st.speedAt], dirs:new Set(st.dirs)}),
     renderBoard:()=>whRenderBoard(), renderMem:(a,b)=>whRenderMem(a,b), renderDesign:()=>whRenderDesign(),
     renderControls:()=>{ $("#autoNote").hidden=true; }, startDemo:()=>whStartDemo(), interval:()=>100, onStep:ev=>whOnStep(ev),
     journey:()=>[["brush","שחק במשחק מוכן ועצב אותו"],["tap-mole","נגיעה, נקודות"],["time-up","זמן, לבבות, סוגים, מהירות"],["mole-new","הרמה שלך, נשלחת למסך"]],
@@ -1232,7 +1253,7 @@ const PROJECTS={
       $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"]}
+    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper"}
 };
 const P_ORDER=["whack","snake"];
 let P=PROJECTS.snake;
@@ -1520,6 +1541,7 @@ function restartTimer(){ if(timer){ clearInterval(timer); timer=setInterval(step
 function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); lastStepAt=performance.now(); if(P.key==="whack") whKick(); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
 function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
 $("#runBtn").onclick=()=>{
+  if(testing) return;
   if(timer){ stop(); return; }
   if(LV.predict && !predicted){ const p=$("#predict"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); say("קודם תנחש מה יקרה, ואז הרץ."); return; }
   start();
@@ -1734,10 +1756,21 @@ function highlight(ids){
   const phs=new Set(ids.map(id=>{ const r=rules.find(r=>r.id===id); return r&&T[r.when].ph; }));
   document.querySelectorAll(".phase").forEach(el=>el.classList.toggle("cur",phs.has(el.dataset.ph)));
 }
+// ▶ test: stop the game, show the scene on the screen, play it slowly, then say if the rule did its job
+let testing=false;
+function runTestUI(id, instant){
+  const t=(LV.tests||[]).find(x=>x.id===id); if(!t||testing) return null;
+  stop(); const rr=rules.filter(r=>!r.ro); S=t.setup(); overlay(null); renderBoard();
+  const finish=()=>{ const evs=[]; for(const inp of t.inputs) evs.push(engineStep(S,rr,LV,inp)); for(const ev of evs) if(P.onStep) P.onStep(ev);
+    const pass=!!t.expect(S,evs); ST.tested[id]=ST.tested[id]||pass; testing=false; renderBoard(); renderMem(true); say(pass?t.ok:t.bad); renderGoals(); return pass; };
+  if(instant||QA) return finish();
+  testing=true; say("בודקים…"); setTimeout(finish, 900); return null;
+}
+$("#goals").addEventListener("click",e=>{ const b=e.target.closest("[data-test]"); if(b) runTestUI(b.dataset.test); });
 function goalsDone(){ return LV.goals.map(g=>!!g.test(ST,D)); }
 function renderGoals(){
   const done=goalsDone();
-  $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}"><span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${arrowify(esc(g.t))}</div>`).join("");
+  $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}">${g.testId&&!done[i]?`<button type="button" class="gtest" data-test="${g.testId}" title="הרץ בדיקה קצרה">▶ בדוק</button>`:""}<span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${arrowify(esc(g.t))}</div>`).join("");
   const n=done.filter(Boolean).length; $("#gCount").textContent=`${n}/${done.length}`;
   const all=n===done.length; $("#goal").classList.toggle("all",all);
   if(all && !DONE.has(LV.n)){ DONE.add(LV.n); renderRail(); persist(); }
@@ -1824,9 +1857,10 @@ function simRun(lv, rs, run, ST0, gi, ex0){
 }
 // can the kid still reach every goal from this moment, without restarting a running game?
 function snakeCloneS(S){ return {...S, snake:S.snake.map(a=>[...a]), food:[...S.food], obs:(S.obs||[]).map(a=>[...a]), queue:[], rng:xorshift(S.steps*31+7)}; }
-function snakeCloneST(st){ return {...st, dirs:new Set(st.dirs), picked:{...st.picked}, speedAt:[...st.speedAt]}; }
+function snakeCloneST(st){ return {...st, tested:{...(st.tested||{})}, dirs:new Set(st.dirs), picked:{...st.picked}, speedAt:[...st.speedAt]}; }
 function canFinish(lv, S0, st0, rr){
   if(lv.qa&&lv.qa.send) st0={...cloneST(st0), sent:1};   // sending to the screen is one click, any time
+  if(lv.tests){ st0=cloneST(st0); runTests(lv, rr, st0); }   // so is a ▶ test
   const allDone=st=>lv.goals.every(g=>g.test(st,D));
   let games=50;
   for(const plan of P.plans){
@@ -1851,6 +1885,9 @@ function useProject(k){
   document.querySelector(".device").dataset.p=P.key;
   document.querySelectorAll(".rbtn[data-proj]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.proj===P.key));
 }
+// a test = a short scene (setup + inputs) with the kid's rules; it passes when the rule did its job
+function runTests(lv, rr, st){ st.tested=st.tested||{}; for(const t of (lv.tests||[])){ const r=playTest(t, rr, lv); st.tested[t.id]=r.pass; } }
+function playTest(t, rr, lv){ const S0=t.setup(); const evs=[]; for(const inp of t.inputs) evs.push(engineStep(S0,rr,lv,inp)); return {pass:!!t.expect(S0,evs), S:S0}; }
 function snakeUiDesignTest(ok,tag){
         // C9: every free choice can tick its goal (each color, each food, any name), including the defaults
         for(const k of Object.keys(COLORS)){ $("#resetAll").click(); document.querySelector(`[data-color="${k}"]`).click(); ok(D.color===k && goalsDone()[2], tag+` C9 color '${k}' ticks the goal`); }
@@ -1940,6 +1977,7 @@ function projectQA(ok){
         if(live && !run.learned && lv.mode!=="design") restartBad=true;
         const r=simRun(lv,rs,run,st,gi++,ex.length); st=r.ST; ex=ex.concat(r.ex); st.examples=ex.length; live=!r.S.over&&!r.S.won; }
       if(lv.qa.send) st.sent=1;
+      runTests(lv, withIds(rs), st);
       return lv.goals.map(g=>!!g.test(st, design)); };
     const startD={...P.design0(),arena:arenaKey};
     const sg=play(lv.starter(), startD, lv.qa.starterRuns, false); restartBad=false; const og=play(lv.solution(), lv.solDesign||startD, null, true);
@@ -1970,10 +2008,20 @@ function projectQA(ok){
     // C17 all the goals of a mission can be reached in ONE game by some way of playing (never "win, then lose on purpose in another game")
     if(lv.mode==="manual"){ const skey=r=>r.when+">"+r.do.join(","), sk=new Set(lv.starter().map(skey)), rr=withIds(lv.solution()).map(r=>({...r,own:!sk.has(skey(r))}));
       let one=false, tried=[];
-      for(const pol of P.c17){ for(let g=0; g<6 && !one; g++){ const S0=newState(null,seedOf(300+g)), st=newStats(); if(lv.qa.send) st.sent=1;
+      for(const pol of P.c17){ for(let g=0; g<6 && !one; g++){ const S0=newState(null,seedOf(300+g)), st=newStats(); if(lv.qa.send) st.sent=1; runTests(lv, rr, st);
           for(let i=1;i<=2000&&!S0.over&&!S0.won;i++){ const ev=engineStep(S0,rr,lv,lv.mode==="auto"?null:policyInput(pol,S0,i)); addStats(st,S0,ev,lv.mode); if(lv.goals.every(gl=>gl.test(st,D))){ one=true; break; } }
           if(lv.goals.every(gl=>gl.test(st,D))) one=true; } if(one) break; tried.push(pol); }
       ok(one, tag+" C17 all goals can be reached in one game"+(one?"":" (no way of playing does it; tried "+tried.join(",")+")")); }
+    // GT1 every ▶ test fails on the mission's start (the rule isn't there yet) and passes on the answer
+    for(const t of (lv.tests||[])){ const a=playTest(t, withIds(lv.starter()), lv).pass, b=playTest(t, withIds(lv.solution()), lv).pass;
+      ok(!a && b, tag+` GT1 test "${t.id}" fails before the rule is built and passes after`); }
+    // G2 goals are positive: a kid who only plays to win (never fails on purpose) reaches every goal; rules that punish are proved with ▶ test buttons
+    if(lv.mode==="manual"||lv.mode==="auto"){ const skey=r=>r.when+">"+r.do.join(","), sk=new Set(lv.starter().map(skey)), rr=withIds(lv.solution()).map(r=>({...r,own:!sk.has(skey(r))}));
+      const st=newStats(); if(lv.qa.send) st.sent=1; runTests(lv, rr, st);
+      for(let g=0; g<(lv.mode==="auto"?8:3) && !lv.goals.every(gl=>gl.test(st,D)); g++){ const S0=newState(null,seedOf(500+g));
+        for(let i=1;i<=2000&&!S0.over&&!S0.won;i++){ const ev=engineStep(S0,rr,lv,lv.mode==="auto"?null:policyInput(P.natural,S0,i)); addStats(st,S0,ev,lv.mode); if(lv.goals.every(gl=>gl.test(st,D))) break; } }
+      const miss=lv.goals.filter(gl=>!gl.test(st,D)).map(gl=>gl.t);
+      ok(miss.length===0, tag+" G2 a kid who plays to win reaches every goal"+(miss.length?" (not: "+miss.join(" | ")+")":"")); }
     // C9/C10 across all missions: every value of every number the kid can change
     lv.solution().forEach((r,ri)=>{ const ns=T[r.when].ns; if(!ns) return; const orig=r.n??T[r.when].n;
       for(const v of ns){ const alt=lv.solution().map((x,xi)=>xi===ri?{...x,n:v}:x), res=play(alt, lv.solDesign||startD, null, true), all=res.every(Boolean);
@@ -2057,6 +2105,11 @@ function projectQA(ok){
     { const m={id:9,hole:0,kind:"mole",segs:[{s:"up",n:14}],si:0,sl:14,upAge:0,age:0}; ok(moleHeight(m,0)<moleHeight(m,0.5) && moleHeight(m,0.5)<moleHeight({...m,sl:13},0.5), "AN1 a mole rises smoothly between steps (not in jumps)");
       const p={id:9,hole:0,kind:"peek",segs:[{s:"peek",n:10}],si:0,sl:5,upAge:0,age:0}; ok(moleHeight(p,0)<=0.45+1e-9 && moleHeight(p,0)>0.2, "AN1 a peeker only comes half out"); }
   }
+  // FA1 fair speed: at every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react
+  if(P.key==="whack") for(const [t,v] of Object.entries(TIERS)){ const fastest=Math.round(v.min*0.8); ok(fastest>v.react, `FA1 ${t}: the fastest mole stays ${fastest/10} s, a kid needs ${v.react/10} s to react`); }
+  // IC1 every trigger, action and phase has its icon
+  { const miss=[...Object.values(T),...Object.values(A),...PH.filter(p=>!p.fixed)].filter(d=>!G[d.icon]).map(d=>d.he+" ("+d.icon+")");
+    ok(miss.length===0, "IC1 every trigger, action and phase has an icon"+(miss.length?" (missing: "+miss.join(", ")+")":"")); }
   // TT1 every touch target on the device is at least 75 px
   for(const [what,px] of P.touchTargets()) ok(px>=75, `TT1 ${what} are ${Math.round(px)} px on the device (at least 75)`);
   // FC1 fair chance: when the game places things at random, every place gets its turn
@@ -2115,6 +2168,8 @@ function projectQA(ok){
       $("#stepBtn").click(); ok(S.steps===1, tag+" P1 step"); $("#resetGame").click(); ok(S.steps===0, tag+" P1 restart game");
       const noAr=t=>t.replace(/[↑↓→←]/g,""); $("#hintBtn").click(); ok($("#say").textContent===noAr(lv.hint), tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===noAr(lv.concept), tag+" C8 concept button");
       if(lv.mode==="manual") P.uiPressTest(ok,tag);
+      for(const t of (lv.tests||[])){ rules=withIds(lv.solution()); renderBuild(true); renderGoals(); const btn=document.querySelector(`[data-test="${t.id}"]`);
+        ok(!!btn, tag+` GT2 the goal shows a ▶ test button (${t.id})`); if(btn){ btn.click(); ok(ST.tested[t.id] && ($("#say").textContent===t.ok || $("#say").textContent===LV.win), tag+` GT2 the ▶ test runs on the screen and Biti says it passed (${t.id})`); } }
       ok(!/—/.test($("#wside").textContent+$("#mem").textContent+$(".dtop").textContent), tag+" P11 no placeholder dash on the screen or in game memory (only what the mission uses is shown)");
       if(lv.mode==="auto"){ ok(document.querySelector(".dp").disabled && !$("#autoNote").hidden, tag+" P2 arrows off in autoplay"); }
       if(lv.mode==="design") P.uiDesignTest(ok,tag);
@@ -2130,6 +2185,7 @@ function projectQA(ok){
         for(let i=1;i<=run.steps && !S.over && !S.won && !(run.until && examples.length>=run.until);i++){ const inp=policyInput(run.policy,S,i,run.script); if(inp!=null) S.queue=[inp]; step(); }
       }
       if(lv.qa.send){ setConn(true); sendGame(true); }
+      for(const t of (lv.tests||[])) runTestUI(t.id, true);
       ok(goalsDone().every(Boolean), tag+" goals tick in the page with the solution ("+goalsDone().map(x=>x?"✓":"·").join("")+")");
       ok(DONE.has(lv.n), tag+" mission marked done in the rail");
     }catch(e){ ok(false, tag+" exception: "+e.message); }

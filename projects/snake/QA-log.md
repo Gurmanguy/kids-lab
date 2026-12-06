@@ -3,7 +3,7 @@
 System design (working): `platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 1711 of 1711 checks (whole platform)** (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 2126 of 2126 checks (whole platform)** (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -13,8 +13,8 @@ Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 mis
 | 2 | ראש שזז | Rules ↑ and → (from empty) | Event (when → then) | Turn up, go back right |
 | 3 | כיוון וחצים | Rules ↓ and ← | No U-turn into yourself | Left, all 4 directions |
 | 4 | אוכלים | Touch food → points +1, new food; points 5 → win | Comparing positions | 1 point, food jumps, win at 5 |
-| 5 | גדלים ונפסלים | Body grows; touch body → game over | Variable (length), an end | Grows, ends on body (one game) |
-| 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | Obstacle does something |
+| 5 | גדלים ונפסלים | Body grows; touch body → game over | Variable (length), an end | Grows; ▶ tested "body ends the game" |
+| 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | ▶ tested "obstacle does something" |
 | 7 | הנחש מקבל מוח | Food-direction rules (autoplay) | A brain made of rules | Eats alone, 3 alone |
 | 8 | נחש זהיר | Danger → turn safe, last in the brain (▲▼ to check); win rule 15 | Order: the last rule decides | 15 points without crashing |
 | 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play (written brain switched off) | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |

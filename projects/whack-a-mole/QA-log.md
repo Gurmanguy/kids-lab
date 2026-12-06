@@ -3,7 +3,7 @@
 System: `platform/index.html` (project "תפוס את החפרפרת", `#w=N` opens mission N). Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 2039 of 2039 checks for the whole platform** (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
+**Automatic: PASS, 2126 of 2126 checks for the whole platform** (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
 Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1–B10), screen (P1–P9), Biti (T1–T2), sending (S1–S2), plus the new TT1 (touch targets) and FC1 (fair chance).
 
 ## The 8 missions
@@ -14,9 +14,9 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | 3 | נקודות | + points +1 | Variable (score) | 1 point, 5 points |
 | 4 | נגד השעון | Time is up after N s (clicked: 20–60) → game over | Timer, end | Time ends the game, 10 points before it does |
 | 5 | פספוסים (peekers appear) | Empty hole → −1; mole gets away → life −1; lives 0 → game over | Variable (lives), cost | Each of the three works |
-| 6 | חפרפרות מיוחדות | Gold → hide, +5; bomb → hide, life −1 | Kinds | Gold = 5, bomb = life |
-| 7 | יותר מהר | Every 10 s → faster; points 15 → win (double peekers appear) | A time loop, difficulty | Faster, win at 15 |
-| 8 | הרמה שלי | A rule of his own; send to the screen | Make | His rule ran, a win, sent |
+| 6 | חפרפרות מיוחדות | Gold → hide, +5; bomb → hide, life −1 | Kinds | Caught gold (+5); ▶ tested the bomb |
+| 7 | יותר מהר | Every 10 s → faster (double peekers appear) | A time loop, difficulty | Faster; survived to the end |
+| 8 | הרמה שלי | A rule of his own (e.g. points 20 → win); send to the screen | Make | His rule ran, a win, sent |
 
 ## Issues found and fixed while building it
 | Check | Issue | Fix |
@@ -27,6 +27,10 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | — | Too easy (user): a mole stayed out 1.4 s and came every 0.9–1.2 s | Medium: out 0.9 s, a new one every 0.5–0.8 s, rise 0.15 s; faster −0.15 s (≥ 0.45). Class levels easy 1.2 s / medium 0.9 / hard 0.7 (`?tier=`), and every content check runs at every level |
 | QA | A comment in the middle of a code line hid the rest of the line and the page didn't load (second time) | QA now checks the page's syntax first and fails with the line |
 | P3 | QA's layout check depended on the test window's remembered size | QA always runs at 1366 × 900 |
+| G2 | Goals asked the kid to fail (user): "lose a life", "lives run out", "bomb costs a life" | New check G2 (failed on Whack 5–7 and Snake 5–6 first). Goals are positive; punishing rules are proved with **▶ בדוק** tests (checks GT1–GT2) |
+| FA1 | Mission 7: after speed-ups the fastest moles left before a kid could react, so nobody could survive (easy and hard) | New check FA1; each level has a hittable floor |
+| IC1 | "כל 10 שניות" had no icon (user) | Icon added; check IC1 for every piece |
+| — | Peekers and mole speeds only in later missions (user) | Peekers from mission 1; moles fast/medium/slow everywhere |
 | P10 | **Clicking moles failed most of the time** (user): the board redraws 10 times a second, and a click needs the button to go down and up on the same drawing | New check P10 (failed first). Taps count on button-down (pointerdown), no scrolling on touch |
 | P11 | A "—" next to the clock in missions 2–3 looked like the game was stuck (user) | New check P11. The clock and lives show only from the mission that adds them |
 | QA | The QA's own page play also dropped taps on hole 0 (`if(inp)`) | Fixed; same kind of bug as the hole-0 tap |
@@ -42,3 +46,4 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | `whack-freeze-2` | 1620 / 1620 | Taps on button-down (P10), no placeholder dash (P11) |
 | `whack-freeze-3` | 1711 / 1711 | One game per mission (C17), round length setting, smooth animation, peekers (3 speeds) and double peekers |
 | `whack-freeze-4` | 2039 / 2039 | Faster moles, class levels, every check at every level |
+| `whack-freeze-5` | 2126 / 2126 | Positive goals with ▶ tests, fair speed floors, peekers and mole speeds from the start |
