@@ -65,3 +65,5 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 | `snake-freeze-3` | 1141 / 1141 | Arenas + painting, obstacles mission, race against Biti, send to the screen |
 | `snake-freeze-4` | 1139 / 1139 | Race removed (not clear enough) → feature plan `projects/snake/features/race-against-biti.md`; mission 8 back to "נחש זהיר" with ▲▼ order and check O1 |
 | `snake-freeze-5` | 1153 / 1153 | Start row fully clear; T1 Biti tells the truth, T2 numbers are real |
+
+Shared platform update (`whack-freeze-7`, 2192/2192): clear mission finish with green check animations and a next button on the goal card (CM1, CM2) applies to Snake too.

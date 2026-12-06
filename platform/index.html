@@ -262,6 +262,26 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.designing #predict,body.designing .sendbar,body.designing .mem{display:none!important}
 .gtest{order:3;margin-inline-start:auto;height:26px;padding:0 10px;border-radius:999px;border:0;background:#ffd84d;color:#1f1b45;font:700 12px var(--fb);flex:none}
 .gtest:hover{background:#fff}.gi.ok .bx{background:#2bc48a;border-color:#2bc48a}
+.gi.justdone{animation:giflash 1.2s ease}
+.gi.justdone .bx{animation:bxpop .5s cubic-bezier(.3,1.6,.5,1)}
+.gi.justdone .bx path{stroke-dasharray:24;stroke-dashoffset:24;animation:chkdraw .35s .15s ease forwards}
+@keyframes giflash{0%,60%{background:rgba(43,196,138,.28)}100%{background:transparent}}
+.gi{border-radius:8px;margin:-3px -6px;padding:3px 6px}
+@keyframes bxpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+@keyframes chkdraw{to{stroke-dashoffset:0}}
+.goal.all{background:linear-gradient(160deg,#1f7a58,#1f1b45 75%)}
+.goal.celebrate{animation:gcpop .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes gcpop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+.gcomplete{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gcomplete[hidden]{display:none}
+.gcomplete .bigchk{width:40px;height:40px;border-radius:50%;background:#2bc48a;display:grid;place-items:center;flex:none;animation:bxpop .5s cubic-bezier(.3,1.6,.5,1)}
+.gcomplete .bigchk path{stroke-dasharray:24;stroke-dashoffset:24;animation:chkdraw .45s .25s ease forwards}
+.gcomplete b{font:400 19px var(--fd);flex:1;min-width:120px}
+.gnext{width:100%;height:46px;border:0;border-radius:12px;background:#ffd84d;color:#1f1b45;font:700 17px var(--fb);box-shadow:0 4px 0 #b8941a;cursor:pointer;animation:gnudge 1.8s 1s ease-in-out infinite}
+.gnext:hover{background:#ffe57d}.gnext:active{transform:translateY(3px);box-shadow:0 1px 0 #b8941a}
+@keyframes gnudge{0%,70%,100%{transform:translateX(0)}80%{transform:translateX(-6px)}90%{transform:translateX(2px)}}
+.confetti{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:2}
+.lv.justdone .dot{animation:bxpop .6s cubic-bezier(.3,1.6,.5,1);box-shadow:0 0 0 4px rgba(43,196,138,.35)}
 /* toolbox */
 .pp{display:flex;flex-direction:column;gap:8px}
 .ph2{display:flex;align-items:center;gap:8px}
@@ -451,6 +471,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
         <b style="background:rgba(255,255,255,.14);border-radius:999px;padding:2px 10px;font-size:13px" id="gCount">0/0</b>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px" id="goals"></div>
+      <div class="gcomplete" id="gcomplete" hidden><span class="bigchk"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>המשימה הושלמה!</b><button type="button" class="gnext" id="gnextBtn"></button></div>
     </div>
     <section class="card" id="toolbox" aria-label="פעולות" style="padding:14px;display:flex;flex-direction:column;gap:14px">
       <div style="display:flex;align-items:center;justify-content:space-between">
@@ -1281,7 +1302,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D=P.design0();
 // the kid's work is saved per mission (and between visits); each mission starts from the one before it
 // ONE program per session: every mission shows the kid's program and adds to it. Nothing is saved between page loads.
-let PROG=[], SNAP={}, EDITED={}, QA=false;
+let PROG=[], SNAP={}, EDITED={}, QA=false, goalDoneAt=null, goalsHtml="", justDoneLv=0;
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
 function persist(){ if(LV.mode!=="design"){ PROG=plain(rules); EDITED[LV.n]=true; } }
 // the view of a mission = the kid's program + (only if he skipped earlier missions) the reference parts he is missing
@@ -1293,7 +1314,7 @@ let examples=[], model=null, learnMode="collect", showCode=false;
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
 function openLevel(lv, fresh, quiet){
   painting=false; $(".bwrap").classList.remove("painting"); document.body.classList.toggle("designing", lv.mode==="design");
-  stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; openPh={};
+  stop(); LV=lv; predicted=null; said=new Set(); goalDoneAt=null; goalsHtml=""; justDoneLv=0; examples=[]; model=null; learnMode="collect"; openPh={};
   if(fresh && SNAP[lv.n]){ rules=withIds(SNAP[lv.n]); PROG=plain(rules); EDITED[lv.n]=false; }
   else { rules=withIds(viewFor(lv)); if(!EDITED[lv.n]) SNAP[lv.n]=plain(rules); }
   if(lv.demo) rules=withIds(lv.demo()).map(r=>({...r,ro:true}));
@@ -1769,17 +1790,30 @@ function runTestUI(id, instant){
 $("#goals").addEventListener("click",e=>{ const b=e.target.closest("[data-test]"); if(b) runTestUI(b.dataset.test); });
 function goalsDone(){ return LV.goals.map(g=>!!g.test(ST,D)); }
 function renderGoals(){
-  const done=goalsDone();
-  $("#goals").innerHTML=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""}">${g.testId&&!done[i]?`<button type="button" class="gtest" data-test="${g.testId}" title="הרץ בדיקה קצרה">▶ בדוק</button>`:""}<span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${arrowify(esc(g.t))}</div>`).join("");
+  const done=goalsDone(), now=Date.now(), first=!goalDoneAt;
+  if(first) goalDoneAt={};
+  done.forEach((d,i)=>{ if(!d) delete goalDoneAt[i]; else if(goalDoneAt[i]==null) goalDoneAt[i]= first ? 0 : now; });   /* goals already done when the mission opens don't animate */
+  const html=LV.goals.map((g,i)=>`<div class="gi ${done[i]?"ok":""} ${done[i]&&now-goalDoneAt[i]<1200?"justdone":""}">${g.testId&&!done[i]?`<button type="button" class="gtest" data-test="${g.testId}" title="הרץ בדיקה קצרה">▶ בדוק</button>`:""}<span class="bx">${done[i]?'<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#1f1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>':""}</span>${arrowify(esc(g.t))}</div>`).join("");
+  if(html!==goalsHtml){ $("#goals").innerHTML=html; goalsHtml=html; }   /* re-render only on change, so a tick animation isn't restarted every step */
   const n=done.filter(Boolean).length; $("#gCount").textContent=`${n}/${done.length}`;
-  const all=n===done.length; $("#goal").classList.toggle("all",all);
-  if(all && !DONE.has(LV.n)){ DONE.add(LV.n); renderRail(); persist(); }
-  if(all && !said.has("win")){ said.add("win"); say(LV.win); $("#nextBtn").hidden=LV.n===9; }
+  const all=n===done.length, last=LV.n===LEVELS.length; $("#goal").classList.toggle("all",all);
+  $("#gcomplete").hidden=!all; $("#gnextBtn").textContent= last ? "סיימת את הפרויקט! ←" : "למשימה הבאה ←";
+  if(all && !DONE.has(LV.n)){ DONE.add(LV.n); justDoneLv=LV.n; renderRail(); persist(); }
+  if(all && !said.has("win")){ said.add("win"); say(LV.win); $("#nextBtn").hidden=last; celebrate(); }
 }
 function say(t, quiet){ if(!t) return; $("#say").innerHTML=arrowify(esc(t)); if(quiet) return; const b=$("#bubble"); b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),700); }
 $("#conceptBtn").onclick=()=>say(LV.concept);
 $("#hintBtn").onclick=()=>say(LV.hint);
 $("#nextBtn").onclick=()=>openLevel(LEVELS[LV.n], false, "next");
+$("#gnextBtn").onclick=()=>{ if(LV.n<LEVELS.length) openLevel(LEVELS[LV.n], false, "next"); else showHome(); };
+function celebrate(){
+  const g=$("#goal"); g.classList.remove("celebrate"); void g.offsetWidth; g.classList.add("celebrate");
+  if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols=["#ffd84d","#2bc48a","#ff7a59","#7c6cff","#4cc3ff"];
+  for(let i=0;i<36;i++){ const c=document.createElement("i"); c.className="confetti"; c.style.left=(Math.random()*100)+"%"; c.style.background=cols[i%cols.length]; g.appendChild(c);
+    const dx=(Math.random()-.5)*80, rot=Math.random()*720-360;
+    c.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${dx}px,${g.offsetHeight+20}px) rotate(${rot}deg)`,opacity:.9}],{duration:1100+Math.random()*700,delay:Math.random()*250,easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish=()=>c.remove(); }
+}
 
 /* ---------- the goal card: big in the middle, then back to its place ---------- */
 let flyAnim=null, goalShow="none";
@@ -1806,7 +1840,7 @@ function flyGoal(){
 /* ---------- rail, home ---------- */
 function renderRail(){
   $("#path").innerHTML=STAGES.map((st,si)=>`<div class="rstage" style="--sc:${st.col}"><span class="rsl">${st.name}</span>${
-    LEVELS.filter(l=>l.st===si).map(l=>`<button class="lv ${DONE.has(l.n)?"done":""} ${l===LV?"now":""}" type="button" data-lv="${l.n}" title="${l.n}. ${l.title}"><span class="dot">${l.n}</span><span class="hide">${l.title}</span></button>`).join("")
+    LEVELS.filter(l=>l.st===si).map(l=>`<button class="lv ${DONE.has(l.n)?"done":""} ${l===LV?"now":""} ${l.n===justDoneLv?"justdone":""}" type="button" data-lv="${l.n}" title="${l.n}. ${l.title}"><span class="dot">${l.n}</span><span class="hide">${l.title}</span></button>`).join("")
   }</div>`).join("");
   const N=LEVELS.length; $("#progN").textContent=DONE.size; $("#progOf").textContent="/"+N; $("#tubeCover").style.height=(100-DONE.size/N*100)+"%";
   document.querySelectorAll(".rbtn[data-proj]").forEach(b=>{ const pp=PROJECTS[b.dataset.proj], dn=pp===P?DONE:(pp.sess?pp.sess.DONE:new Set()); b.querySelector(".cp").textContent=`${dn.size}/${pp.LEVELS.length}`; });
@@ -2192,6 +2226,14 @@ function projectQA(ok){
       for(const t of (lv.tests||[])) runTestUI(t.id, true);
       ok(goalsDone().every(Boolean), tag+" goals tick in the page with the solution ("+goalsDone().map(x=>x?"✓":"·").join("")+")");
       ok(DONE.has(lv.n), tag+" mission marked done in the rail");
+      { const gc=$("#gcomplete"), gb=$("#gnextBtn"), last=lv.n===LEVELS.length;
+        ok(!gc.hidden && getComputedStyle(gc).display!=="none" && $("#goal").classList.contains("all") && gb.textContent.includes(last?"סיימת":"למשימה הבאה"), tag+" CM1 a finished mission shows 'המשימה הושלמה!' with a big next button on the goal card");
+        ok(justDoneLv!==lv.n || document.querySelector(`#rail [data-lv="${lv.n}"]`).classList.contains("justdone"), tag+" CM1 the finished mission's rail dot pops");
+        const gis=[...document.querySelectorAll("#goals .gi")];
+        ok(gis.every(e=>e.classList.contains("ok")) && gis.some(e=>e.classList.contains("justdone")), tag+" CM2 goals ticked in this mission get the green check animation");
+        gb.click();
+        ok(last ? !$("#home").hidden : (LV.n===lv.n+1 && $("#gcomplete").hidden), tag+" CM1 the card's button "+(last?"opens the welcome screen":"opens the next mission, not yet complete"));
+        if(last) closeHome(lv); else $("#rail").querySelector(`[data-lv="${lv.n}"]`).click(); }
     }catch(e){ ok(false, tag+" exception: "+e.message); }
   }
   // C14 continuity: what the kid built in mission n is what mission n+1 starts with, even if he peeked at n+1 before finishing n
