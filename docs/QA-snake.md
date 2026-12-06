@@ -3,7 +3,7 @@
 System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 1139 of 1139 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 1153 of 1153 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -46,6 +46,7 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C16 | On a dense painted map the self-playing snake could circle forever (mission 8) | New check C16 (failed on the old safe-turn first). `turn_safe` sometimes takes another safe way |
 | R2 | Race to 20: even with the right brain the kid won only 8–12 of 20 games (the long snake gets trapped) | Race to 15: 14–18 of 20; Biti's order (safety rule first) wins 0. Check R2 keeps it so |
 | C10 | With the win rule at 20 the kid "won" a race to 15 | The race ends at exactly 15; a nudge says to set the win rule to 15 |
+| T1 | Biti said "the row where the snake starts must stay clear", but the jungle had a tree on that row (only x 0–6 was kept clear) | New checks T1 (Biti's sentences vs. the real rules; failed first) and T2 (numbers in texts are real). The whole start row is clear in every arena, in painting and in the screen's file check |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)
@@ -62,3 +63,4 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 | `snake-mockup-freeze-2` | 330 / 330 | Mission 2 content fixed; C12 no ready answers, C13 no refused move between goals |
 | `snake-freeze-3` | 1141 / 1141 | Arenas + painting, obstacles mission, race against Biti, send to the screen |
 | `snake-freeze-4` | 1139 / 1139 | Race removed (not clear enough) → feature plan `docs/features/race-against-biti.md`; mission 8 back to "נחש זהיר" with ▲▼ order and check O1 |
+| `snake-freeze-5` | 1153 / 1153 | Start row fully clear; T1 Biti tells the truth, T2 numbers are real |

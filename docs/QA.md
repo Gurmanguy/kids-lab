@@ -43,6 +43,8 @@ Rules for the flow:
 | C14 Continuity | What the kid built in a mission is exactly what the next mission starts with (his own rules, numbers and texts), even if he peeked at later missions before finishing. A page load always starts fresh (no saved state between visits) |
 | C15 Choices never break later missions | When a mission lets the kid choose between answers (e.g. obstacle → game over **or** points −1), every choice keeps this mission and all later ones finishable |
 | C16 Self-play never gets stuck | A game that plays by itself never runs 400 steps without progress while the game is still on (4 long games per mission) |
+| T1 Biti tells the truth | Every fixed sentence Biti says about the rules (painting, sending) is checked against the real rule: if he says "the start row stays clear", no arena has an obstacle there and painting refuses the whole row; if he says "up to 12", the limit is 12 |
+| T2 Numbers are real | Every number in a mission's texts (intro, hint, win, concept, nudges, guess question) is one of that mission's real numbers: a goal's number, a rule's number, or 1 |
 
 ## 3. Building checks (does every build option work?)
 

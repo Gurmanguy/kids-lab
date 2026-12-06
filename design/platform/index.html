@@ -482,10 +482,10 @@ const FOODS = {
   diamond:'<path d="M16 3l11 13-11 13L5 16z" fill="#12B5CB"/><path d="M16 3l4 13h-4z" fill="#FFFFFF" opacity=".6"/>'
 };
 const COLORS = {cyan:"#12B5CB",mint:"#2BC48A",orange:"#F2A33A",pink:"#FF5FA2"};
-// 4 arenas: a background and a few simple obstacles. Obstacles never sit in the start zone (row 5, x 0-6) or on the first food (8,2).
+// 4 arenas: a background and a few simple obstacles. Obstacles never sit in the start row (row 5).
 const ARENAS = {
   jungle:{he:"ג׳ונגל", a:"#1e4d2b", b:"#235a33", guide:"rgba(255,255,255,.08)", label:"#ffd84d",
-    obs:[[3,2],[4,2],[9,4],[9,5],[1,8],[2,8],[7,8],[10,9]]},
+    obs:[[3,2],[4,2],[9,4],[10,4],[1,8],[2,8],[7,8],[10,9]]},
   desert:{he:"מקדש במדבר", a:"#e2b56c", b:"#d9aa5f", guide:"rgba(70,40,0,.08)", label:"#3a2410",
     obs:[[3,1],[8,1],[3,3],[8,3],[3,7],[8,7],[3,9],[8,9]]},
   neon:{he:"עיר ניאון", a:"#110e2b", b:"#141036", guide:"rgba(18,181,203,.12)", label:"#ffd84d",
@@ -525,7 +525,7 @@ const arenaPreview=k=>arenaSVG(k)+obstaclesSVG(k,ARENAS[k].obs);
 const MAXOBS=12;
 function paintProblem(obs, x, y, food){
   if(obs.some(o=>o[0]===x&&o[1]===y)) return null;                          // removing is always fine
-  if(y===5 && x<=6) return "start";
+  if(y===5) return "start";                                                 // the whole start row stays clear
   if(food && food[0]===x && food[1]===y) return "food";
   if(obs.length>=MAXOBS) return "max";
   const next=[...obs,[x,y]], has=(a,b)=>next.some(o=>o[0]===a&&o[1]===b), seen=new Set(["2,5"]), q=[[2,5]];
@@ -841,7 +841,7 @@ function checkGameFile(f){
   if(f.rules.length>24) bad.push("many");
   if(f.rules.some(r=>r.do.length<1)) bad.push("empty");
   if(f.rules.some(r=>r.do.length>3||!CONTRACT_WHEN.includes(r.when)||r.do.some(d=>!CONTRACT_DO.includes(d[0])))) bad.push("ids");
-  const ob=f.design.obstacles; if(ob.length>20||ob.some(([x,y])=>(y===5&&x<=6)||x<0||x>=W||y<0||y>=H)) bad.push("obstacles");
+  const ob=f.design.obstacles; if(ob.length>20||ob.some(([x,y])=>y===5||x<0||x>=W||y<0||y>=H)) bad.push("obstacles");
   return {bad, bytes};
 }
 /* play policies (used by the QA run and by predict checks) */
@@ -1331,8 +1331,8 @@ function selftest(){
   const arenaKey=cfg.arena; D.arena=arenaKey; D.obs=cfg.obs; const AT=`[${cfg.key}]`;
   // A1 the arena itself: start zone and first food clear, every free cell reachable
   { const ob=cfg.obs||ARENAS[arenaKey].obs, has=(x,y)=>ob.some(o=>o[0]===x&&o[1]===y);
-    const startZone=[[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[8,2]];
-    ok(!startZone.some(([x,y])=>has(x,y)), AT+" A1 start zone and first food are clear of obstacles");
+    const startZone=Array.from({length:W},(_,x)=>[x,5]);
+    ok(!startZone.some(([x,y])=>has(x,y)), AT+" A1 the start row is clear of obstacles");
     const seen=new Set(["2,5"]), q=[[2,5]]; while(q.length){ const [x,y]=q.shift(); for(const [dx,dy] of Object.values(DIRS)){ const nx=(x+dx+W)%W, ny=(y+dy+H)%H, k=nx+","+ny; if(!seen.has(k)&&!has(nx,ny)){ seen.add(k); q.push([nx,ny]); } } }
     ok(seen.size===W*H-ob.length, AT+" A1 every free cell can be reached");
     ok(ob.length>=1 && ob.length<=MAXOBS, AT+` A1 between 1 and ${MAXOBS} obstacles`); }
@@ -1419,6 +1419,20 @@ function selftest(){
   }
   }
   D.arena="jungle"; D.obs=null;
+  // T1 Biti's words match the game: every fixed sentence Biti says about the rules is checked against the real rules
+  { const rowClear=k=>!ARENAS[k].obs.some(o=>o[1]===5), rowRefused=Array.from({length:W},(_,x)=>x).every(x=>paintProblem([],x,5,null)==="start");
+    ok(Object.keys(ARENAS).every(rowClear) && rowRefused, `T1 "${PAINT_SAY.start}" — no arena has an obstacle in the start row, and painting refuses the whole row`);
+    ok(PAINT_SAY.max.includes(String(MAXOBS)), `T1 "${PAINT_SAY.max}" — the number matches the real limit (${MAXOBS})`);
+    ok(paintProblem([],4,4,[4,4])==="food", `T1 "${PAINT_SAY.food}" — painting on the food is really refused`);
+    ok(paintProblem([[1,0],[0,1],[11,0]],0,9,null)==="closed", `T1 "${PAINT_SAY.closed}" — closing an area is really refused`);
+    const f=buildGameFile(withIds(SOL[3]()),{name:"x",arena:"jungle",obs:null,color:"cyan",food:"apple"},7); while(f.rules.length<=24) f.rules.push(f.rules[0]);
+    ok(SEND_SAY.many.includes("24") && checkGameFile(f).bad.includes("many"), `T1 "${SEND_SAY.many}" — the limit Biti says is the limit the screen checks`); }
+  // T2 every number Biti or a mission text mentions is a real number of that mission (a goal's number, a rule's number, or 1)
+  for(const lv of LEVELS){
+    const nums=t=>(t.match(/\d+/g)||[]).map(Number), real=new Set([1,...lv.goals.flatMap(g=>nums(g.t)),...lv.solution().map(r=>r.n).filter(n=>n!=null)]);
+    const texts=[lv.intro,lv.hint,lv.win,lv.concept,...(lv.nudges||[]).map(n=>n.t),...(lv.predict?[lv.predict.q,...lv.predict.opts.map(o=>o.t)]:[])];
+    const wrong=texts.flatMap(nums).filter(n=>!real.has(n));
+    ok(wrong.length===0, `L${lv.n} T2 the numbers in the texts are the mission's real numbers`+(wrong.length?" (not real: "+wrong.join(",")+")":"")); }
   // S1 the checker itself refuses broken files (so a passing S1 means something)
   { const good=()=>buildGameFile(withIds(SOL[8]()), {name:"בדיקה",arena:"jungle",obs:null,color:"cyan",food:"apple"}, 7);
     const broken={many:f=>{ while(f.rules.length<=24) f.rules.push(f.rules[0]); }, ids:f=>{ f.rules[0].do=[["fly"]]; }, empty:f=>{ f.rules[0].do=[]; },
@@ -1489,7 +1503,7 @@ function selftest(){
           ok(paintCell(2,5)==="start", tag+" P8 the start row can't be painted");
           $("#clearObs").click(); ok(S.obs.length===0, tag+" P8 clear removes all obstacles");
           ok(["1,0","0,1","11,0"].every(c=>{ const [x,y]=c.split(",").map(Number); return paintCell(x,y)===null; }) && paintCell(0,9)==="closed", tag+" P8 closing off an area is refused");
-          $("#clearObs").click(); let added=0; for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2) if(!(y===5&&x<=6) && paintCell(x,y)===null) added++;
+          $("#clearObs").click(); let added=0; for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2) if(y!==5 && paintCell(x,y)===null) added++;
           ok(added===MAXOBS && paintCell(11,9)==="max", tag+` P8 at most ${MAXOBS} obstacles`);
           $("#presetBtn").click(); ok(JSON.stringify(S.obs)===JSON.stringify(ARENAS[D.arena].obs), tag+" P8 back to the arena layout"); $("#paintBtn").click(); }
         for(const k of Object.keys(FOODS)){ $("#resetAll").click(); document.querySelector(`[data-food="${k}"]`).click(); ok(D.food===k && goalsDone()[3], tag+` C9 food '${k}' ticks the goal`); }

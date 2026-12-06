@@ -37,7 +37,7 @@ In mission 1 the kid picks an **arena**, which comes with its own obstacle layou
 - Up to **12** obstacle tiles in the editor (the file format allows 20; the device limit is 64 things: snake up to 40, food 1, obstacles 20).
 - A tile that would close off part of the board is refused, so every free tile can always be reached.
 - **How they look:** missions 2–5 grey and see-through (the snake passes over them), mission 6 they glow while the kid is building (not while the game plays) until he writes a `touch_obstacle` rule, then normal.
-- The **start zone** stays clear: the tiles under the starting snake and the 2 tiles in front of its head (§10.1). The editor won't let the kid paint there, so the game can always start.
+- The **start row** (row 5) stays clear (§10.1). The editor won't let the kid paint there, so the game can always start.
 - Food is never placed on an obstacle.
 - Touching an obstacle fires `touch_obstacle`. Like the body, **nothing happens unless the kid adds a rule** (for example "כשהראש נוגע במכשול → סוף המשחק" or "→ נקודות −1").
 - Stored as a list of tiles: `"obstacles": [[5,2],[5,3],[5,4]]`.
@@ -158,7 +158,7 @@ Everything below is integer-only and deterministic: the same game file, seed and
 ### 10.1 Start
 1. The board is 12 columns (x 0–11, left to right) × 10 rows (y 0–9, top to bottom). Directions are never mirrored for Hebrew.
 2. The snake starts on row **y = 5**, heading **right**. The head is at x = `startLength − 1` and the body runs left: for length 3 the tiles are (2,5), (1,5), (0,5). *(Aligned with the platform design.)*
-3. **Start zone** (always clear of obstacles): row 5, x 0–6 (the snake's tiles plus the 4 tiles in front of the head).
+3. **Start zone** (always clear of obstacles): the **whole start row** (row 5).
 4. Score 0, step 0, `growPending` 0, random state = `seed` (if 0, use 1).
 5. The template places the food (§10.4).
 6. `start` rules run, in file order.
