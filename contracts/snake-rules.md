@@ -135,7 +135,7 @@ The kid can build almost anything, and the game still works:
 |---|---|
 | 1 Design | Design settings (§2), including building the obstacle map (§2.1) |
 | 2–6 "Building the engine" | **Rules, like the rest of the game** (decided, replaces the x/y lessons). Each mission adds rules in the fixed phases: 2 controls ↑→, 3 ↓← (no U-turn), 4 eating, 5 growing + game over on the body + win at 10 (old 5 and 6 merged), 6 obstacles (`touch_obstacle` → game over or points −1). x, y and length are still seen in game memory and on the board's axes |
-| 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
+| 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI. **Mission 8 is a race** against Biti's snake (same arena and seed, drawn as a ghost): Biti's brain has the safety rule first (wrong order). First to exactly **15** wins; the kid's win rule must say 15 |
 | 9 "The snake learns from you" | **Kept** (decided). Learning from examples, on the platform only, no AI service: the kid plays, each press is saved with what the snake saw (where the food mainly is), training keeps the most common press per situation and turns it into brain rules (`main_*`, below). Fits D1: no generative AI, no server |
 
 The reference flow of every mission (intro, predict, hint, concept, nudges, goals, win) is in `design/platform/index.html` and is checked by `docs/QA.md`.
@@ -157,8 +157,8 @@ Everything below is integer-only and deterministic: the same game file, seed and
 
 ### 10.1 Start
 1. The board is 12 columns (x 0–11, left to right) × 10 rows (y 0–9, top to bottom). Directions are never mirrored for Hebrew.
-2. The snake starts on row **y = 4**, heading **right**. The head is at x = `startLength` and the body runs left: for length 3 the tiles are (3,4), (2,4), (1,4).
-3. **Start zone** (always clear of obstacles): the snake's tiles plus the 2 tiles in front of the head.
+2. The snake starts on row **y = 5**, heading **right**. The head is at x = `startLength − 1` and the body runs left: for length 3 the tiles are (2,5), (1,5), (0,5). *(Aligned with the platform design.)*
+3. **Start zone** (always clear of obstacles): row 5, x 0–6 (the snake's tiles plus the 4 tiles in front of the head).
 4. Score 0, step 0, `growPending` 0, random state = `seed` (if 0, use 1).
 5. The template places the food (§10.4).
 6. `start` rules run, in file order.

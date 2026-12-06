@@ -56,6 +56,7 @@ Rules for the flow:
 | B6 Code view | Programmer mode shows code that matches the rules exactly |
 | B7 Reset | "Start the mission again" restores starter rules, game, goals, guess and Biti |
 | B9 All work is reachable | Every rule the kid built, in this and earlier missions, is in the code view and can be seen on screen (minimized phases open with one click) |
+| B10 Order | ▲▼ move a rule up or down inside its phase; the game and the code view follow the new order; the first can't go up, the last can't go down |
 | F1 Focus | Phases the mission doesn't work on are minimized to one line (icons + count); the phases it works on are open |
 
 ## 4. Play and screen checks
@@ -71,6 +72,9 @@ Rules for the flow:
 | A1 Arenas and maps | For every arena (and the fullest map a kid can paint): the start zone and first food are clear, every free cell can be reached, the obstacle count is within limits. **All content checks run once per arena and once on a painted map**, so a design choice in mission 1 can never break a later mission |
 | P8 Painting | Painting adds and removes obstacles in the game; the start row, the food, closing off an area and going over the limit are refused; "back to the arena" and "clear" work |
 | G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
+| S1 The game file | For every mission × arena: the file sent to the screen passes the device's own checks (contracts/game-format.md §3) and the same game always makes the same file. The checker itself refuses broken files (too many rules, unknown ids, empty rule, obstacle in the start zone, too big, wrong version) |
+| S2 Sending | Connected: the file is sent with every rule and "got it" shows on the screen. Not connected: nothing is sent and Biti says why. A rule with no action is not sent and Biti says what to fix |
+| R1/R2 Races (when a mission is a race) | The opponent's brain and score are on screen. The idea the race teaches must decide it: the right answer wins most games (≥3/8) and more often than the opponent's mistake |
 | P7 Goal card on mission change | "Next mission": the goal card shows big in the middle, tasks light up, then it returns. Jumping from the rail (or restarting): the card stays in place with a short yellow border |
 
 ## 5. How to run

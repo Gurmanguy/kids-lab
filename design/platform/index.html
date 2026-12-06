@@ -149,6 +149,50 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .obsglow{animation:obsglow 1.6s ease-in-out infinite}
 @keyframes obsglow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,216,77,0))}50%{filter:drop-shadow(0 0 1.6px #ffd84d) drop-shadow(0 0 3px #ffd84d)}}
 @media (prefers-reduced-motion:reduce){.obsglow{animation:none;filter:drop-shadow(0 0 1.6px #ffd84d)}}
+.rscore{display:inline-flex;align-items:center;gap:.8cqw;font-weight:700;color:#d7ccff;font-size:2.6cqw;direction:rtl}
+.rscore i{width:2cqw;height:2cqw;border-radius:.6cqw;background:#6a4cff;display:inline-block}
+.bitibrain{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;border:1.5px solid color-mix(in srgb,#6a4cff 40%,var(--line));background:color-mix(in srgb,#6a4cff 6%,var(--panel))}
+.bb-h{display:flex;align-items:center;gap:8px}.bb-h b{font:400 17px var(--fd)}.bb-h small{color:var(--muted)}
+.bb-rows{display:flex;gap:6px;flex-wrap:wrap}
+.bb-r{display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.bb-r .s{width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.bb-r.first{border-color:var(--bad);box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 25%,transparent)}
+.bb-r em{font-style:normal;font-weight:700;color:var(--bad)}
+.mv{display:flex;flex-direction:column;gap:2px;opacity:0;transition:opacity .15s}
+.rule:hover .mv,.rule:focus-within .mv{opacity:1}
+.mv button{width:20px;height:16px;padding:0;border:1px solid var(--line);border-radius:5px;background:var(--panel);font-size:9px;line-height:1;color:var(--muted)}
+.mv button:hover{border-color:var(--accent);color:var(--accent)}
+.raceintro{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:radial-gradient(circle,rgba(106,76,255,.55),rgba(31,27,69,.88));overflow:hidden;direction:rtl}
+.raceintro.go .ri-biti{animation:riIn .7s cubic-bezier(.2,1.4,.4,1) both}
+.ri-biti{position:absolute;top:8%;width:34%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.ri-biti svg{width:100%;display:block}
+.ri-flag{transform-origin:45px 40px;animation:riFlag .35s ease-in-out infinite alternate}
+.ri-ant{transform-origin:26px 16px;animation:riAnt .5s ease-in-out infinite alternate}
+.ri-say{position:absolute;top:58%;padding:.6cqw 2.4cqw;border-radius:999px;background:#fff;color:#1d1b3a;font:700 3cqw var(--fb);animation:riSay .4s .45s both}
+.ri-count{position:absolute;bottom:6%;font:400 9cqw var(--fd);color:#ffd84d;text-shadow:0 .6cqw 0 #b07800}
+.ri-count.pop{animation:riPop .55s ease-out both}
+@keyframes riIn{0%{transform:translateY(-120%) rotate(-20deg) scale(.6)}100%{transform:none}}
+@keyframes riFlag{to{transform:rotate(14deg)}}
+@keyframes riAnt{to{transform:rotate(-14deg)}}
+@keyframes riSay{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes riPop{0%{transform:scale(2.2);opacity:0}40%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.9}}
+.device{position:relative}
+.sendbar{display:flex;align-items:center;gap:8px}
+.sendbtn{margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:0;background:#6a4cff;color:#fff;font:700 15px var(--fb);box-shadow:0 3px 0 #3f27b8}
+.sendbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #3f27b8}
+.sendbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.conn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:500 13px var(--fb);color:var(--muted)}
+.conn i{width:9px;height:9px;border-radius:50%;background:#9aa0b5}
+.conn[aria-pressed=true] i{background:#2bc48a;box-shadow:0 0 0 3px rgba(43,196,138,.2)}
+.conn.ping{animation:shake .4s}
+.sendov{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;background:#1f1b45;color:#fff;direction:rtl}
+.so-ic{width:9cqw;height:9cqw;fill:none;stroke:#9fe8f2;stroke-width:1.6;stroke-linecap:round}
+.so-t{font:400 4cqw var(--fd)}
+.so-s{font:500 2.4cqw var(--fb);color:#c9c2ff;min-height:3cqw}
+.so-bar{width:46%;height:1.6cqw;border-radius:99px;background:#2a2560;overflow:hidden}
+.so-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#12b5cb,#6a4cff)}
+.sendov.ok .so-ic{stroke:#2bc48a;animation:riPop .5s ease-out}
+.sendov.ok .so-t{color:#2bc48a}
 .chip{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0}
 .chip[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .sw{width:28px;height:28px;border-radius:8px}
@@ -327,7 +371,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
       <div class="device">
         <div class="dtop">
           <span class="dscore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" fill="#ffd84d"/></svg><span id="dScore">0</span></span>
-          <span class="dtitle" id="dTitle">הנחש שלי</span>
+          <span class="rscore" id="raceScore" hidden></span><span class="dtitle" id="dTitle">הנחש שלי</span>
         </div>
         <div class="dbody">
           <div class="dscreen">
@@ -336,6 +380,17 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
             <div class="bwrap">
               <svg id="board" viewBox="0 0 120 100" role="img" aria-label="לוח המשחק"></svg>
               <div class="toast" id="toast"></div>
+              <div class="sendov" id="sendOv" hidden>
+                <svg class="so-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                <div class="so-t" id="soT"></div>
+                <div class="so-bar"><i id="soBar"></i></div>
+                <div class="so-s" id="soS"></div>
+              </div>
+              <div class="raceintro" id="raceIntro" hidden>
+                <div class="ri-biti"><svg viewBox="0 0 60 60" aria-hidden="true"><g class="ri-flag"><path d="M45 14v26" stroke="#1d1b3a" stroke-width="2" stroke-linecap="round"/><path d="M45 14h12v9H45z" fill="#fff"/><path d="M45 14h3v3h-3zM51 14h3v3h-3zM48 17h3v3h-3zM54 17h3v3h-3zM45 20h3v3h-3zM51 20h3v3h-3z" fill="#1d1b3a"/></g><rect x="8" y="16" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="23" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="30" r="3" fill="#9FE8F2"/><circle cx="31" cy="30" r="3" fill="#9FE8F2"/><path d="M19 26l5 2M33 26l-5 2" stroke="#9FE8F2" stroke-width="1.6" stroke-linecap="round"/><g class="ri-ant"><line x1="26" y1="16" x2="26" y2="8" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="7" r="3.5" fill="#FF5FA2"/></g></svg></div>
+                <div class="ri-say">בוא נראה אותך!</div>
+                <div class="ri-count" id="riCount"></div>
+              </div>
               <div class="overlay" id="overlay"><div><span id="ovT"></span><small id="ovS"></small></div></div>
             </div>
           </div>
@@ -347,6 +402,10 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
             <span class="auto" id="autoNote" hidden>הנחש משחק לבד</span>
           </div>
         </div>
+      </div>
+      <div class="sendbar">
+        <button type="button" class="conn" id="conn" aria-pressed="true" title="לחיצה: מדמה חיבור או ניתוק של הכבל"><i></i><span id="connTxt">המסך מחובר</span></button>
+        <button type="button" class="sendbtn" id="sendBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>שלח למסך</button>
       </div>
       <div class="mem">
         <div class="label" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>זיכרון המשחק</div>
@@ -383,6 +442,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
     </div>
     <div id="designArea" hidden></div>
     <div id="trainArea" hidden></div>
+    <div class="bitibrain" id="bitiBrain" hidden></div>
     <div id="phases"></div>
     <pre class="code" id="code" hidden></pre>
   </section>
@@ -530,7 +590,7 @@ const T = {
   touch_body:{he:"הראש נוגע בגוף",icon:"touch-body",cat:"condition",ph:"touch",code:"body.includes(head)"},
   touch_obstacle:{he:"הראש נוגע במכשול",icon:"touch-obstacle",cat:"condition",ph:"touch",code:"obstacles.includes(head)"},
   every_step:{he:"בכל צעד",icon:"every-step",cat:"loop",ph:"every",code:"true"},
-  score_at:{he:"נקודות מגיעות ל-",icon:"score-at",cat:"score",ph:"check",code:"score == N",ns:[3,5,10,20],n:5},
+  score_at:{he:"נקודות מגיעות ל-",icon:"score-at",cat:"score",ph:"check",code:"score == N",ns:[3,5,10,15,20],n:5},
   length_at:{he:"אורך מגיע ל-",icon:"length-at",cat:"list",ph:"check",code:"length == N",ns:[5,8,10],n:8}
 };
 const A = {
@@ -557,7 +617,7 @@ const W=12, H=10, DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}, OPP={up:"
 function xorshift(seed){ let x=seed>>>0||1; return ()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x; }; }
 function newState(arena, seed){
   arena = arena || (typeof D!=="undefined" && D.arena) || "jungle";
-  const S={snake:[[2,5],[1,5],[0,5]], dir:"right", next:"right", queue:[], food:[-1,-1], obs:((typeof D!=="undefined" && D.obs && arena===D.arena) ? D.obs : ARENAS[arena].obs).map(o=>[...o]), score:0, speed:3, grow:0, steps:0, over:false, won:false, rng:xorshift(seed||2026)};
+  const S={snake:[[2,5],[1,5],[0,5]], dir:"right", next:"right", queue:[], food:[-1,-1], obs:((typeof D!=="undefined" && D.obs && arena===D.arena) ? D.obs : ARENAS[arena].obs).map(o=>[...o]), score:0, speed:3, grow:0, steps:0, over:false, won:false, rng:xorshift(seed||2026), seed:seed||2026};
   S.food=freeCell(S);   // the first food also comes from the seed (a fixed spot could hide behind an obstacle)
   return S;
 }
@@ -628,7 +688,7 @@ function engineStep(S, rules, lvl, input){
   return ev;
 }
 // what the whole run has shown so far (goals are checked on this, never on which blocks exist)
-function newStats(){ return {picked:{name:false,arena:false,color:false,food:false}, obsHits:0, obsHandled:0, overObs:0, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
+function newStats(){ return {raceWon:0, raceLost:0, picked:{name:false,arena:false,color:false,food:false}, obsHits:0, obsHandled:0, overObs:0, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
 function addStats(ST, S, ev, mode){
   if(ev.input) ST.presses++;
   if(ev.input && ev.input===OPP[S.dir] && !ev.turned) ST.uturnIgnored++;
@@ -640,6 +700,7 @@ function addStats(ST, S, ev, mode){
   if(ev.hitBody){ if(ev.over) ST.overBody++; else ST.passedBody++; }
   if(ev.hitObs){ ST.obsHits++; if(ev.obsHandled) ST.obsHandled++; if(ev.over) ST.overObs++; }
   if(ev.win){ ST.wins++; ST.winAt=S.score; }
+  if(ev.raceWon) ST.raceWon++; if(ev.raceLost) ST.raceLost++;
   ST.maxScore=Math.max(ST.maxScore,S.score); ST.maxLen=Math.max(ST.maxLen,S.snake.length);
 }
 
@@ -653,6 +714,18 @@ const STAGES=[
   {name:"מעצבים",col:"#0b7a7a"},{name:"בונים את המנוע",col:"#b05a00"},{name:"מלמדים את הנחש",col:"#1666b0"},{name:"AI",col:"#b4245b"}
 ];
 // reference answers. Each mission continues from the one before it, so each is the last one + what the kid adds.
+// Biti's brain for the race: the safety rule is FIRST, so the food rules after it win (the order mistake the kid must avoid)
+const BITI=[R("danger_ahead","turn_safe"),R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left"),
+  R("touch_food","score_add","grow","food_new"),R("touch_body","game_over"),R("touch_obstacle","game_over"),Rn("score_at",15,"win")].map((r,i)=>({...r,id:9000+i,n:r.n??(T[r.when].n)}));
+const RACE_TO=15;   // 15: with the right brain the kid wins most races (70-90%); with Biti's order never (checked by R2)
+function raceStart(S){ S.biti=newState(null, S.seed); }
+// after the kid's step: Biti makes his step. Whoever reaches 20 first wins (the kid wins a tie: he moved first)
+function raceStep(S, lv, ev){
+  if(!S.biti) return;
+  if(!S.biti.over && !S.biti.won) engineStep(S.biti, BITI, lv, null);
+  if(ev.win && S.score===RACE_TO && !S.biti.won) ev.raceWon=true;   // the race ends at exactly 15: the kid's win rule must say 15
+  else if(S.biti.won && !S.won && !S.over){ S.over=true; ev.over=true; ev.raceLost=true; }
+}
 const BRAIN4=()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left")];
 const SOL={
   1:()=>[],
@@ -662,7 +735,7 @@ const SOL={
   5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),R("touch_body","game_over"),Rn("score_at",10,"win")],
   6:()=>[...SOL[5](),R("touch_obstacle","game_over")],
   7:()=>[...SOL[6](),...BRAIN4()],
-  8:()=>[...SOL[6]().map(r=>r.do.includes("win")?{...r,n:20}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
+  8:()=>[...SOL[6]().map(r=>r.do.includes("win")?{...r,n:15}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
   9:()=>SOL[8]()
 };
 const LEVELS=[
@@ -753,18 +826,21 @@ const LEVELS=[
    nudges:[],
    qa:{runs:Array(8).fill({policy:"none",steps:400})} },
 
- { n:8, st:2, title:"נחש זהיר", mode:"auto", focus:["score_at"],
-   concept:"סדר חשוב: במוח, הכללים רצים מלמעלה למטה, והכלל האחרון שפוגע קובע. כלל הזהירות צריך להיות אחרון.",
-   intro:"הנחש גדל, ולפעמים נכנס בעצמו. שנה את הניצחון ל-20, ולמד אותו להיזהר.",
-   predict:{q:"בלי כלל זהירות, מה יקרה?",opts:[{t:"יגיע ל-20 נקודות",id:"twenty"},{t:"ייכנס בעצמו",id:"crash"}],right:"crash",
-            check:ST=>(ST.overBody||ST.overObs)?"crash":"twenty", policy:"none", steps:800, prep:rs=>rs.map(r=>r.do.includes("win")?{...r,n:20}:r)},
-   hint:"לחץ על המספר בכלל הניצחון עד 20. אחר כך ״יש סכנה לפניי״ לסוף המוח, ולתוכו ״פנה לכיוון בטוח״.",
-   win:"הנחש זהיר! הכלל האחרון במוח שומר עליו.",
+ { n:8, st:2, title:"המרוץ נגד ביטי", mode:"auto", race:true, focus:["score_at"],
+   concept:"סדר חשוב: במוח, הכללים רצים מלמעלה למטה, והכלל האחרון שפוגע קובע. ביטי שם את כלל הזהירות ראשון, אז כללי האוכל דורסים אותו.",
+   intro:"מרוץ! מי מגיע ראשון ל-15: הנחש שלך או של ביטי? ביטי שם את כלל הזהירות במקום הלא נכון.",
+   predict:{q:"בלי כלל זהירות, מה יקרה לנחש שלך?",opts:[{t:"יגיע ל-15 נקודות",id:"twenty"},{t:"ייכנס במשהו",id:"crash"}],right:"crash",
+            check:ST=>(ST.overBody||ST.overObs)?"crash":"twenty", policy:"none", steps:800, prep:rs=>rs.map(r=>r.do.includes("win")?{...r,n:15}:r)},
+   hint:"שנה את הניצחון ל-15. הוסף ״יש סכנה לפניי״ עם ״פנה לכיוון בטוח״ בסוף המוח. עם ▲▼ בדוק שהוא אחרון.",
+   win:"ניצחת את ביטי! הכלל האחרון במוח הוא החזק, ושלך במקום הנכון.",
    phases:["brain","move","touch","check"], palette:{when:["danger_ahead"],do:["turn_safe"]}, newIds:["danger_ahead","turn_safe"],
-   goals:[{t:"20 נקודות בלי להיפסל",test:ST=>ST.winAt===20}],
-   nudges:[{when:(ev)=>ev.over,t:"הנחש נכנס בעצמו. מה הוא צריך לבדוק לפני כל צעד?"},
-           {when:(ev,S)=>ev.win&&S.score<20,t:"ניצחת ב-10. לחץ על המספר בכלל הניצחון ושנה ל-20."}],
-   qa:{runs:Array(6).fill({policy:"none",steps:1500})} },
+   goals:[{t:"ניצחת את ביטי במרוץ ל-15",test:ST=>ST.raceWon>=1}],
+   nudges:[{when:(ev,S,ST,rules)=>ev.over&&!ev.raceLost&&!rules.some(r=>r.when==="danger_ahead"),t:"הנחש שלך נכנס במשהו. מה הוא צריך לבדוק לפני כל צעד?"},
+           {when:(ev,S,ST,rules)=>ev.over&&!ev.raceLost&&dangerNotLast(rules),t:"כלל הזהירות לא אחרון במוח, אז כללי האוכל דורסים אותו. הזז אותו למטה עם ▼."},
+           {when:(ev)=>ev.raceLost,t:"ביטי הגיע ראשון. נסה שוב: כל משחק הוא מרוץ חדש."},
+           {when:(ev,S)=>ev.win&&S.score<15,t:"עצרת לפני 15. לחץ על המספר בכלל הניצחון ושנה ל-15."},
+           {when:(ev,S)=>!ev.win&&ev.scoreGain>0&&S.score===15,t:"עברת את 15 בלי לנצח. שנה את המספר בכלל הניצחון ל-15."}],
+   qa:{runs:Array(8).fill({policy:"none",steps:1500})} },
 
  { n:9, st:3, title:"הנחש לומד ממך", mode:"learn",
    concept:"למידת מכונה: במקום לכתוב כללים, נותנים למחשב דוגמאות. הוא סופר מה עשית בכל מצב, ובוחר את מה שעשית הכי הרבה.",
@@ -782,6 +858,35 @@ LEVELS.forEach(l=>{ l.solution=SOL[l.n]; });
 const startRules=lv=>(lv.carry||(x=>x))(lv.n>1?SOL[lv.n-1]():[]);
 LEVELS.forEach(l=>{ l.starter=()=>startRules(l); });
 
+// is the safety rule somewhere before a food rule in the brain? (then the food rule overrides it)
+function dangerNotLast(rules){ const br=rules.filter(r=>T[r.when].ph==="brain"); const i=br.findIndex(r=>r.when==="danger_ahead"); return i>=0 && i<br.length-1; }
+// the game file sent to the screen (contracts/game-format.md). Platform ids that differ from the contract are renamed here.
+const FILE_ID={food_up:"food_dir_up",food_down:"food_dir_down",food_left:"food_dir_left",food_right:"food_dir_right"};
+const CONTRACT_WHEN=["start","press_up","press_down","press_left","press_right","food_dir_up","food_dir_down","food_dir_left","food_dir_right","danger_ahead","main_up","main_down","main_left","main_right","touch_food","touch_wall","touch_obstacle","touch_body","every_step","every_n","score_at","length_at"];
+const CONTRACT_DO=["turn_up","turn_down","turn_left","turn_right","turn_safe","score_add","score_sub","grow","shrink","food_new","speed_up","speed_down","game_over","win","message"];
+const ACT_N={score_add:1,score_sub:1,grow:1,shrink:1};
+function fnv(str){ let h=0x811c9dc5; for(const c of str){ h^=c.codePointAt(0); h=Math.imul(h,0x01000193)>>>0; } return h; }
+function buildGameFile(rs, design, seed){
+  const title=((design.name||"").trim()||"הנחש שלי").slice(0,20);
+  return {formatVersion:1, template:"snake", templateVersion:1, id:"g-"+fnv(title+seed).toString(36).slice(0,8), title, seed:seed>>>0||1,
+    design:{snakeColor:design.color, food:design.food, arena:design.arena, shape:"round", speed:3, startLength:3, walls:false,
+            obstacles:(design.obs||ARENAS[design.arena].obs).map(o=>[...o])},
+    rules:rs.map(r=>{ const o={when:FILE_ID[r.when]||r.when}; if(T[r.when].ns) o.n=r.n;
+      o.do=r.do.map(a=>a==="message"?["message",(r.text||"כל הכבוד!").slice(0,40)]:ACT_N[a]?[a,ACT_N[a]]:[a]); return o; })};
+}
+// the same checks the device makes (game-format.md §3); returns the problems in the kid's words
+function checkGameFile(f){
+  const bad=[], bytes=new TextEncoder().encode(JSON.stringify(f)).length;
+  if(bytes>16384) bad.push("big");
+  if(f.formatVersion!==1||f.template!=="snake"||f.templateVersion!==1) bad.push("version");
+  if(!(f.title.length>=1&&f.title.length<=20)) bad.push("title");
+  if(!/^[a-z0-9-]{1,12}$/.test(f.id)||!(f.seed>=1&&f.seed<=4294967295)) bad.push("id");
+  if(f.rules.length>24) bad.push("many");
+  if(f.rules.some(r=>r.do.length<1)) bad.push("empty");
+  if(f.rules.some(r=>r.do.length>3||!CONTRACT_WHEN.includes(r.when)||r.do.some(d=>!CONTRACT_DO.includes(d[0])))) bad.push("ids");
+  const ob=f.design.obstacles; if(ob.length>20||ob.some(([x,y])=>(y===5&&x<=6)||x<0||x>=W||y<0||y>=H)) bad.push("obstacles");
+  return {bad, bytes};
+}
 /* play policies (used by the QA run and by predict checks) */
 function dirTo(S,t){ const dx=t[0]-S.snake[0][0], dy=t[1]-S.snake[0][1]; if(!dx&&!dy) return null; return Math.abs(dx)>=Math.abs(dy)? (dx>0?"right":"left") : (dy>0?"down":"up"); }
 function greedyInput(S, target){
@@ -855,7 +960,7 @@ function openLevel(lv, fresh, quiet){
 // in place: the goal card gets a yellow border for a moment (used when jumping between missions)
 function pulseGoal(){ if(QA) return; const g=$("#goal"); g.classList.remove("pulse"); void g.offsetWidth; g.classList.add("pulse"); setTimeout(()=>g.classList.remove("pulse"),1600); }
 let gameNo=0; const seedOf=n=>2026+n*7919;
-function newGame(){ S=newState(null, seedOf(gameNo++)); overlay(null); renderBoard(); renderMem(true); highlight([]); }
+function newGame(){ S=newState(null, seedOf(gameNo++)); if(LV.race) raceStart(S); overlay(null); renderBoard(); renderMem(true); highlight([]); }
 
 /* ---------- predict ---------- */
 function renderPredict(){
@@ -886,7 +991,7 @@ function ruleHTML(r,i){
   const acts=r.do.map((a,j)=>tileR(A[a], a==="message"?`הודעה: <input class="msg" data-msg="${r.id}" maxlength="20" value="${esc(r.text)}" aria-label="הטקסט של ההודעה" title="לחץ כדי לכתוב הודעה משלך">`:A[a].he) + (r.learned?"":`<button class="x" type="button" data-rm-act="${r.id}:${j}" aria-label="הסר">×</button>`) + `</span>`);
   const slot = r.do.length<3 && !r.learned ? '<span class="slot">+ פעולה</span>' : '';
   return `<div class="rule ${r.learned?"learned":""} ${LV.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned?"off":""}" data-rule="${r.id}"><span class="now">רץ עכשיו</span>${r.learned?'<span class="ltag">נלמד</span>':`<button class="x" type="button" data-rm-rule="${r.id}" aria-label="מחק כלל">×</button>`}
-    <span class="num">${i+1}</span><span class="kw">כאשר</span>${tileR(T[r.when],trigLabel(r))}</span>
+    ${r.learned?"":`<span class="mv"><button type="button" data-mv="${r.id}:-1" aria-label="הזז למעלה" title="למעלה">▲</button><button type="button" data-mv="${r.id}:1" aria-label="הזז למטה" title="למטה">▼</button></span>`}<span class="num">${i+1}</span><span class="kw">כאשר</span>${tileR(T[r.when],trigLabel(r))}</span>
     <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
     <div class="then ${r.do.length>=3||r.learned?"full":""} ${r.do.length?"":"empty"}" data-then="${r.id}"><span class="kw">אז</span>${acts.join(SEP)}${slot}</div></div>`;
 }
@@ -900,6 +1005,9 @@ function renderBuild(noSave){
   $("#designArea").hidden=!design; $("#loopNote").hidden=design; $("#trainArea").hidden=LV.mode!=="learn";
   if(design) renderDesign();
   if(LV.mode==="learn") renderTrain();
+  $("#bitiBrain").hidden=!LV.race;
+  if(LV.race) $("#bitiBrain").innerHTML=`<div class="bb-h">${BITI_FACE}<b>המוח של ביטי</b><small>מלמעלה למטה</small></div><div class="bb-rows">${
+    BITI.filter(r=>T[r.when].ph==="brain").map((r,i)=>`<span class="bb-r ${i===0?"first":""}"><span class="s" style="background:${CAT[T[r.when].cat]}">${glyph(T[r.when].icon,"width:14px;height:14px")}</span>→<span class="s" style="background:${CAT[A[r.do[0]].cat]}">${glyph(A[r.do[0]].icon,"width:14px;height:14px")}</span>${i===0?"<em>ראשון!</em>":""}</span>`).join("")}</div>`;
   let k=0;
   $("#phases").innerHTML=shownPhases().map(p=>{
     k++;
@@ -978,6 +1086,8 @@ function paintCell(x,y){
 $("#board").addEventListener("click",e=>{ if(!painting||LV.mode!=="design") return; const r=$("#board").getBoundingClientRect();
   paintCell(Math.floor((e.clientX-r.left)/r.width*W), Math.floor((e.clientY-r.top)/r.height*H)); });
 
+const BITI_FACE='<svg width="30" height="30" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>';
+
 /* level 9: learning */
 function renderTrain(){
   const sits=[["up","האוכל בעיקר למעלה"],["down","האוכל בעיקר למטה"],["right","האוכל בעיקר מימין"],["left","האוכל בעיקר משמאל"]];
@@ -1026,6 +1136,11 @@ document.addEventListener("dragover",e=>{ const t=dropTarget(e); document.queryS
   t.classList.add("over"); if(!t.classList.contains("full")){ e.preventDefault(); e.dataTransfer.dropEffect="copy"; } });
 document.addEventListener("drop",e=>{ const t=dropTarget(e); if(!t) return; e.preventDefault(); applyDrop(drag, t.dataset.then||t.dataset.ph); });
 // the same action used by drag and drop and by the self-test
+// move a rule one place up or down among the rules of its phase (the order the game runs them)
+function moveRule(id, d){
+  const r=rules.find(x=>x.id===id); if(!r) return false; const same=rules.filter(x=>T[x.when].ph===T[r.when].ph), i=same.indexOf(r), j=i+d;
+  if(j<0||j>=same.length) return false; const a=rules.indexOf(same[i]), b=rules.indexOf(same[j]); [rules[a],rules[b]]=[rules[b],rules[a]]; renderBuild(); return true;
+}
 function applyDrop(d, target){
   if(d.kind==="do"){ const r=rules.find(r=>r.id==target); if(!r||r.learned||r.do.length>=3) return false; r.do.push(d.id); }
   else { if(T[d.id].ph!==target) return false; rules.push(...withIds([{when:d.id,do:[]}])); }
@@ -1035,6 +1150,7 @@ document.addEventListener("click",e=>{
   const a=e.target.closest("[data-rm-act]"), r=e.target.closest("[data-rm-rule]"), n=e.target.closest("[data-n]");
   if(a){ const [id,j]=a.dataset.rmAct.split(":"); rules.find(x=>x.id==id).do.splice(+j,1); renderBuild(); }
   else if(r){ rules=rules.filter(x=>x.id!=r.dataset.rmRule); renderBuild(); }
+  else if(e.target.closest("[data-mv]")){ const [id,d]=e.target.closest("[data-mv]").dataset.mv.split(":").map(Number); moveRule(id,d); }
   else if(e.target.closest("[data-open]")){ openPh[e.target.closest("[data-open]").dataset.open]=true; renderBuild(true); }
   else if(e.target.closest("[data-close]")){ openPh[e.target.closest("[data-close]").dataset.close]=false; renderBuild(true); }
   else if(n){ const rr=rules.find(x=>x.id==n.dataset.n), ns=T[rr.when].ns; rr.n=ns[(ns.indexOf(rr.n)+1)%ns.length]; renderBuild(); }
@@ -1052,6 +1168,7 @@ function step(){
   if(m==="collect" && input){ const sit=mainDir(S); if(sit){ examples.push({sit,label:input}); ST.examples=examples.length; } }
   const speed0=S.speed, prev={score:S.score,x:S.snake[0][0],y:S.snake[0][1],len:S.snake.length,speed:S.speed};
   const ev=engineStep(S, rules, LV, input);
+  if(LV.race) raceStep(S, LV, ev);
   addStats(ST, S, ev, m);
   highlight(ev.fired); renderBoard(); renderMem(false, prev);
   if(ev.msg) toast(ev.msg);
@@ -1060,8 +1177,9 @@ function step(){
   judgePredict();
   if(LV.mode==="learn") renderTrain();
   renderGoals();
-  if(S.over){ stop(); overlay("סוף המשחק", ev.hitBody?"הראש נגע בגוף":""); }
-  if(S.won){ stop(); overlay("ניצחת!", `${S.score} נקודות`); }
+  if(ev.raceLost){ stop(); overlay("ביטי ניצח", `הוא הגיע ראשון ל-${RACE_TO}`); }
+  else if(S.over){ stop(); overlay("סוף המשחק", ev.hitBody?"הראש נגע בגוף":ev.hitObs?"הראש נגע במכשול":""); }
+  if(S.won){ stop(); overlay(ev.raceWon?"ניצחת את ביטי!":"ניצחת!", `${S.score} נקודות`); }
   return ev;
 }
 const interval=()=>Math.max(110, 560-S.speed*55);
@@ -1070,9 +1188,44 @@ function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval(
 function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
 $("#runBtn").onclick=()=>{
   if(timer){ stop(); return; }
+  if(raceIntroOn) return;
   if(LV.predict && !predicted){ const p=$("#predict"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); say("קודם תנחש מה יקרה, ואז הרץ."); return; }
-  start();
+  if(LV.race && (S.steps===0 || S.over || S.won)) raceIntro(start); else start();
 };
+// send to the screen: build the file, check it like the device does, then show it arriving on the screen
+let connected=true, sending=false;
+const SEND_SAY={offline:"המסך לא מחובר. חבר את הכבל ונסה שוב.",empty:"יש כלל בלי פעולה. השלם אותו או מחק אותו, ואז שלח.",many:"יותר מדי כללים למסך: עד 24.",big:"המשחק גדול מדי למסך.",
+  ids:"יש במשחק משהו שהמסך עוד לא מכיר.",obstacles:"יש מכשול במקום אסור.",title:"תן למשחק שם (עד 20 אותיות).",version:"המשחק חדש מדי למסך.",id:"משהו בקובץ לא תקין."};
+function setConn(on){ connected=on; $("#conn").setAttribute("aria-pressed",on); $("#connTxt").textContent=on?"המסך מחובר":"המסך לא מחובר"; }
+$("#conn").onclick=()=>setConn(!connected);
+function sendGame(instant){
+  if(sending) return "busy";
+  if(timer) stop();
+  if(!connected){ say(SEND_SAY.offline); const c=$("#conn"); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); return "offline"; }
+  const f=buildGameFile(rules.filter(r=>!(LV.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)), D, seedOf(gameNo)), {bad,bytes}=checkGameFile(f);
+  if(bad.length){ say(SEND_SAY[bad[0]]); return "invalid:"+bad[0]; }
+  lastFile=f; ST.sent=(ST.sent||0)+1;
+  const done=()=>{ sending=false; $("#sendOv").hidden=true; say(`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); };
+  if(instant || QA){ done(); return "sent"; }
+  sending=true; const ov=$("#sendOv"), bar=$("#soBar"); ov.hidden=false; ov.className="sendov"; bar.style.width="0%";
+  $("#soT").textContent="מתחבר למסך…"; $("#soS").textContent="";
+  setTimeout(()=>{ $("#soT").textContent="שולח את המשחק"; $("#soS").textContent=`${bytes} בתים`; bar.style.transition="width 1.2s linear"; bar.style.width="100%"; },450);
+  setTimeout(()=>{ $("#soT").textContent="המסך בודק את המשחק…"; },1750);
+  setTimeout(()=>{ ov.classList.add("ok"); $("#soT").textContent="קיבלתי!"; $("#soS").textContent=f.title; },2150);
+  setTimeout(()=>{ bar.style.transition=""; done(); },3600);
+  return "sent";
+}
+let lastFile=null;
+$("#sendBtn").onclick=()=>sendGame(false);
+let raceIntroOn=false;
+function raceIntro(then){
+  if(S.over||S.won) newGame();
+  if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches){ then(); return; }
+  raceIntroOn=true; const el=$("#raceIntro"); el.hidden=false; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  const n=$("#riCount"); const seq=["3","2","1","צא!"]; let k=0; n.textContent="";
+  const tick=setInterval(()=>{ n.textContent=seq[k]; n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop"); k++;
+    if(k>seq.length){ clearInterval(tick); el.hidden=true; raceIntroOn=false; then(); } }, 600);
+}
 $("#stepBtn").onclick=()=>{ if(timer) stop(); if(S.over||S.won) newGame(); step(); };
 $("#resetGame").onclick=()=>{ stop(); newGame(); };
 function press(d){ const m=mode(); if(m!=="manual"&&m!=="collect"){ say("עכשיו הנחש משחק לבד, לפי המוח."); return; }
@@ -1090,13 +1243,16 @@ function renderBoard(){
   s+=`<rect x="${hx*C}" y="0" width="${C}" height="100" fill="${AR.guide}"/><rect x="0" y="${hy*C}" width="120" height="${C}" fill="${AR.guide}"/>`;
   const [fx,fy]=S.food; s+=`<g transform="translate(${fx*C+1} ${fy*C+1}) scale(${8/32})">${FOODS[D.food]}</g>`;
   const pad=C*.07, col=COLORS[D.color];
+  if(S.biti && !S.biti.over){ for(const [x,y] of S.biti.snake) s+=`<rect x="${x*C+pad}" y="${y*C+pad}" width="${C-2*pad}" height="${C-2*pad}" rx="${C*.3}" fill="#6a4cff" opacity=".55"/>`;
+    const [bx,by]=S.biti.snake[0]; s+=`<circle cx="${bx*C+C/2}" cy="${by*C+1.2}" r="1.2" fill="#ff5fa2"/>`; }
   for(const [x,y] of S.snake) s+=`<rect x="${x*C+pad}" y="${y*C+pad}" width="${C-2*pad}" height="${C-2*pad}" rx="${C*.3}" fill="${col}"/>`;
   const [dx,dy]=DIRS[S.dir];
   for(const k of [-1,1]){ const cx=hx*C+C/2+dx*C*.15+(dy?k*C*.18:0), cy=hy*C+C/2+dy*C*.15+(dx?k*C*.18:0);
     s+=`<circle cx="${cx}" cy="${cy}" r="${C*.13}" fill="#fff"/><circle cx="${cx+dx*.6}" cy="${cy+dy*.6}" r="${C*.06}" fill="#1d1b3a"/>`; }
   const lx=Math.min(Math.max(hx*C+C/2,C*2),120-C*2), ly=hy? hy*C-1 : C*2-2;
   s+=`<text x="${lx}" y="${ly}" fill="${AR.label}" font-family="Rubik,monospace" font-weight="700" font-size="${C*.36}" text-anchor="middle" direction="rtl">${S.steps===0?`מתחילים כאן (${hx},${hy})`:`(${hx},${hy})`}</text>`;
-  $("#board").innerHTML=s; $("#dScore").textContent=S.score; $("#dTitle").textContent=D.name||"הנחש שלי";
+  $("#board").innerHTML=s; $("#dScore").textContent=S.score;
+  const rsEl=$("#raceScore"); rsEl.hidden=!S.biti; if(S.biti) rsEl.innerHTML=`<i></i>ביטי ${S.biti.score}${S.biti.over?" · נפסל":""}`; $("#dTitle").textContent=D.name||"הנחש שלי";
   [...$("#axx").children].forEach((e,i)=>e.classList.toggle("on",i===hx));
   [...$("#axy").children].forEach((e,i)=>e.classList.toggle("on",i===hy));
 }
@@ -1200,10 +1356,11 @@ $("#homeRestart").onclick=()=>closeHome(LEVELS[0]);
    ===================================================================== */
 function simRun(lv, rs, run, ST0, gi, ex0){
   const S0=newState(null, seedOf(gi||0)), st=ST0||newStats(), rr=withIds(rs), m = run.learned?"learned": lv.mode==="auto"?"auto":"manual", ex=[];
+  if(lv.race) raceStart(S0);
   for(let i=1;i<=run.steps && !S0.over && !S0.won && !(run.until && (ex0||0)+ex.length>=run.until);i++){
     const inp = m==="manual" ? policyInput(run.policy,S0,i,run.script) : null;
     if(run.collect && inp){ const sit=mainDir(S0); if(sit) ex.push({sit,label:inp}); }
-    const ev=engineStep(S0,rr,lv,inp); addStats(st,S0,ev,m);
+    const ev=engineStep(S0,rr,lv,inp); if(lv.race) raceStep(S0,lv,ev); addStats(st,S0,ev,m);
   }
   return {S:S0, ST:st, ex};
 }
@@ -1307,6 +1464,15 @@ function selftest(){
       for(let gi=0;gi<4;gi++){ const S0=newState(null,seedOf(100+gi)); let since=0;
         for(let i=0;i<2000&&!S0.over&&!S0.won;i++){ const ev=engineStep(S0,rr,lv,null); since = ev.ate?0:since+1; if(since>400){ stuck++; break; } } }
       ok(stuck===0, tag+` C16 the self-playing snake never gets stuck (${stuck} of 4 games stuck)`); }
+    // R2 the race teaches order: the safety rule LAST must beat Biti more often than the same brain with it FIRST
+    if(lv.race){ const count=rs=>{ let w=0; for(let g=0;g<8;g++){ const r=simRun(lv,rs,{policy:"none",steps:1500},newStats(),g); w+=r.ST.raceWon; } return w; };
+      const right=lv.solution(), wrong=(()=>{ const br=right.filter(r=>T[r.when].ph==="brain"), d=br.find(r=>r.when==="danger_ahead"); return [d,...right.filter(r=>r!==d)]; })();
+      const wR=count(right), wW=count(wrong);
+      ok(wR>wW && wR>=3, tag+` R2 safety rule last wins ${wR}/8 races, first wins ${wW}/8`); }
+    // S1 the game file the platform sends is valid for the device (game-format.md §3)
+    { const f=buildGameFile(withIds(lv.solution()), {...(lv.solDesign||startD), arena:arenaKey, obs:cfg.obs}, seedOf(1)), {bad,bytes}=checkGameFile(f);
+      ok(bad.length===0, tag+` S1 the game file is valid for the screen (${bytes} bytes${bad.length?", problems: "+bad.join(","):""})`);
+      ok(JSON.stringify(f)===JSON.stringify(buildGameFile(withIds(lv.solution()), {...(lv.solDesign||startD), arena:arenaKey, obs:cfg.obs}, seedOf(1))), tag+" S1 the same game always makes the same file"); }
     // C3 predict is true
     if(lv.predict && lv.predict.check){
       const p=lv.predict, rs0 = p.rules==="solution" ? lv.solution() : lv.starter(), rs = p.prep ? p.prep(rs0) : rs0;
@@ -1316,6 +1482,12 @@ function selftest(){
   }
   }
   D.arena="jungle"; D.obs=null;
+  // S1 the checker itself refuses broken files (so a passing S1 means something)
+  { const good=()=>buildGameFile(withIds(SOL[8]()), {name:"בדיקה",arena:"jungle",obs:null,color:"cyan",food:"apple"}, 7);
+    const broken={many:f=>{ while(f.rules.length<=24) f.rules.push(f.rules[0]); }, ids:f=>{ f.rules[0].do=[["fly"]]; }, empty:f=>{ f.rules[0].do=[]; },
+      obstacles:f=>{ f.design.obstacles.push([3,5]); }, big:f=>{ f.title="x".repeat(17000); }, version:f=>{ f.formatVersion=2; } };
+    ok(checkGameFile(good()).bad.length===0, "S1 a correct file passes the checker");
+    for(const [k,fn] of Object.entries(broken)){ const f=good(); fn(f); ok(checkGameFile(f).bad.includes(k), `S1 the checker refuses a broken file: ${k}`); } }
   // UI smoke: open every mission, press every button, drag, remove, numbers, reset
   for(const lv of LEVELS){
     const tag=`L${lv.n} UI:`;
@@ -1328,6 +1500,20 @@ function selftest(){
         const want = lv.mode==="design" ? "normal" : lv.n<6 ? "ghost" : lv.n===6 ? "glow" : "normal";
         ok(want==="ghost" ? !!g&&!gl : want==="glow" ? !!gl&&!g : !g&&!gl, tag+` G1 obstacles look ${want} in this mission`);
         if(want==="glow"){ step(); ok(!document.querySelector("#board g.obsglow"), tag+" G1 no glow while the game plays (only while building)"); newGame(); ok(!!document.querySelector("#board g.obsglow"), tag+" G1 the glow comes back when the game is reset"); } }
+      { const ph=PH.find(p=>!p.fixed && rules.filter(r=>T[r.when].ph===p.id).length>=2);
+        if(ph){ if(!relevantPh().has(ph.id)) openPh[ph.id]=true; renderBuild(true);
+          const rs=rules.filter(r=>T[r.when].ph===ph.id), first=rs[0], second=rs[1];
+          document.querySelector(`[data-mv="${first.id}:1"]`).click();
+          const now=rules.filter(r=>T[r.when].ph===ph.id); showCode=true; renderCode(); const code=$("#code").textContent; showCode=false; renderCode();
+          const c1=T[second.when].code.replace("N",second.n), c2=T[first.when].code.replace("N",first.n);
+          ok(now[0]===second && now[1]===first && (c1===c2 || code.indexOf(c1)<code.indexOf(c2)), tag+" B10 ▼ moves a rule down in its phase, and the code follows");
+          ok(!moveRule(now[0].id,-1), tag+" B10 the first rule can't move further up");
+          document.querySelector(`[data-mv="${first.id}:-1"]`).click(); ok(rules.filter(r=>T[r.when].ph===ph.id)[0]===first, tag+" B10 ▲ moves it back"); } }
+      { setConn(true); const n0=ST.sent||0; ok(sendGame(true)==="sent" && ST.sent===n0+1 && lastFile && lastFile.rules.length===rules.filter(r=>!(lv.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)).length, tag+" S2 send works when the screen is connected, and sends every rule");
+        setConn(false); ok(sendGame(true)==="offline" && $("#say").textContent===SEND_SAY.offline, tag+" S2 not connected: nothing is sent and Biti says why"); setConn(true);
+        if(lv.palette.when.length){ applyDrop({kind:"when",id:lv.palette.when[0]},T[lv.palette.when[0]].ph); ok(sendGame(true)==="invalid:empty" && $("#say").textContent===SEND_SAY.empty, tag+" S2 a rule with no action is not sent, Biti says what to fix"); rules.pop(); renderBuild(); } }
+      if(lv.race){ ok(!$("#bitiBrain").hidden && document.querySelector(".bb-r.first"), tag+" R1 Biti's brain is shown, his safety rule marked first");
+        ok(!!S.biti && !$("#raceScore").hidden, tag+" R1 Biti's snake and score are on the screen"); }
       const before=rules.length;
       if(lv.palette.when.length){ const w=lv.palette.when[0]; ok(applyDrop({kind:"when",id:w},T[w].ph) && rules.length===before+1, tag+" B2 trigger drop makes a rule");
         const other=PH.find(p=>!p.fixed && p.id!==T[w].ph); ok(!applyDrop({kind:"when",id:w},other.id), tag+" B2 wrong phase refused"); }

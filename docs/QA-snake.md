@@ -3,21 +3,21 @@
 System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 964 of 964 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 1141 of 1141 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
 | # | Mission | Kid builds | Concept | Goals |
 |---|---|---|---|---|
-| 1 | המשחק שלי | Name, snake color, food | Settings | 3 design choices |
-| 2 | ראש שזז | Rule ↓ → turn ↓ | Event (when → then) | Turned up, turned down |
-| 3 | כיוון וחצים | Rule ← → turn ← | No U-turn into yourself | Left, all 4 directions |
+| 1 | המשחק שלי | Name, arena (4), snake color, food; can paint obstacles (up to 12) | Settings | 4 design choices |
+| 2 | ראש שזז | Rules ↑ and → (from empty) | Event (when → then) | Turn up, go back right |
+| 3 | כיוון וחצים | Rules ↓ and ← | No U-turn into yourself | Left, all 4 directions |
 | 4 | אוכלים | Touch food → points +1, new food | Comparing positions | 1 point, food jumps, 3 points |
-| 5 | אוכלים וגדלים | Adds "הגוף גדל ב-1"; points 5 → faster + message (editable) | Variable (length) | Point, grows, 5 → faster |
-| 6 | סוף המשחק | Touch body → game over; points 10 → win | An end condition | Ends on body, win at 10 |
+| 5 | גדלים ונפסלים | Body grows; touch body → game over; points 10 → win | Variable (length), an end | Grows, ends on body, win at 10 |
+| 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | Obstacle does something, win in the arena |
 | 7 | הנחש מקבל מוח | Food-direction rules (autoplay) | A brain made of rules | Eats alone, 3 alone |
-| 8 | נחש זהיר | Danger ahead → turn safe, last in the brain | Order: the last rule decides | 20 points without crashing |
-| 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
+| 8 | המרוץ נגד ביטי | Danger → turn safe, last in the brain; win rule 15 | Order: the last rule decides | Beat Biti in a race to 15 |
+| 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play (written brain switched off) | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
 
 Each mission has: intro, predict (except 1), hint, concept, nudges for known mistakes, win line, next button (Biti covers every step).
 
@@ -44,6 +44,8 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C14 | A skipped mission 5 brought back its message as "כל הכבוד!" instead of "יותר מהר!" | The text is part of the rule in the reference answer |
 | A1/C2 | With arenas, missions 7 and 9 couldn't be finished in the desert and space: the first food was always at (8,2), right behind a pillar, and every game had the same seed | First food and each game come from their own seed; goals that add up may take several games (restart only after a game ended) |
 | C16 | On a dense painted map the self-playing snake could circle forever (mission 8) | New check C16 (failed on the old safe-turn first). `turn_safe` sometimes takes another safe way |
+| R2 | Race to 20: even with the right brain the kid won only 8–12 of 20 games (the long snake gets trapped) | Race to 15: 14–18 of 20; Biti's order (safety rule first) wins 0. Check R2 keeps it so |
+| C10 | With the win rule at 20 the kid "won" a race to 15 | The race ends at exactly 15; a nudge says to set the win rule to 15 |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)
@@ -58,3 +60,4 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 |---|---|---|
 | `snake-mockup-freeze-1` | 320 / 320 | First freeze. From here: bug fixes only, each with a general check first (QA.md §7) |
 | `snake-mockup-freeze-2` | 330 / 330 | Mission 2 content fixed; C12 no ready answers, C13 no refused move between goals |
+| `snake-freeze-3` | 1141 / 1141 | Snake content complete: 4 arenas + painting, obstacles mission, race against Biti, send to the screen. Every content check runs per arena and on a painted map |
