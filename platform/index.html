@@ -297,10 +297,10 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
   <div class="rprog" title="משימות שהושלמו. בסוף מחכה כוכב זהב!">
     <span class="pstar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.9 6.4.7-4.8 4.3 1.3 6.3L12 16.8 6.4 20l1.3-6.3-4.8-4.3 6.4-.7z"/></svg></span>
     <span class="tube" aria-hidden="true"><i id="tubeCover"></i></span>
-    <span dir="ltr"><b id="progN">0</b>/9</span>
+    <span dir="ltr"><b id="progN">0</b><span id="progOf">/9</span></span>
   </div>
   <div class="rbtns">
-    <button class="rbtn" id="btnSnake" type="button" aria-pressed="true"><span class="ci" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/><circle cx="8" cy="6.5" r=".9" fill="#b05a00" stroke="none"/></svg></span><span class="hide">משחק הסנייק</span><span class="cp hide" id="snakeProg">0/9</span></button>
+    <button class="rbtn" id="btnSnake" data-proj="snake" type="button" aria-pressed="true"><span class="ci" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/><circle cx="8" cy="6.5" r=".9" fill="#b05a00" stroke="none"/></svg></span><span class="hide">משחק הסנייק</span><span class="cp hide">0/9</span></button>
     <button class="rbtn" id="btnPrompt" type="button" aria-pressed="false"><span class="ci" style="background:#b4245b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 7.5l.9 1.8 1.9.3-1.4 1.3.3 1.9-1.7-.9-1.7.9.3-1.9-1.4-1.3 1.9-.3z" fill="currentColor" stroke="none"/></svg></span><span class="hide">המתכון לפרומפט</span><span class="cp hide">0/1</span></button>
     <button class="rbtn" id="btnHome" type="button"><span class="ci" style="background:var(--ws);color:var(--ink);border:1px solid var(--line)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="hide">מסך הפתיחה</span></button>
   </div>
@@ -536,7 +536,7 @@ function paintProblem(obs, x, y, food){
 /* =====================================================================
    2. THE RULE MENU (contracts/snake-rules.md)
    ===================================================================== */
-const PH = [
+const SNAKE_PH = [
   {id:"press", he:"כשלוחצים", icon:"press-up", cat:"keys"},
   {id:"brain", he:"המוח של הנחש", icon:"food-dir-right", cat:"brain"},
   {id:"move",  he:"הנחש זז", fixed:true},
@@ -544,7 +544,7 @@ const PH = [
   {id:"every", he:"בכל צעד", icon:"every-step", cat:"loop"},
   {id:"check", he:"בדיקות", icon:"score-at", cat:"score"}
 ];
-const T = {
+const SNAKE_T = {
   press_up:{he:"לוחצים ↑",icon:"press-up",cat:"keys",ph:"press",code:'pressed == "up"'},
   press_down:{he:"לוחצים ↓",icon:"press-down",cat:"keys",ph:"press",code:'pressed == "down"'},
   press_right:{he:"לוחצים →",icon:"press-right",cat:"keys",ph:"press",code:'pressed == "right"'},
@@ -565,7 +565,7 @@ const T = {
   score_at:{he:"נקודות מגיעות ל-",icon:"score-at",cat:"score",ph:"check",code:"score == N",ns:[3,5,10,15,20],n:5},
   length_at:{he:"אורך מגיע ל-",icon:"length-at",cat:"list",ph:"check",code:"length == N",ns:[5,8,10],n:8}
 };
-const A = {
+const SNAKE_A = {
   turn_up:{he:"פנה ↑",icon:"turn-up",cat:"move",code:'turn("up")'},
   turn_down:{he:"פנה ↓",icon:"turn-down",cat:"move",code:'turn("down")'},
   turn_right:{he:"פנה →",icon:"turn-right",cat:"move",code:'turn("right")'},
@@ -582,12 +582,13 @@ const A = {
   win:{he:"ניצחון",icon:"win",cat:"win",code:"win()"}
 };
 
+let PH=SNAKE_PH, T=SNAKE_T, A=SNAKE_A;   // the current project's rule menu (switched by useProject)
 /* =====================================================================
    3. THE ENGINE: one step = the fixed phases, in order. No DOM here.
    ===================================================================== */
 const W=12, H=10, DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}, OPP={up:"down",down:"up",left:"right",right:"left"};
 function xorshift(seed){ let x=seed>>>0||1; return ()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x; }; }
-function newState(arena, seed){
+function snakeNewState(arena, seed){
   arena = arena || (typeof D!=="undefined" && D.arena) || "jungle";
   const S={snake:[[2,5],[1,5],[0,5]], dir:"right", next:"right", queue:[], food:[-1,-1], obs:((typeof D!=="undefined" && D.obs && arena===D.arena) ? D.obs : ARENAS[arena].obs).map(o=>[...o]), score:0, speed:3, grow:0, steps:0, over:false, won:false, rng:xorshift(seed||2026), seed:seed||2026};
   S.food=freeCell(S);   // the first food also comes from the seed (a fixed spot could hide behind an obstacle)
@@ -611,7 +612,7 @@ function trig(S, r, input){
   return false;
 }
 function freeCell(S){ for(let k=0;k<500;k++){ const c=[S.rng()%W, S.rng()%H]; if(!S.snake.some(s=>same(s,c)) && !same(c,S.food) && !obsAt(S,c)) return c; } return [0,0]; }
-function doAct(S, a, ev, lvl, r){
+function snakeDoAct(S, a, ev, lvl, r){
   switch(a){
     case "turn_up": case "turn_down": case "turn_left": case "turn_right": { const d=a.slice(5); if(d!==OPP[S.dir]) S.next=d; break; }
     case "turn_safe": {
@@ -640,7 +641,7 @@ function fire(S, rules, ph, test, ev, lvl){
     for(const a of r.do){ doAct(S,a,ev,lvl,r); if(S.over||S.won) return; }
   }
 }
-function engineStep(S, rules, lvl, input){
+function snakeEngineStep(S, rules, lvl, input){
   const ev={fired:[], ate:false, grew:false, foodMoved:false, speedUp:false, msg:null, over:false, win:false, hitBody:false, turned:null, input};
   if(S.over||S.won) return ev;
   const score0=S.score, len0=S.snake.length+S.grow, dir0=S.dir;
@@ -660,8 +661,8 @@ function engineStep(S, rules, lvl, input){
   return ev;
 }
 // what the whole run has shown so far (goals are checked on this, never on which blocks exist)
-function newStats(){ return {picked:{name:false,arena:false,color:false,food:false}, obsHits:0, obsHandled:0, overObs:0, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
-function addStats(ST, S, ev, mode){
+function snakeNewStats(){ return {picked:{name:false,arena:false,color:false,food:false}, obsHits:0, obsHandled:0, overObs:0, speedAt:[], winAt:null, eaten:0, ateNoPoint:0, ateNoGrow:0, points:0, grewOnEat:0, foodMoved:0, dirs:new Set(), speedUps:0, msgs:0, overBody:0, passedBody:0, wins:0, maxScore:0, maxLen:3, autoEaten:0, presses:0, uturnIgnored:0, examples:0, trained:false, learnedEaten:0}; }
+function snakeAddStats(ST, S, ev, mode){
   if(ev.input) ST.presses++;
   if(ev.input && ev.input===OPP[S.dir] && !ev.turned) ST.uturnIgnored++;
   if(ev.turned) ST.dirs.add(ev.turned);
@@ -681,23 +682,23 @@ function addStats(ST, S, ev, mode){
    ===================================================================== */
 const R=(when,...d)=>({when,do:d});
 const Rn=(when,n,...d)=>({when,n,do:d});
-const STAGES=[
+const SNAKE_STAGES=[
   {name:"מעצבים",col:"#0b7a7a"},{name:"בונים את המנוע",col:"#b05a00"},{name:"מלמדים את הנחש",col:"#1666b0"},{name:"AI",col:"#b4245b"}
 ];
 // reference answers. Each mission continues from the one before it, so each is the last one + what the kid adds.
 const BRAIN4=()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left")];
-const SOL={
+const SNAKE_SOL={
   1:()=>[],
   2:()=>[R("press_up","turn_up"),R("press_right","turn_right")],
-  3:()=>[...SOL[2](),R("press_down","turn_down"),R("press_left","turn_left")],
-  4:()=>[...SOL[3](),R("touch_food","score_add","food_new")],
-  5:()=>[...SOL[3](),R("touch_food","score_add","food_new","grow"),R("touch_body","game_over"),Rn("score_at",10,"win")],
-  6:()=>[...SOL[5](),R("touch_obstacle","game_over")],
-  7:()=>[...SOL[6](),...BRAIN4()],
-  8:()=>[...SOL[6]().map(r=>r.do.includes("win")?{...r,n:15}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
-  9:()=>SOL[8]()
+  3:()=>[...SNAKE_SOL[2](),R("press_down","turn_down"),R("press_left","turn_left")],
+  4:()=>[...SNAKE_SOL[3](),R("touch_food","score_add","food_new")],
+  5:()=>[...SNAKE_SOL[3](),R("touch_food","score_add","food_new","grow"),R("touch_body","game_over"),Rn("score_at",10,"win")],
+  6:()=>[...SNAKE_SOL[5](),R("touch_obstacle","game_over")],
+  7:()=>[...SNAKE_SOL[6](),...BRAIN4()],
+  8:()=>[...SNAKE_SOL[6]().map(r=>r.do.includes("win")?{...r,n:15}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
+  9:()=>SNAKE_SOL[8]()
 };
-const LEVELS=[
+const SNAKE_LEVELS=[
  { n:1, st:0, title:"המשחק שלי", mode:"design",
    concept:"לפני שמתכנתים, מחליטים איך המשחק ייראה. ההחלטות נשמרות בהגדרות, והמסך מצייר לפיהן.",
    intro:"לפני שבונים, מעצבים. תן שם למשחק, בחר זירה, צבע לנחש ואוכל.",
@@ -810,10 +811,11 @@ const LEVELS=[
    nudges:[],
    qa:{runs:[...Array(8).fill({policy:"greedy",steps:600,collect:true,until:20}),{train:true},...Array(8).fill({policy:"none",steps:400,learned:true})], starterRuns:[{policy:"none",steps:150,learned:true}]} }
 ];
-LEVELS.forEach(l=>{ l.solution=SOL[l.n]; });
+SNAKE_LEVELS.forEach(l=>{ l.solution=SNAKE_SOL[l.n]; });
 // what a mission starts with when the kid has no saved work: the previous mission's answer, carried in
 const startRules=lv=>(lv.carry||(x=>x))(lv.n>1?SOL[lv.n-1]():[]);
-LEVELS.forEach(l=>{ l.starter=()=>startRules(l); });
+SNAKE_LEVELS.forEach(l=>{ l.starter=()=>startRules(l); });
+let STAGES=SNAKE_STAGES, SOL=SNAKE_SOL, LEVELS=SNAKE_LEVELS;
 
 // is the safety rule somewhere before a food rule in the brain? (then the food rule overrides it)
 function dangerNotLast(rules){ const br=rules.filter(r=>T[r.when].ph==="brain"); const i=br.findIndex(r=>r.when==="danger_ahead"); return i>=0 && i<br.length-1; }
@@ -823,7 +825,7 @@ const CONTRACT_WHEN=["start","press_up","press_down","press_left","press_right",
 const CONTRACT_DO=["turn_up","turn_down","turn_left","turn_right","turn_safe","score_add","score_sub","grow","shrink","food_new","speed_up","speed_down","game_over","win","message"];
 const ACT_N={score_add:1,score_sub:1,grow:1,shrink:1};
 function fnv(str){ let h=0x811c9dc5; for(const c of str){ h^=c.codePointAt(0); h=Math.imul(h,0x01000193)>>>0; } return h; }
-function buildGameFile(rs, design, seed){
+function snakeBuildGameFile(rs, design, seed){
   const title=((design.name||"").trim()||"הנחש שלי").slice(0,20);
   return {formatVersion:1, template:"snake", templateVersion:1, id:"g-"+fnv(title+seed).toString(36).slice(0,8), title, seed:seed>>>0||1,
     design:{snakeColor:design.color, food:design.food, arena:design.arena, shape:"round", speed:3, startLength:3, walls:false,
@@ -832,7 +834,7 @@ function buildGameFile(rs, design, seed){
       o.do=r.do.map(a=>a==="message"?["message",(r.text||"כל הכבוד!").slice(0,40)]:ACT_N[a]?[a,ACT_N[a]]:[a]); return o; })};
 }
 // the same checks the device makes (game-format.md §3); returns the problems in the kid's words
-function checkGameFile(f){
+function snakeCheckGameFile(f){
   const bad=[], bytes=new TextEncoder().encode(JSON.stringify(f)).length;
   if(bytes>16384) bad.push("big");
   if(f.formatVersion!==1||f.template!=="snake"||f.templateVersion!==1) bad.push("version");
@@ -860,7 +862,8 @@ function pathDir(S){
   while(q.length){ const [c,d0]=q.shift(); for(const [dx,dy] of Object.values(DIRS)){ const t=wrapT([c[0]+dx,c[1]+dy]); if(bad(t)||seen.has(key(t))) continue; if(same(t,S.food)) return d0; seen.add(key(t)); q.push([t,d0]); } }
   return null;
 }
-function policyInput(p, S, i, script){
+function snakePolicyInput(p, S, i, script){
+  if(p==="spin") return ["right","down","left","up"][i%4];
   if(p==="greedy") return greedyInput(S);
   if(p==="crash") return crashInput(S,i);
   if(p==="hitobs"){ const h=S.snake[0], o=[...(S.obs||[])].sort((a,b)=>Math.abs(a[0]-h[0])+Math.abs(a[1]-h[1])-Math.abs(b[0]-h[0])-Math.abs(b[1]-h[1]))[0]; return o?greedyInput(S,o):null; }
@@ -883,11 +886,41 @@ function trainModel(examples){
 }
 
 /* =====================================================================
-   5. THE PAGE
+   5. PROJECTS: each game brings its rule menu, missions, engine, drawing and QA players
+   ===================================================================== */
+const PROJECTS={
+  snake:{key:"snake", he:"משחק הסנייק", icon:"snake", col:"#b05a00",
+    PH:SNAKE_PH, T:SNAKE_T, A:SNAKE_A, STAGES:SNAKE_STAGES, SOL:SNAKE_SOL, LEVELS:SNAKE_LEVELS,
+    newState:snakeNewState, engineStep:snakeEngineStep, newStats:snakeNewStats, addStats:snakeAddStats, doAct:snakeDoAct,
+    buildGameFile:snakeBuildGameFile, checkGameFile:snakeCheckGameFile, policyInput:snakePolicyInput,
+    plans:[["spin","careful","crash"],["greedy","careful","crash"],["careful","crash","careful"],["crash","careful","careful"],["hitobs","careful","careful","careful","careful"],["careful","hitobs","careful","careful","careful"],["crash","careful","careful","careful","careful"]],
+    cloneS:snakeCloneS, cloneST:snakeCloneST, renderBoard:()=>snakeRenderBoard(), renderMem:(a,b)=>snakeRenderMem(a,b), renderDesign:()=>snakeRenderDesign(),
+    renderControls:()=>snakeRenderControls(), startDemo:()=>snakeStartDemo(), interval:()=>Math.max(110, 560-S.speed*55),
+    journey:()=>JOURNEY, design0:()=>({name:"הנחש שלי",arena:"jungle",obs:null,color:"cyan",food:"apple"}), lead:"נבנה ביחד משחק סנייק, ונשלח אותו למסך.", sess:null}
+};
+let P=PROJECTS.snake;
+function newState(...a){ return P.newState(...a); }
+function engineStep(...a){ return P.engineStep(...a); }
+function newStats(){ return P.newStats(); }
+function addStats(...a){ return P.addStats(...a); }
+function doAct(...a){ return P.doAct(...a); }
+function buildGameFile(...a){ return P.buildGameFile(...a); }
+function checkGameFile(f){ return P.checkGameFile(f); }
+function policyInput(...a){ return P.policyInput(...a); }
+function cloneS(x){ return P.cloneS(x); }
+function cloneST(x){ return P.cloneST(x); }
+function renderBoard(){ return P.renderBoard(); }
+function renderMem(a,b){ return P.renderMem(a,b); }
+function renderDesign(){ return P.renderDesign(); }
+function renderControls(){ return P.renderControls(); }
+function startDemo(){ return P.startDemo(); }
+
+/* =====================================================================
+   6. THE PAGE
    ===================================================================== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D={name:"הנחש שלי",arena:"jungle",obs:null,color:"cyan",food:"apple"};
+let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D=P.design0();
 // the kid's work is saved per mission (and between visits); each mission starts from the one before it
 // ONE program per session: every mission shows the kid's program and adds to it. Nothing is saved between page loads.
 let PROG=[], SNAP={}, EDITED={}, QA=false;
@@ -905,7 +938,7 @@ function openLevel(lv, fresh, quiet){
   stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; openPh={};
   if(fresh && SNAP[lv.n]){ rules=withIds(SNAP[lv.n]); PROG=plain(rules); EDITED[lv.n]=false; }
   else { rules=withIds(viewFor(lv)); if(!EDITED[lv.n]) SNAP[lv.n]=plain(rules); }
-  if(lv.mode==="design" && fresh) D={name:"הנחש שלי",arena:"jungle",obs:null,color:"cyan",food:"apple"};
+  if(lv.mode==="design" && fresh) D=P.design0();
   ST=newStats(); newGame();
   $("#bStage").textContent=`${STAGES[lv.st].name} · משימה ${lv.n}`; $("#bTitle").textContent=lv.title;
   $("#nextBtn").hidden=true;
@@ -1001,7 +1034,7 @@ function renderCode(){
 $("#loopIc").innerHTML=glyph("every-step","width:18px;height:18px");
 
 /* level 1: design */
-function renderDesign(){
+function snakeRenderDesign(){
   $("#designArea").innerHTML=`<div class="dcard">
     <label class="label" for="dname">שם המשחק</label><input id="dname" maxlength="20" value="${esc(D.name)}">
     <span class="label">הזירה</span><div class="arenas">${Object.entries(ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 120 100" aria-hidden="true">${arenaPreview(k)}</svg><span>${a.he}</span></button>`).join("")}</div>
@@ -1132,7 +1165,7 @@ function step(){
   if(S.won){ stop(); overlay("ניצחת!", `${S.score} נקודות`); }
   return ev;
 }
-const interval=()=>Math.max(110, 560-S.speed*55);
+const interval=()=>P.interval();
 function restartTimer(){ if(timer){ clearInterval(timer); timer=setInterval(step, interval()); } }
 function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
 function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
@@ -1173,12 +1206,12 @@ function press(d){ const m=mode(); if(m!=="manual"&&m!=="collect"){ say("עכש�
   if(S.queue.length<2) S.queue.push(d); const b=document.querySelector(`.dp[data-d="${d}"]`); b.classList.add("hit"); setTimeout(()=>b.classList.remove("hit"),120); }
 document.querySelectorAll(".dp").forEach(b=>b.onclick=()=>press(b.dataset.d));
 document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT") return; const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); press(m); } });
-function renderControls(){ const auto=mode()==="auto"||mode()==="learned"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
+function snakeRenderControls(){ const auto=mode()==="auto"||mode()==="learned"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
 
 /* ---------- board ---------- */
 $("#axx").innerHTML=Array.from({length:W},(_,i)=>`<span>${i}</span>`).join("");
 $("#axy").innerHTML=Array.from({length:H},(_,i)=>`<span>${i}</span>`).join("");
-function renderBoard(){
+function snakeRenderBoard(){
   const C=10, AR=ARENAS[D.arena]; let s=arenaSVG(D.arena)+obstaclesSVG(D.arena, S.obs, obsLook());
   const [hx,hy]=S.snake[0];
   s+=`<rect x="${hx*C}" y="0" width="${C}" height="100" fill="${AR.guide}"/><rect x="0" y="${hy*C}" width="120" height="${C}" fill="${AR.guide}"/>`;
@@ -1205,7 +1238,7 @@ function overlay(t,sub){ $("#overlay").classList.toggle("show",!!t); if(t){ $("#
 let toastT; function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),1500); }
 
 /* ---------- memory, highlight, goals, Biti ---------- */
-function renderMem(first, prev={}){
+function snakeRenderMem(first, prev={}){
   const star='<svg width="13" height="13" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5"/></svg>';
   const items=[["נקודות",S.score,prev.score,star],["x",S.snake[0][0],prev.x,'<i style="background:#c2410c"></i>'],["y",S.snake[0][1],prev.y,'<i style="background:#1666b0"></i>'],["אורך",S.snake.length,prev.len,'<i style="background:#b4245b"></i>'],["מהירות",S.speed,prev.speed,'<i style="background:#0b6e7c"></i>']];
   $("#mem").innerHTML=items.map(([n,v,o,dot])=>{ const ch=!first&&o!==undefined&&o!==v;
@@ -1257,8 +1290,9 @@ function renderRail(){
   $("#path").innerHTML=STAGES.map((st,si)=>`<div class="rstage" style="--sc:${st.col}"><span class="rsl">${st.name}</span>${
     LEVELS.filter(l=>l.st===si).map(l=>`<button class="lv ${DONE.has(l.n)?"done":""} ${l===LV?"now":""}" type="button" data-lv="${l.n}" title="${l.n}. ${l.title}"><span class="dot">${l.n}</span><span class="hide">${l.title}</span></button>`).join("")
   }</div>`).join("");
-  $("#progN").textContent=DONE.size; $("#tubeCover").style.height=(100-DONE.size/9*100)+"%"; $("#snakeProg").textContent=`${DONE.size}/9`;
-  $("#rail").classList.toggle("gold",DONE.size===9);
+  const N=LEVELS.length; $("#progN").textContent=DONE.size; $("#progOf").textContent="/"+N; $("#tubeCover").style.height=(100-DONE.size/N*100)+"%";
+  document.querySelectorAll(".rbtn[data-proj]").forEach(b=>{ const pp=PROJECTS[b.dataset.proj], dn=pp===P?DONE:(pp.sess?pp.sess.DONE:new Set()); b.querySelector(".cp").textContent=`${dn.size}/${pp.LEVELS.length}`; });
+  $("#rail").classList.toggle("gold",DONE.size===N);
 }
 $("#path").addEventListener("click",e=>{ const b=e.target.closest("[data-lv]"); if(b) openLevel(LEVELS[b.dataset.lv-1]); });
 // landing: Biti, a demo snake that plays by itself, the 4 stages, start / continue
@@ -1270,10 +1304,10 @@ function showHome(prompt){
   $("#homeGo").textContent = DONE.size ? (nx?`בוא נמשיך! משימה ${nx.n}`:"שחק שוב!") : "בוא נתחיל!";
   $("#homeRestart").hidden=!DONE.size;
   $("#ljourney").innerHTML=STAGES.map((st,i)=>{ const ls=LEVELS.filter(l=>l.st===i), d=ls.filter(l=>DONE.has(l.n)).length;
-    return `<li style="--c:${st.col}"><span class="jn">${i+1}</span><span class="jd">${d}/${ls.length}</span><span class="ji">${glyph(JOURNEY[i][0],"width:20px;height:20px")}</span><b>${st.name}</b><small>${JOURNEY[i][1]}</small></li>`; }).join("");
+    return `<li style="--c:${st.col}"><span class="jn">${i+1}</span><span class="jd">${d}/${ls.length}</span><span class="ji">${glyph(P.journey()[i][0],"width:20px;height:20px")}</span><b>${st.name}</b><small>${P.journey()[i][1]}</small></li>`; }).join("");
   startDemo();
 }
-function startDemo(){
+function snakeStartDemo(){
   clearInterval(demoT); let g=newState(); const rs=withIds(SOL[8]()), lv=LEVELS[7];
   const draw=()=>{ let s=arenaSVG(D.arena)+obstaclesSVG(D.arena,g.obs);
     s+=`<g transform="translate(${g.food[0]*10+1} ${g.food[1]*10+1}) scale(.25)">${FOODS[D.food]}</g>`;
@@ -1290,7 +1324,7 @@ $("#homeGo").onclick=()=>closeHome(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]);
 $("#homeRestart").onclick=()=>closeHome(LEVELS[0]);
 
 /* =====================================================================
-   6. SELF-TEST (docs/QA.md). Open with #selftest.
+   7. SELF-TEST (docs/QA.md). Open with #selftest.
    ===================================================================== */
 function simRun(lv, rs, run, ST0, gi, ex0){
   const S0=newState(null, seedOf(gi||0)), st=ST0||newStats(), rr=withIds(rs), m = run.learned?"learned": lv.mode==="auto"?"auto":"manual", ex=[];
@@ -1302,15 +1336,15 @@ function simRun(lv, rs, run, ST0, gi, ex0){
   return {S:S0, ST:st, ex};
 }
 // can the kid still reach every goal from this moment, without restarting a running game?
-function cloneS(S){ return {...S, snake:S.snake.map(a=>[...a]), food:[...S.food], obs:(S.obs||[]).map(a=>[...a]), queue:[], rng:xorshift(S.steps*31+7)}; }
-function cloneST(st){ return {...st, dirs:new Set(st.dirs), picked:{...st.picked}, speedAt:[...st.speedAt]}; }
+function snakeCloneS(S){ return {...S, snake:S.snake.map(a=>[...a]), food:[...S.food], obs:(S.obs||[]).map(a=>[...a]), queue:[], rng:xorshift(S.steps*31+7)}; }
+function snakeCloneST(st){ return {...st, dirs:new Set(st.dirs), picked:{...st.picked}, speedAt:[...st.speedAt]}; }
 function canFinish(lv, S0, st0, rr){
   const allDone=st=>lv.goals.every(g=>g.test(st,D));
   let games=50;
-  for(const plan of [["spin","careful","crash"],["greedy","careful","crash"],["careful","crash","careful"],["crash","careful","careful"],["hitobs","careful","careful","careful","careful"],["careful","hitobs","careful","careful","careful"],["crash","careful","careful","careful","careful"]]){
+  for(const plan of P.plans){
     let S=cloneS(S0), st=cloneST(st0);
     for(const pol of plan){
-      for(let i=1;i<=400&&!S.over&&!S.won;i++){ const inp = pol==="spin" ? ["right","down","left","up"][i%4] : policyInput(pol,S,i);
+      for(let i=1;i<=400&&!S.over&&!S.won;i++){ const inp = policyInput(pol,S,i);
         addStats(st,S,engineStep(S,rr,lv,inp),"manual"); if(allDone(st)) return true; }
       if(!S.over&&!S.won) break;      // still running: restarting would not be fair
       S=newState(null, seedOf(++games));   // the game ended: a new one is what a kid does
@@ -1320,8 +1354,17 @@ function canFinish(lv, S0, st0, rr){
   return false;
 }
 function resetSession(){ PROG=[]; SNAP={}; EDITED={}; DONE=new Set(); }
+function useProject(k){
+  if(P.key===k && P.sess) return;
+  stop(); P.sess={PROG,SNAP,EDITED,DONE,D,lvN:LV&&LV.n};
+  P=PROJECTS[k]; PH=P.PH; T=P.T; A=P.A; STAGES=P.STAGES; SOL=P.SOL; LEVELS=P.LEVELS;
+  const ss=P.sess; if(ss){ ({PROG,SNAP,EDITED,DONE,D}=ss); } else { PROG=[]; SNAP={}; EDITED={}; DONE=new Set(); D=P.design0(); }
+  LV=LEVELS[((ss&&ss.lvN)||1)-1];
+  document.querySelector(".device").dataset.p=P.key;
+  document.querySelectorAll(".rbtn[data-proj]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.proj===P.key));
+}
 function selftest(){
-  QA=true; resetSession(); D={name:"הנחש שלי",arena:"jungle",obs:null,color:"cyan",food:"apple"};
+  QA=true; resetSession(); D=P.design0();
   const out=[], fail=[]; const ok=(c,msg)=>{ out.push((c?"PASS ":"FAIL ")+msg); if(!c) fail.push(msg); };
   const errs=[]; window.addEventListener("error",e=>errs.push(e.message));
   const heb=/[֐-׿]/, latin=/[A-Za-z]{2,}/;
