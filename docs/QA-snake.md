@@ -3,7 +3,7 @@
 System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 1141 of 1141 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 1139 of 1139 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -16,7 +16,7 @@ Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 mis
 | 5 | גדלים ונפסלים | Body grows; touch body → game over; points 10 → win | Variable (length), an end | Grows, ends on body, win at 10 |
 | 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | Obstacle does something, win in the arena |
 | 7 | הנחש מקבל מוח | Food-direction rules (autoplay) | A brain made of rules | Eats alone, 3 alone |
-| 8 | המרוץ נגד ביטי | Danger → turn safe, last in the brain; win rule 15 | Order: the last rule decides | Beat Biti in a race to 15 |
+| 8 | נחש זהיר | Danger → turn safe, last in the brain (▲▼ to check); win rule 15 | Order: the last rule decides | 15 points without crashing |
 | 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play (written brain switched off) | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
 
 Each mission has: intro, predict (except 1), hint, concept, nudges for known mistakes, win line, next button (Biti covers every step).
@@ -60,4 +60,5 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 |---|---|---|
 | `snake-mockup-freeze-1` | 320 / 320 | First freeze. From here: bug fixes only, each with a general check first (QA.md §7) |
 | `snake-mockup-freeze-2` | 330 / 330 | Mission 2 content fixed; C12 no ready answers, C13 no refused move between goals |
-| `snake-freeze-3` | 1141 / 1141 | Snake content complete: 4 arenas + painting, obstacles mission, race against Biti, send to the screen. Every content check runs per arena and on a painted map |
+| `snake-freeze-3` | 1141 / 1141 | Arenas + painting, obstacles mission, race against Biti, send to the screen |
+| `snake-freeze-4` | 1139 / 1139 | Race removed (not clear enough) → feature plan `docs/features/race-against-biti.md`; mission 8 back to "נחש זהיר" with ▲▼ order and check O1 |

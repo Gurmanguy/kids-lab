@@ -74,7 +74,7 @@ Rules for the flow:
 | G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
 | S1 The game file | For every mission × arena: the file sent to the screen passes the device's own checks (contracts/game-format.md §3) and the same game always makes the same file. The checker itself refuses broken files (too many rules, unknown ids, empty rule, obstacle in the start zone, too big, wrong version) |
 | S2 Sending | Connected: the file is sent with every rule and "got it" shows on the screen. Not connected: nothing is sent and Biti says why. A rule with no action is not sent and Biti says what to fix |
-| R1/R2 Races (when a mission is a race) | The opponent's brain and score are on screen. The idea the race teaches must decide it: the right answer wins most games (≥3/8) and more often than the opponent's mistake |
+| O1 Order lessons | A mission that teaches order: the right order reaches the goal in most games (≥ 3 of 8 per arena) and more often than the wrong order |
 | P7 Goal card on mission change | "Next mission": the goal card shows big in the middle, tasks light up, then it returns. Jumping from the rail (or restarting): the card stays in place with a short yellow border |
 
 ## 5. How to run
