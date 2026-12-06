@@ -30,3 +30,4 @@ Kept simple on purpose: one line of JSON per message, one request at a time.
 ## 4. Open points for Day 1
 - Is the board's USB port native USB (CDC) or a USB-to-serial chip? This changes only the port setup, not the messages.
 - The time a 16 KB file takes in practice (target: under 2 seconds).
+- Browsers without Web Serial (Safari, Firefox): a download + USB-drive fallback is **on hold until the screen arrives** (decided).
