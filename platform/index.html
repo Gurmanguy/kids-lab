@@ -723,8 +723,8 @@ const SNAKE_SOL={
   1:()=>[],
   2:()=>[R("press_up","turn_up"),R("press_right","turn_right")],
   3:()=>[...SNAKE_SOL[2](),R("press_down","turn_down"),R("press_left","turn_left")],
-  4:()=>[...SNAKE_SOL[3](),R("touch_food","score_add","food_new")],
-  5:()=>[...SNAKE_SOL[3](),R("touch_food","score_add","food_new","grow"),R("touch_body","game_over"),Rn("score_at",10,"win")],
+  4:()=>[...SNAKE_SOL[3](),R("touch_food","score_add","food_new"),Rn("score_at",5,"win")],
+  5:()=>[...SNAKE_SOL[3](),R("touch_food","score_add","food_new","grow"),Rn("score_at",5,"win"),R("touch_body","game_over")],
   6:()=>[...SNAKE_SOL[5](),R("touch_obstacle","game_over")],
   7:()=>[...SNAKE_SOL[6](),...BRAIN4()],
   8:()=>[...SNAKE_SOL[6]().map(r=>r.do.includes("win")?{...r,n:15}:r),...BRAIN4(),R("danger_ahead","turn_safe")],
@@ -767,30 +767,30 @@ const SNAKE_LEVELS=[
 
  { n:4, st:1, title:"אוכלים", mode:"manual",
    concept:"המחשב לא רואה אוכל. הוא משווה מספרים: אם המקום של הראש שווה למקום של האוכל, הראש נוגע באוכל.",
-   intro:"הראש עובר על האוכל ולא קורה כלום. בנה כלל: כאשר הראש נוגע באוכל, אז נקודה ואוכל חדש.",
+   intro:"הראש עובר על האוכל ולא קורה כלום. בנה כלל לאכילה, ותן ניצחון ב-5 נקודות.",
    predict:{q:"מה יקרה כשהראש יגיע לאוכל?",opts:[{t:"יקבל נקודה",id:"point"},{t:"יעבור דרכו",id:"none"}],right:"none",
             check:ST=>ST.maxScore>0?"point":"none", policy:"greedy", steps:40},
-   hint:"גרור ״הראש נוגע באוכל״ לאזור ״כשנוגעים״. לתוכו: ״נקודות +1״ ואחר כך ״אוכל חדש״.",
-   win:"הנחש אוכל! כאשר הראש נוגע באוכל, הוא מקבל נקודה והאוכל קופץ.",
-   phases:["press","move","touch"], palette:{when:["touch_food"],do:["score_add","food_new"]}, newIds:["touch_food","score_add","food_new"],
-   goals:[{t:"קיבלת נקודה",test:ST=>ST.maxScore>=1},{t:"האוכל קופץ למקום חדש",test:ST=>ST.foodMoved>=1},{t:"3 נקודות",test:ST=>ST.maxScore>=3}],
+   hint:"״הראש נוגע באוכל״ עם ״נקודות +1״ ו״אוכל חדש״. אחר כך ״נקודות מגיעות ל-5״ עם ״ניצחון״.",
+   win:"הנחש אוכל ומנצח! בנית משחק עם מטרה.",
+   phases:["press","move","touch","check"], palette:{when:["touch_food","score_at"],do:["score_add","food_new","win"]}, newIds:["touch_food","score_add","food_new","score_at","win"],
+   goals:[{t:"קיבלת נקודה",test:ST=>ST.maxScore>=1},{t:"האוכל קופץ למקום חדש",test:ST=>ST.foodMoved>=1},{t:"ניצחון ב-5 נקודות",test:ST=>ST.winAt===5}],
    nudges:[{when:(ev,S,ST,rules)=>ev.ate&&!rules.some(r=>r.when==="touch_food"&&r.do.length),t:"הראש עבר על האוכל ולא קרה כלום. אין כלל ל״הראש נוגע באוכל״."},
-           {when:(ev,S)=>ev.ate&&!ev.foodMoved&&ev.fired.length,t:"קיבלת נקודה, אבל האוכל נשאר במקום. מה חסר בכלל?"}],
+           {when:(ev,S)=>ev.ate&&!ev.foodMoved&&ev.fired.length,t:"קיבלת נקודה, אבל האוכל נשאר במקום. מה חסר בכלל?"},
+           {when:(ev,S)=>ev.win&&S.score<5,t:"ניצחת לפני 5. לחץ על המספר בכלל ושנה ל-5."}],
    qa:{runs:[{policy:"greedy",steps:150}]} },
 
  { n:5, st:1, title:"גדלים ונפסלים", mode:"manual", msg:"יותר מהר!", focus:["touch_food"],
    concept:"משתנה הוא קופסה עם שם שזוכרת מספר. ״אורך״ זוכר כמה חלקים יש לנחש. כשהראש פוגש את הגוף, המשחק נגמר.",
-   intro:"הנחש לא גדל, ואין סוף או ניצחון. תן לו לגדול, לסיים כשהראש נוגע בגוף, ולנצח ב-10.",
+   intro:"הנחש לא גדל, ואפשר לעבור דרך הגוף. תן לו לגדול, ולסיים את המשחק כשהראש נוגע בגוף.",
    predict:{q:"מה יקרה כשהראש יגיע לאוכל?",opts:[{t:"יגדל ויקבל נקודה",id:"grow"},{t:"רק יקבל נקודה",id:"point"}],right:"point",
             check:ST=>ST.grewOnEat>0?"grow":"point", policy:"greedy", steps:40},
-   hint:"״הגוף גדל ב-1״ לכלל האוכל. ״הראש נוגע בגוף״ עם ״סוף המשחק״. ״נקודות מגיעות ל-״ 10 עם ״ניצחון״.",
-   win:"עכשיו זה משחק אמיתי: הנחש גדל, אפשר להיפסל ואפשר לנצח!",
-   phases:["press","move","touch","check"], palette:{when:["touch_body","score_at"],do:["grow","game_over","win","speed_up","message"]}, newIds:["grow","touch_body","game_over","win"],
-   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1},{t:"ניצחון ב-10 נקודות",test:ST=>ST.winAt===10}],
+   hint:"״הגוף גדל ב-1״ לכלל האוכל. ״הראש נוגע בגוף״ עם ״סוף המשחק״.",
+   win:"עכשיו זה משחק אמיתי: הנחש גדל, ואפשר להיפסל!",
+   phases:["press","move","touch","check"], palette:{when:["touch_body"],do:["grow","game_over","speed_up","message"]}, newIds:["grow","touch_body","game_over"],
+   goals:[{t:"הנחש גדל כשהוא אוכל",test:ST=>ST.grewOnEat>=1},{t:"המשחק נגמר כשהראש נוגע בגוף",test:ST=>ST.overBody>=1}],
    nudges:[{when:(ev)=>ev.ate&&!ev.grew,t:"הנחש קיבל נקודה אבל לא גדל. גרור ״הגוף גדל ב-1״ לכלל של האוכל."},
-           {when:(ev)=>ev.hitBody&&!ev.over,t:"הראש עבר דרך הגוף והמשחק ממשיך. איזה כלל חסר?"},
-           {when:(ev,S)=>ev.win&&S.score<10,t:"ניצחת, אבל לפני 10 נקודות. לחץ על המספר בכלל ושנה ל-10."}],
-   qa:{runs:[{policy:"crash",steps:120},...Array(5).fill({policy:"careful",steps:700})]} },
+           {when:(ev)=>ev.hitBody&&!ev.over,t:"הראש עבר דרך הגוף והמשחק ממשיך. איזה כלל חסר?"}],
+   qa:{runs:[{policy:"crash",steps:200}]} },
 
  { n:6, st:1, title:"מכשולים", mode:"manual",
    concept:"המשחק זוכר רשימה של מקומות שיש בהם מכשול. ״הראש נוגע במכשול״ בודק אם המקום של הראש נמצא ברשימה.",
@@ -800,11 +800,11 @@ const SNAKE_LEVELS=[
    hint:"גרור ״הראש נוגע במכשול״ ל״כשנוגעים״, ולתוכו ״סוף המשחק״ או ״נקודות -1״.",
    win:"המכשולים אמיתיים עכשיו! הזירה שלך היא חלק מהמשחק.",
    phases:["press","move","touch","check"], palette:{when:["touch_obstacle"],do:["game_over","score_sub"]}, newIds:["touch_obstacle","score_sub"],
-   goals:[{t:"נגיעה במכשול עושה משהו",test:ST=>ST.obsHandled>=1},{t:"ניצחון בזירה",test:ST=>ST.wins>=1}],
+   goals:[{t:"נגיעה במכשול עושה משהו",test:ST=>ST.obsHandled>=1}],
    nudges:[{when:(ev)=>ev.hitObs&&!ev.obsHandled,t:"הראש עבר דרך המכשול. איזה כלל חסר?"}],
    // the kid may choose either answer: both must keep this mission and every later one playable
    alts:[rs=>rs.map(r=>r.when==="touch_obstacle"?{...r,do:["score_sub"]}:r)],
-   qa:{runs:[{policy:"hitobs",steps:80},...Array(5).fill({policy:"careful",steps:700})]} },
+   qa:{runs:[{policy:"hitobs",steps:120}]} },
 
  { n:7, st:2, title:"הנחש מקבל מוח", mode:"auto",
    concept:"עכשיו הנחש משחק לבד. בכל צעד ״המוח״ בודק איפה האוכל, ומחליט לאן לפנות. אלה כללים שאתה כותב.",
@@ -1010,6 +1010,7 @@ function whAddStats(ST, S, ev, mode){
   if(ev.away){ ST.away+=ev.away; if(ev.lifeLost&&ev.tap!=="bomb") ST.lostLives++; }
   if(ev.over){ ST.rounds++; if(S.lives===0) ST.overLives++; if(ev.timeUp) ST.overTime++; }
   if(ev.win){ ST.rounds++; ST.wins++; ST.winAt=S.score; ST.winN=ev.winN; }
+  if(ev.timeUp) ST.timeUpScore=Math.max(ST.timeUpScore||0,S.score);
   if(ev.faster) ST.fasters++; if(ev.msg) ST.msgs++; if(ev.timeAdd) ST.timeAdds++; if(ev.ownFired) ST.ownFired++;
   ST.maxScore=Math.max(ST.maxScore,S.score);
 }
@@ -1019,10 +1020,10 @@ const WH_SOL={
   1:()=>[],
   2:()=>[R("tap_mole","mole_hide")],
   3:()=>[R("tap_mole","mole_hide","score_add")],
-  4:()=>[...WH_SOL[3](),R("time_up","game_over"),Rn("score_at",10,"win")],
+  4:()=>[...WH_SOL[3](),R("time_up","game_over")],
   5:()=>[...WH_SOL[4](),R("tap_empty","score_sub"),R("mole_away","life_sub"),R("lives_at","game_over")],
   6:()=>[...WH_SOL[5](),R("tap_gold","mole_hide","score_add5"),R("tap_bomb","mole_hide","life_sub")],
-  7:()=>[...WH_SOL[6]().map(r=>r.do.includes("win")?{...r,n:15}:r),Rn("every_n",10,"faster")],
+  7:()=>[...WH_SOL[6](),Rn("every_n",10,"faster"),Rn("score_at",15,"win")],
   8:()=>[...WH_SOL[7](),R("mole_up","message")]
 };
 const WH_LEVELS=[
@@ -1064,16 +1065,16 @@ const WH_LEVELS=[
 
  { n:4, st:2, title:"נגד השעון", mode:"manual", useTime:true,
    concept:"שעון עצר סופר אחורה בכל צעד. כשהוא מגיע לאפס, קורה האירוע ״הזמן נגמר״.",
-   intro:"יש שעון, אבל כשהוא נגמר לא קורה כלום, ואין ניצחון. תן לזמן לסיים, ונצח ב-10.",
+   intro:"יש שעון, אבל כשהוא נגמר לא קורה כלום. תן לזמן לסיים את המשחק, ונסה להגיע ל-10 לפני כן.",
    predict:{q:"מה יקרה כשהזמן ייגמר?",opts:[{t:"המשחק ייגמר",id:"over"},{t:"נמשיך לשחק",id:"keep"}],right:"keep",
             check:ST=>ST.overTime?"over":"keep", policy:"idle", steps:320},
-   hint:"״הזמן נגמר״ עם ״סוף המשחק״. ״נקודות מגיעות ל-10״ עם ״ניצחון״.",
-   win:"משחק אמיתי: יש שעון, יש סוף ויש ניצחון!",
-   phases:["tap","moles","time","check"], palette:{when:["time_up","score_at"],do:["game_over","win"]}, newIds:["time_up","game_over","win"],
-   goals:[{t:"הזמן נגמר ← סוף המשחק",test:ST=>ST.overTime>=1},{t:"ניצחון ב-10 נקודות",test:ST=>ST.winN===10}],
+   hint:"גרור ״הזמן נגמר״ ל״הזמן״, ולתוכו ״סוף המשחק״.",
+   win:"משחק אמיתי: יש שעון ויש סוף!",
+   phases:["tap","moles","time","check"], palette:{when:["time_up"],do:["game_over"]}, newIds:["time_up","game_over"],
+   goals:[{t:"הזמן נגמר ← סוף המשחק",test:ST=>ST.overTime>=1},{t:"10 נקודות לפני שהזמן נגמר",test:ST=>ST.timeUpScore>=10}],
    nudges:[{when:(ev)=>ev.timeUp&&!ev.over,t:"הזמן נגמר והמשחק ממשיך. איזה כלל חסר?"},
-           {when:(ev,S)=>ev.win&&ev.winN<10,t:"ניצחת לפני 10. לחץ על המספר בכלל ושנה ל-10."}],
-   qa:{runs:[{policy:"idle",steps:320},{policy:"tapper",steps:400}]} },
+           {when:(ev,S)=>ev.timeUp&&ev.over&&S.score<10,t:"הזמן נגמר לפני 10 נקודות. נסה שוב, מהר יותר!"}],
+   qa:{runs:[{policy:"tapper",steps:400}]} },
 
  { n:5, st:2, title:"פספוסים", mode:"manual", useTime:true, useLives:true,
    concept:"״לבבות״ הוא עוד משתנה. כל פספוס מוריד ממנו, וכשהוא מגיע לאפס המשחק נגמר.",
@@ -1086,7 +1087,7 @@ const WH_LEVELS=[
    goals:[{t:"חור ריק ← נקודה פחות",test:ST=>ST.emptyCost>=1},{t:"חפרפרת בורחת ← לב פחות",test:ST=>ST.lostLives>=1},{t:"הלבבות נגמרו ← סוף המשחק",test:ST=>ST.overLives>=1}],
    nudges:[{when:(ev)=>ev.tap==="empty"&&!ev.lost,t:"נגעת בחור ריק בלי מחיר. איזה כלל חסר?"},
            {when:(ev)=>ev.away&&!ev.lifeLost,t:"חפרפרת ברחה ולא קרה כלום. מה צריך לקרות?"}],
-   qa:{runs:[{policy:"misser",steps:400},{policy:"idle",steps:400}]} },
+   qa:{runs:[{policy:"sloppy",steps:400}]} },
 
  { n:6, st:2, title:"חפרפרות מיוחדות", mode:"manual", useTime:true, useLives:true, specials:true,
    concept:"יש כמה סוגים. לכל סוג יש אירוע משלו, וכך המשחק מגיב אחרת לכל אחד.",
@@ -1101,14 +1102,14 @@ const WH_LEVELS=[
            {when:(ev)=>ev.tap==="bomb"&&!ev.lifeLost,t:"נגעת בפצצה בלי מחיר. מה היא צריכה לעשות?"}],
    qa:{runs:[{policy:"gold",steps:400},{policy:"bomber",steps:400}]} },
 
- { n:7, st:2, title:"יותר מהר", mode:"manual", useTime:true, useLives:true, specials:true, focus:["score_at"],
+ { n:7, st:2, title:"יותר מהר", mode:"manual", useTime:true, useLives:true, specials:true,
    concept:"לולאה של זמן: כל כמה שניות קורה אותו דבר שוב. כך המשחק נהיה קשה יותר לאט לאט.",
-   intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ושנה את הניצחון ל-15.",
+   intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ותן ניצחון ב-15 נקודות.",
    predict:{q:"מה יקרה אחרי 10 שניות?",opts:[{t:"החפרפרות יאיצו",id:"fast"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.fasters?"fast":"none", policy:"tapper", steps:150},
-   hint:"גרור ״כל 10 שניות״ ל״הזמן״, ולתוכו ״חפרפרות מהירות יותר״. לחץ על המספר בכלל הניצחון עד 15.",
-   win:"המשחק מאיץ לבד! לולאת זמן עושה אותו מאתגר.",
-   phases:["tap","moles","time","check"], palette:{when:["every_n"],do:["faster","message"]}, newIds:["every_n","faster"],
+   hint:"גרור ״כל 10 שניות״ עם ״חפרפרות מהירות יותר״. אחר כך ״נקודות מגיעות ל-15״ עם ״ניצחון״.",
+   win:"המשחק מאיץ לבד ויש לו ניצחון! לולאת זמן עושה אותו מאתגר.",
+   phases:["tap","moles","time","check"], palette:{when:["every_n","score_at"],do:["faster","win","message"]}, newIds:["every_n","faster","score_at","win"],
    goals:[{t:"החפרפרות מהירות יותר",test:ST=>ST.fasters>=1},{t:"ניצחון ב-15 נקודות",test:ST=>ST.winN===15}],
    nudges:[{when:(ev,S)=>ev.win&&ev.winN<15,t:"עצרת לפני 15. שנה את המספר בכלל הניצחון ל-15."}],
    qa:{runs:Array(4).fill({policy:"tapper",steps:400})} },
@@ -1149,6 +1150,7 @@ function whCheckGameFile(f){
 function whPolicyInput(p, S, i){
   const up=(r,k)=>S.moles.find(m=>m.age>=r && (k?k(m):m.kind!=="bomb"));
   if(p==="tapper"){ const m=up(6); return m?m.hole:null; }
+  if(p==="sloppy"){ if(i%8===0){ const e=[...Array(WC*WRW).keys()].find(h=>!S.moles.some(m=>m.hole===h)); if(e!=null) return e; } return null; }
   if(p==="slow"){ const m=up(12); return m?m.hole:null; }
   if(p==="misser"){ if(i%12===0){ const e=[...Array(WC*WRW).keys()].find(h=>!S.moles.some(m=>m.hole===h)); if(e!=null) return e; } const m=up(6); return m?m.hole:null; }
   if(p==="bomber"){ const b=up(4,m=>m.kind==="bomb"); if(b) return b.hole; const m=up(6); return m?m.hole:null; }
@@ -1174,7 +1176,7 @@ const PROJECTS={
     uiPressTest:(ok,tag)=>{ document.querySelector('.dp[data-d="up"]').click(); ok(S.queue[0]==="up", tag+" P1 arrow button queues a press"); },
     uiDesignTest:(ok,tag)=>snakeUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-color="${sd.color}"]`).click(); document.querySelector(`[data-food="${sd.food}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:null, touchTargets:()=>[["arrow buttons",800*0.115]]},
+    qaConfigs:null, touchTargets:()=>[["arrow buttons",800*0.115]], c17:["careful","crash","greedy","hitobs","spin"]},
   whack:{key:"whack", he:"תפוס את החפרפרת", icon:"mole", col:"#8b5a2b",
     PH:WH_PH, T:WH_T, A:WH_A, STAGES:WH_STAGES, SOL:WH_SOL, LEVELS:WH_LEVELS,
     newState:whNewState, engineStep:whEngineStep, newStats:whNewStats, addStats:whAddStats, doAct:whDoAct,
@@ -1200,7 +1202,7 @@ const PROJECTS={
       $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:()=>[{key:"garden",arena:"garden",obs:null}], touchTargets:()=>[["holes",800*0.62/WC]]}
+    qaConfigs:()=>[{key:"garden",arena:"garden",obs:null}], touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"]}
 };
 const P_ORDER=["whack","snake"];
 let P=PROJECTS.snake;
@@ -1876,6 +1878,13 @@ function projectQA(ok){
         if(S0.over||S0.won) continue;
         if(!canFinish(lv,S0,st0,rr)) dead++; }
       ok(dead===0, tag+` C11 no dead ends: from 40 random moments the kid can still finish without restarting (${dead} dead ends)`); }
+    // C17 all the goals of a mission can be reached in ONE game by some way of playing (never "win, then lose on purpose in another game")
+    if(lv.mode==="manual"){ const skey=r=>r.when+">"+r.do.join(","), sk=new Set(lv.starter().map(skey)), rr=withIds(lv.solution()).map(r=>({...r,own:!sk.has(skey(r))}));
+      let one=false, tried=[];
+      for(const pol of P.c17){ for(let g=0; g<6 && !one; g++){ const S0=newState(null,seedOf(300+g)), st=newStats(); if(lv.qa.send) st.sent=1;
+          for(let i=1;i<=2000&&!S0.over&&!S0.won;i++){ const ev=engineStep(S0,rr,lv,lv.mode==="auto"?null:policyInput(pol,S0,i)); addStats(st,S0,ev,lv.mode); if(lv.goals.every(gl=>gl.test(st,D))){ one=true; break; } }
+          if(lv.goals.every(gl=>gl.test(st,D))) one=true; } if(one) break; tried.push(pol); }
+      ok(one, tag+" C17 all goals can be reached in one game"+(one?"":" (no way of playing does it; tried "+tried.join(",")+")")); }
     // C9/C10 across all missions: every value of every number the kid can change
     lv.solution().forEach((r,ri)=>{ const ns=T[r.when].ns; if(!ns) return; const orig=r.n??T[r.when].n;
       for(const v of ns){ const alt=lv.solution().map((x,xi)=>xi===ri?{...x,n:v}:x), res=play(alt, lv.solDesign||startD, null, true), all=res.every(Boolean);
