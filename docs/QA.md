@@ -73,6 +73,10 @@ Rules for the flow:
 | P6 No errors | The browser console has no errors after clicking everything |
 | A1 Arenas and maps | For every arena (and the fullest map a kid can paint): the start zone and first food are clear, every free cell can be reached, the obstacle count is within limits. **All content checks run once per arena and once on a painted map**, so a design choice in mission 1 can never break a later mission |
 | P8 Painting | Painting adds and removes obstacles in the game; the start row, the food, closing off an area and going over the limit are refused; "back to the arena" and "clear" work |
+| P9 Projects | Switching projects (rail buttons, landing tabs) opens the other project with its own screen, and each project keeps its own work |
+| TT1 Touch targets | Every touchable thing on the device is at least 75 px (Snake's arrow buttons, Whack-a-Mole's holes) |
+| FC1 Fair chance | When a game places things at random, every place gets its turn: over a long round every hole gets moles, none more than 3× another |
+| U1 Play first | A mission that hands over a ready game to play and read shows its rules open and read-only (no ×, no ▲▼); it is not a mission where the kid builds, so C5 doesn't apply |
 | G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
 | S1 The game file | For every mission × arena: the file sent to the screen passes the device's own checks (contracts/game-format.md §3) and the same game always makes the same file. The checker itself refuses broken files (too many rules, unknown ids, empty rule, obstacle in the start zone, too big, wrong version) |
 | S2 Sending | Connected: the file is sent with every rule and "got it" shows on the screen. Not connected: nothing is sent and Biti says why. A rule with no action is not sent and Biti says what to fix |

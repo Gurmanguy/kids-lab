@@ -1,0 +1,46 @@
+# Whack-a-Mole rules v0.1 (draft)
+
+What the platform sends and what the device runs for **תפוס את החפרפרת**. Same idea as `snake-rules.md`: a fixed template on the device, the kid's rules as data. The reference engine is `whEngineStep` in `platform/index.html`; the C++ player must behave the same for the same file, seed and taps.
+
+## 1. The board and the clock
+- **4 × 3 holes**, numbered 0–11 left to right, top to bottom. On the device each hole is about 124 px wide (touch targets ≥ 75 px).
+- **A step is 0.1 s.** Moles stay up `upSteps` steps (starts at 14 = 1.4 s); a new mole pops every `gap` + random(0–3) steps (`gap` starts at 9).
+- A round: **30 s** (300 steps) when the mission uses time, **3 lives** when it uses lives.
+- Special moles (from mission 6): each pop is gold 20%, bomb 20%, mole 60%. Bombs that hide by themselves cost nothing.
+- Every pop comes from the seed (xorshift32), so the same seed and taps always give the same round.
+
+## 2. The step: fixed phases
+| # | Phase | Hebrew | What runs |
+|---|---|---|---|
+| 1 | Tap | כשנוגעים בחור | The tap of this step (if any): `tap_mole` / `tap_gold` / `tap_bomb` on a mole of that kind, `tap_empty` on an empty hole |
+| 2 | Moles | החפרפרות | Built in: moles age and hide (`mole_away` for each that got away), a new mole may pop (`mole_up`) |
+| 3 | Time | הזמן | The clock goes down; `every_n` every N seconds; `time_up` when it reaches 0 |
+| 4 | Checks | בדיקות | `score_at` when the score first reaches N; `lives_at` when lives first reach 0 |
+
+Inside a phase, rules run top to bottom. "The mole" in an action is the one the event was about (the tapped one, the one that popped, the one that got away).
+
+## 3. WHEN (triggers)
+| ID | Hebrew | Phase |
+|---|---|---|
+| `tap_mole`, `tap_empty`, `tap_gold`, `tap_bomb` | נוגעים בחפרפרת / בחור ריק / בזהב / בפצצה | 1 |
+| `mole_up`, `mole_away` | חפרפרת קופצת / בורחת | 2 |
+| `every_n` (N = 5, 10 s), `time_up` | כל N שניות / הזמן נגמר | 3 |
+| `score_at` (N = 5, 10, 15, 20), `lives_at` | נקודות מגיעות ל-N / הלבבות נגמרים | 4 |
+
+## 4. DO (actions)
+| ID | Hebrew | What it does | In the file |
+|---|---|---|---|
+| `mole_hide` | החפרפרת נעלמת | Hides "the mole" | `["mole_hide"]` |
+| `mole_new` | חפרפרת חדשה | Pops a mole in a random free hole now | `["mole_new"]` |
+| `score_add` | נקודות +1 / +5 | Adds points (0–999) | `["score_add",1]` or `["score_add",5]` |
+| `score_sub` | נקודות −1 | Never below 0 | `["score_sub",1]` |
+| `life_sub` | לב −1 | Never below 0 | `["life_sub",1]` |
+| `time_add` | זמן +5 | Adds 5 seconds | `["time_add",5]` |
+| `faster` | חפרפרות מהירות יותר | Moles stay 0.3 s less (≥ 0.6 s) and pop more often | `["faster"]` |
+| `message`, `game_over`, `win` | as in Snake | | |
+
+## 5. The game file
+As `game-format.md`, with `"template": "whack"` and `design: { arena, character, holes:[4,3], time:30, lives:3 }`. Arenas: `garden`, `beach`, `ship`, `space`. Characters: `mole`, `robot`, `alien`. Rules ≤ 24, 1–3 actions each.
+
+## 6. Missions
+See `projects/whack-a-mole/plan.md` (8 missions) and the reference flows in `platform/index.html`. Mission 1 lets the kid **play a ready game and read its rules** (read-only) before building it himself from mission 2.

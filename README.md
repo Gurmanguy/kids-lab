@@ -24,6 +24,6 @@ A platform where kids aged 8–12 learn to code and to work with AI by building 
 4. `docs/04-ARCHITECTURE.md`, `docs/01-DEVICE-CONSTRAINTS.md`, `docs/02-GUIDELINES.md`, `docs/03-DESIGN-SYSTEM.md`
 
 ## Status
-- Snake content complete and frozen (`snake-freeze-5`, QA 1153/1153).
-- Next: Whack-a-Mole (`projects/whack-a-mole/plan.md`).
+- Two projects in the system: **Whack-a-Mole** (first project, 8 missions) and **Snake** (9 missions). `#w=N` / `#lv=N` open a mission.
+- Frozen: `whack-freeze-1` (QA 1596/1596 for the whole platform). Logs: `projects/*/QA-log.md`.
 - Hardware: Waveshare ESP32-S3-Touch-LCD-5 (800×480, touch) on its way; the USB fallback decision waits for it.
