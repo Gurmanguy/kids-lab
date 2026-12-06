@@ -3,7 +3,7 @@
 System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 397 of 397 checks** (`design/platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 964 of 964 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -42,6 +42,8 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 | C14 | Moving to mission 3 did not show the finished mission 2: each mission kept its own copy, saved the first time it was opened (a peek ahead froze an empty copy), and the browser kept old saves | New check C14 (failed in all missions 2→9 first). Fix: one program per session that every mission shows and adds to; skipped missions are filled in for that view only; nothing saved between page loads |
 | P3 | The message tile stuck out of its rule box (missions 6–9) | New automatic check P3 (failed on the old layout first); the THEN box now grows to fit |
 | C14 | A skipped mission 5 brought back its message as "כל הכבוד!" instead of "יותר מהר!" | The text is part of the rule in the reference answer |
+| A1/C2 | With arenas, missions 7 and 9 couldn't be finished in the desert and space: the first food was always at (8,2), right behind a pillar, and every game had the same seed | First food and each game come from their own seed; goals that add up may take several games (restart only after a game ended) |
+| C16 | On a dense painted map the self-playing snake could circle forever (mission 8) | New check C16 (failed on the old safe-turn first). `turn_safe` sometimes takes another safe way |
 | P5 | Home and prompt buttons did nothing; reset only reset rules | Home screen with both projects (prompt is locked until Snake is done); "start the mission again" resets rules, game, goals, guess and Biti |
 
 ## Still needs a person (manual checks)

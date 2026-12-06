@@ -41,6 +41,8 @@ Rules for the flow:
 | C12 No ready answers | A mission starts **only** with what the kid built in earlier missions. No example rule, no half-built rule of the new idea. The kid builds every new part |
 | C13 No refused move between goals | For goals reached by a press (or tap, flap…): after reaching any one of them, pressing for any other one works right away. The game never refuses the obvious next step (e.g. goals "turn up" and "turn down" fail, because from up, down is refused) |
 | C14 Continuity | What the kid built in a mission is exactly what the next mission starts with (his own rules, numbers and texts), even if he peeked at later missions before finishing. A page load always starts fresh (no saved state between visits) |
+| C15 Choices never break later missions | When a mission lets the kid choose between answers (e.g. obstacle → game over **or** points −1), every choice keeps this mission and all later ones finishable |
+| C16 Self-play never gets stuck | A game that plays by itself never runs 400 steps without progress while the game is still on (4 long games per mission) |
 
 ## 3. Building checks (does every build option work?)
 
@@ -66,6 +68,9 @@ Rules for the flow:
 | P4 Icons | No icon is clipped at any size used (tile 22px, phase badge 18px, panel 24px) |
 | P5 Navigation | Every rail mission opens its mission; the project and home buttons open their screens |
 | P6 No errors | The browser console has no errors after clicking everything |
+| A1 Arenas and maps | For every arena (and the fullest map a kid can paint): the start zone and first food are clear, every free cell can be reached, the obstacle count is within limits. **All content checks run once per arena and once on a painted map**, so a design choice in mission 1 can never break a later mission |
+| P8 Painting | Painting adds and removes obstacles in the game; the start row, the food, closing off an area and going over the limit are refused; "back to the arena" and "clear" work |
+| G1 Obstacle look | Grey before the mission that teaches them, glowing in it until the rule exists, normal after |
 | P7 Goal card on mission change | "Next mission": the goal card shows big in the middle, tasks light up, then it returns. Jumping from the rail (or restarting): the card stays in place with a short yellow border |
 
 ## 5. How to run

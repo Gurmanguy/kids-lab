@@ -29,15 +29,17 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 | `startLength` | אורך התחלה | 2–5 | 3 |
 | `walls` | קירות | off (the snake comes out the other side) / on (the board edge blocks the snake) | **off**. The kid adds walls by turning them on, then adds a `touch_wall` rule to decide what happens *(decided)* |
 | `controls` | שליטה | D-pad + swipe (both always work) | — |
-| `obstacles` | המכשולים שלי | Tiles the kid paints on the board (see §2.1) | none |
+| `arena` | הזירה | `jungle` (ג׳ונגל, trees), `desert` (מקדש במדבר, pillars), `neon` (עיר ניאון, neon blocks), `space` (חלל, asteroids): the background and a ready obstacle layout (§2.1) | `jungle` |
+| `obstacles` | המכשולים שלי | The arena's layout, changed tile by tile by the kid (§2.1) | the arena's layout |
 
 ### 2.1 Obstacles: the kid builds the map
-In the design section, the kid opens a small board editor and taps tiles to place or remove **obstacles**. They are drawn as walls (brick symbol, gray, from the symbol dictionary).
-- Up to **20** obstacle tiles. This keeps the device within its limit of 64 things on the board: snake up to 40, food 1, obstacles 20.
+In mission 1 the kid picks an **arena**, which comes with its own obstacle layout (8 tiles), drawn in the arena's style: trees, temple pillars, neon blocks or asteroids. With "צייר מכשולים" he taps board tiles to add or remove obstacles; "חזרה לזירה" restores the layout, "נקה" clears it.
+- Up to **12** obstacle tiles in the editor (the file format allows 20; the device limit is 64 things: snake up to 40, food 1, obstacles 20).
+- A tile that would close off part of the board is refused, so every free tile can always be reached.
+- **How they look:** missions 2–5 grey and see-through (the snake passes over them), mission 6 they glow until the kid writes a `touch_obstacle` rule, then normal.
 - The **start zone** stays clear: the tiles under the starting snake and the 2 tiles in front of its head (§10.1). The editor won't let the kid paint there, so the game can always start.
 - Food is never placed on an obstacle.
 - Touching an obstacle fires `touch_obstacle`. Like the body, **nothing happens unless the kid adds a rule** (for example "כשהראש נוגע במכשול → סוף המשחק" or "→ נקודות −1").
-- Ready-made shapes to start from: empty, a box in the middle, two lines, a maze corner. The kid can change them tile by tile.
 - Stored as a list of tiles: `"obstacles": [[5,2],[5,3],[5,4]]`.
 
 ## 3. The step: fixed phases
@@ -63,7 +65,7 @@ Each rule has exactly one trigger and at most one extra condition. There is no n
 | `start` | כשהמשחק מתחיל | before step 1 | Once, when the game starts |
 | `press_up/down/left/right` | כשלוחצים ↑ / ↓ / ← / → | 1 | The button was pressed, or the board was swiped, in that direction |
 | `food_dir_up/down/left/right` | אם האוכל למעלה / למטה / מימין / משמאל | 2 | The food is in that direction from the head |
-| `danger_ahead` | אם יש סכנה לפניי | 2 | The next tile is a wall (when walls are on) or the body |
+| `danger_ahead` | אם יש סכנה לפניי | 2 | The next tile is a wall (when walls are on), the body or an obstacle |
 | `main_up/down/left/right` | האוכל בעיקר למעלה / למטה / מימין / משמאל | 2 | **Made only by training (mission 9), never dragged.** The food is mostly in that direction: the larger of the x and y distances decides |
 | `touch_food` | כשהראש נוגע באוכל | 4 | The head is on the food tile |
 | `touch_wall` | כשהראש נוגע בקיר | 4 | Walls are on and the head left the board |
@@ -126,11 +128,13 @@ The kid can build almost anything, and the game still works:
 }
 ```
 
+**Seeds:** every new game uses its own seed (the platform counts games), and the **first food** is also placed from the seed. The same seed always gives the same game. `turn_safe` usually takes the safe direction closest to the food, and 1 time in 4 (from the seed) another safe direction, so a self-playing snake never circles forever.
+
 ## 9. How the current course maps to this
 | Current level | Becomes |
 |---|---|
 | 1 Design | Design settings (§2), including building the obstacle map (§2.1) |
-| 2–6 "Building the engine" | **Rules, like the rest of the game** (decided, replaces the x/y lessons). Each mission adds rules in the fixed phases: 2 controls ↑↓, 3 all arrows (no U-turn), 4 eating, 5 growing + a check (points → faster, message), 6 game over + win. x, y and length are still seen in game memory and on the board's axes |
+| 2–6 "Building the engine" | **Rules, like the rest of the game** (decided, replaces the x/y lessons). Each mission adds rules in the fixed phases: 2 controls ↑→, 3 ↓← (no U-turn), 4 eating, 5 growing + game over on the body + win at 10 (old 5 and 6 merged), 6 obstacles (`touch_obstacle` → game over or points −1). x, y and length are still seen in game memory and on the board's axes |
 | 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI |
 | 9 "The snake learns from you" | **Kept** (decided). Learning from examples, on the platform only, no AI service: the kid plays, each press is saved with what the snake saw (where the food mainly is), training keeps the most common press per situation and turns it into brain rules (`main_*`, below). Fits D1: no generative AI, no server |
 
