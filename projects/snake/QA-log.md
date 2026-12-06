@@ -67,3 +67,5 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 | `snake-freeze-5` | 1153 / 1153 | Start row fully clear; T1 Biti tells the truth, T2 numbers are real |
 
 Shared platform update (`whack-freeze-7`, 2192/2192): clear mission finish with green check animations and a next button on the goal card (CM1, CM2) applies to Snake too.
+
+Shared platform update (`platform-freeze-1`, 2201/2201): the page opens on a games menu; picking Snake plays a 4-second intro of a snake eating dots (MN1-MN3).

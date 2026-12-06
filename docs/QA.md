@@ -85,6 +85,9 @@ Rules for the flow:
 | U2 Things open up as you go | Game memory and the score on the screen show only what the missions so far have introduced |
 | CM1 Clear finish | A finished mission turns the goal card green with "המשימה הושלמה!" and a big next button on the card; the button opens the next mission (the welcome screen after the last); the rail dot pops |
 | CM2 Green check | A goal that ticks during the mission gets the check animation (box pops, check draws, row flashes) |
+| MN1 Games menu | The page opens on a menu with a card per game (art, progress); a card plays the game's intro and opens its landing; the landing's "כל המשחקים" goes back; the rail's other-game button also plays the intro |
+| MN2 Every game has an intro | Each game in the platform has a 4-second intro (a click, Esc or reduced motion skips it) |
+| MN3 Intros run | Each intro runs its full 4 s frame by frame at 1366×900 and 800×600 without errors, and its action really scores |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
 | FA1 Fair speed | At every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react |
 | IC1 Icons | Every trigger, action and phase has its icon |

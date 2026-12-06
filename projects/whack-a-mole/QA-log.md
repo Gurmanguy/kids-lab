@@ -51,3 +51,4 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | `whack-freeze-5` | 2126 / 2126 | Positive goals with ▶ tests, fair speed floors, peekers and mole speeds from the start |
 | `whack-freeze-6` | 2124 / 2124 | Design-only mission 1, things open up as you go, +0.1 s per level |
 | `whack-freeze-7` | 2192 / 2192 | Clear mission finish: green check animations, "המשימה הושלמה!" card with confetti and a next button (CM1, CM2) |
+| `platform-freeze-1` | 2201 / 2201 | Games menu at the start, a 4-second intro per game (snake eating dots, hammer whacking moles), QA MN1-MN3 |

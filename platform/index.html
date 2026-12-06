@@ -185,10 +185,6 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .chip.chip.charchip{width:72px;height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .charchip small{font-size:12px;color:var(--muted)}
 .rotag{background:#0b7a7a!important}
-.ltabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.ltab{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font:700 16px var(--fb)}
-.ltab .g{stroke:currentColor}
-.ltab[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0}
 .chip[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .sw{width:28px;height:28px;border-radius:8px}
@@ -323,6 +319,30 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
 .lghost{height:44px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font:500 15px var(--fb)}
 .lghost:hover{border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.lbot,.lgo{animation:none}.lbubble p{animation:none;opacity:1}}
+/* games menu + game intro */
+.menu{position:fixed;inset:0;z-index:85;overflow:auto;padding:24px;background:radial-gradient(circle at 85% 0%,rgba(255,95,162,.1),transparent 50%),radial-gradient(circle at 5% 100%,rgba(18,181,203,.1),transparent 50%),var(--bg)}
+.mwrap{max-width:900px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.mhead{display:flex;align-items:center;gap:14px}.mhead .lbot{width:84px;height:84px}
+.mhead h1{font:400 clamp(26px,4.4vw,38px) var(--fd);margin:0}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;width:100%}
+.mcard{border:0;padding:0;text-align:start;background:var(--panel);border-radius:22px;overflow:hidden;cursor:pointer;box-shadow:0 6px 0 var(--line),0 16px 34px rgba(20,18,60,.14);transition:transform .2s,box-shadow .2s;font:inherit;color:inherit}
+.mcard:hover,.mcard:focus-visible{transform:translateY(-6px);box-shadow:0 10px 0 var(--mc),0 24px 40px rgba(20,18,60,.2);outline:none}
+.mcard svg.mart{display:block;width:100%;aspect-ratio:3/2;background:var(--mbg)}
+.mcard .mbody{padding:14px 18px 18px;display:flex;flex-direction:column;gap:6px}
+.mcard b{font:400 24px var(--fd)}.mcard small{color:var(--muted);font-size:15px}
+.mcard .mprog{align-self:flex-start;margin-top:4px;background:color-mix(in srgb,var(--mc) 14%,var(--panel));color:var(--mc);border-radius:999px;padding:3px 12px;font:700 13px var(--fb)}
+.mcard .mplay{margin-top:8px;height:44px;border-radius:14px;background:var(--mc);color:#fff;display:grid;place-items:center;font:700 17px var(--fb);box-shadow:0 4px 0 color-mix(in srgb,var(--mc) 60%,#000)}
+.sseg{animation:sslide 3.2s linear infinite}
+@keyframes sslide{to{stroke-dashoffset:-320}}
+.mdot{animation:mdot 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes mdot{50%{transform:scale(1.35)}}
+.mmole{animation:mbob 1.8s ease-in-out infinite}
+@keyframes mbob{0%,100%{transform:translateY(22px)}35%,60%{transform:translateY(0)}}
+.lmenu{position:absolute;top:18px;inset-inline-start:18px}
+.intro{position:fixed;inset:0;z-index:95;background:#0f0c29;cursor:pointer;transition:opacity .45s}
+.intro canvas{width:100%;height:100%;display:block}
+.intro.out{opacity:0;pointer-events:none}
+.intro .skip{position:absolute;bottom:18px;inset-inline-end:22px;color:rgba(255,255,255,.55);font:500 14px var(--fb)}
 /* QA report */
 #qaOut{position:fixed;z-index:99;inset:10px 10px auto auto;max-width:720px;max-height:80vh;overflow:auto;margin:0;padding:14px;border-radius:12px;background:#111;color:#bfffcf;font:12px/1.5 var(--fm);direction:ltr;text-align:left;white-space:pre-wrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -347,7 +367,15 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
   </div>
 </nav>
 
+<section class="menu" id="menu" hidden aria-label="בחירת משחק">
+  <div class="mwrap">
+    <div class="mhead" id="mhead"><h1>איזה משחק נבנה היום?</h1></div>
+    <div class="mcards" id="mcards"></div>
+  </div>
+</section>
+<div class="intro" id="intro" hidden aria-hidden="true"><canvas id="introCv"></canvas><span class="skip">לחץ לדלג</span></div>
 <section class="home" id="home" hidden aria-label="מסך הפתיחה">
+  <button type="button" class="lghost lmenu" id="homeMenu">כל המשחקים</button>
   <div class="lwrap">
     <div class="lhero">
       <svg class="lbot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>
@@ -357,7 +385,6 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
         <p class="l3">אני אהיה לידך כל הדרך, עם טיפים כשצריך.</p>
       </div>
     </div>
-    <div class="ltabs" id="ltabs" role="tablist" aria-label="הפרויקט"></div>
     <h1 class="ltitle">המשחק שאתה עומד לבנות</h1>
     <div class="lmid">
       <svg class="ldemo" id="ldemo" viewBox="0 0 120 100" role="img" aria-label="נחש לדוגמה שמשחק לבד"></svg>
@@ -1852,7 +1879,6 @@ let demoT=null;
 const JOURNEY=[["brush","עיצוב: שם, צבע ואוכל"],["press-up","כללים: חצים, אוכל, סוף"],["food-dir-right","הנחש משחק לבד"],["spark","הנחש לומד ממך"]];
 function showHome(prompt){
   stop(); $("#home").hidden=false;
-  $("#ltabs").innerHTML=P_ORDER.map(k=>`<button type="button" role="tab" class="ltab" data-ptab="${k}" aria-selected="${P.key===k}">${glyph(k==="whack"?"tap-mole":"press-up","width:20px;height:20px")}${PROJECTS[k].he}</button>`).join("");
   $("#lLead").textContent=P.lead; $("#lskills").innerHTML="<span>תלמד:</span>"+P.skills.map(k=>`<b>${k}</b>`).join(""); $("#ldemo").setAttribute("viewBox", P.key==="whack"?"0 0 120 90":"0 0 120 100");
   const nx=LEVELS.find(l=>!DONE.has(l.n));
   $("#homeGo").textContent = DONE.size ? (nx?`בוא נמשיך! משימה ${nx.n}`:"שחק שוב!") : "בוא נתחיל!";
@@ -1870,10 +1896,141 @@ function snakeStartDemo(){
   draw(); if(matchMedia("(prefers-reduced-motion: reduce)").matches || QA) return;
   demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } engineStep(g,rs,lv,null); if(g.over||g.won||g.steps>400) g=newState(); draw(); },170);
 }
-$("#ltabs").addEventListener("click",e=>{ const b=e.target.closest("[data-ptab]"); if(!b||b.dataset.ptab===P.key) return; useProject(b.dataset.ptab); showHome(false); });
+/* ---------- games menu: pick a game -> its intro (4 s) -> its landing */
+const MENU_ART={
+  snake:`<svg class="mart" viewBox="0 0 120 80" aria-hidden="true"><defs><pattern id="mg" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".7" fill="rgba(255,255,255,.12)"/></pattern></defs><rect width="120" height="80" fill="url(#mg)"/>
+    <circle class="mdot" cx="95" cy="25" r="3.2" fill="#ffd84d"/><circle class="mdot" cx="25" cy="55" r="3.2" fill="#ff5fa2" style="animation-delay:.4s"/><circle class="mdot" cx="65" cy="65" r="3.2" fill="#4cc3ff" style="animation-delay:.8s"/>
+    <path class="sseg" d="M15 15H95V35H25V55H105V65H15V15" fill="none" stroke="#3ddc84" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="70 250"/></svg>`,
+  whack:`<svg class="mart" viewBox="0 0 120 80" aria-hidden="true"><rect y="48" width="120" height="32" fill="#2f6b3f"/>${[24,60,96].map((x,i)=>`<clipPath id="mh${i}"><rect x="${x-14}" y="20" width="28" height="36"/></clipPath><ellipse cx="${x}" cy="56" rx="14" ry="5" fill="#1a1208"/><g clip-path="url(#mh${i})"><g class="mmole" style="animation-delay:${i*.5}s"><ellipse cx="${x}" cy="46" rx="10" ry="12" fill="#8b5a2b"/><circle cx="${x-3.5}" cy="42" r="1.6" fill="#1a1208"/><circle cx="${x+3.5}" cy="42" r="1.6" fill="#1a1208"/><ellipse cx="${x}" cy="47" rx="2.6" ry="2" fill="#ff8fb1"/></g></g>`).join("")}</svg>`};
+const MENU_COL={snake:["#157a55","#0f0c29"], whack:["#8b5a2b","#24402e"]};
+function projDone(k){ const pp=PROJECTS[k]; return pp===P?DONE:(pp.sess?pp.sess.DONE:new Set()); }
+function showMenu(){
+  stop(); clearInterval(demoT); $("#home").hidden=true; $("#menu").hidden=false;
+  if(!$("#mhead .lbot")) $("#mhead").insertAdjacentHTML("afterbegin", document.querySelector(".lbot").outerHTML);
+  $("#mcards").innerHTML=P_ORDER.map(k=>{ const pp=PROJECTS[k], d=projDone(k).size;
+    return `<button type="button" class="mcard" data-game="${k}" style="--mc:${MENU_COL[k][0]};--mbg:${MENU_COL[k][1]}">${MENU_ART[k]}<span class="mbody"><b>${pp.he}</b><small>${esc(pp.lead)}</small><span class="mprog">${d}/${pp.LEVELS.length} משימות</span><span class="mplay">${d?"להמשיך":"לבנות את המשחק"}</span></span></button>`; }).join("");
+}
+$("#mcards").addEventListener("click",e=>{ const b=e.target.closest("[data-game]"); if(b) goGame(b.dataset.game); });
+$("#homeMenu").onclick=showMenu;
+function goGame(k){ playIntro(k, ()=>{ $("#menu").hidden=true; useProject(k); showHome(false); }); }
+
+/* ---------- game intros: 4 s on a full-screen canvas; a click or Esc skips; QA and reduced motion skip */
+let introLog=[], introRaf=0;
+function playIntro(k, done){
+  introLog.push(k);
+  if(QA || matchMedia("(prefers-reduced-motion: reduce)").matches || !INTROS[k]){ done(); return; }
+  const ov=$("#intro"), cv=$("#introCv"), dpr=Math.min(2,devicePixelRatio||1);
+  ov.hidden=false; ov.classList.remove("out");
+  const W=innerWidth, H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; const cx=cv.getContext("2d"); cx.setTransform(dpr,0,0,dpr,0,0);
+  const st={}, t0=performance.now(), DUR=4000; let ended=false;
+  const end=()=>{ if(ended) return; ended=true; cancelAnimationFrame(introRaf); removeEventListener("keydown",key); done(); ov.classList.add("out"); setTimeout(()=>{ ov.hidden=true; },460); };
+  const key=e=>{ if(e.key==="Escape"||e.key===" "||e.key==="Enter") end(); };
+  ov.onclick=end; addEventListener("keydown",key);
+  let last=t0;
+  const frame=now=>{ if(ended) return; const t=now-t0; if(t>=DUR){ end(); return; } INTROS[k](cx,W,H,t,Math.min(120,now-last),st); last=now; introRaf=requestAnimationFrame(frame); };
+  introRaf=requestAnimationFrame(frame);
+}
+function introSim(k,cx,W,H,until){ const st={}; for(let t=0;t<=until;t+=16) INTROS[k](cx,W,H,t,16,st); return st; }   /* runs an intro frame by frame (QA, screenshots) */
+function introTitle(cx,W,H,t,text,col){
+  if(t<2500) return; const a=Math.min(1,(t-2500)/500), sc=.7+.3*(1-Math.pow(1-a,3));
+  cx.save(); cx.globalAlpha=a; cx.translate(W/2,H/2); cx.scale(sc,sc); cx.textAlign="center"; cx.textBaseline="middle";
+  cx.font=`400 ${Math.round(Math.min(W/7,120))}px "Varela Round",Rubik,sans-serif`; cx.shadowColor=col; cx.shadowBlur=40; cx.fillStyle="#fff"; cx.fillText(text,0,0);
+  cx.shadowBlur=0; cx.font=`500 ${Math.round(Math.min(W/38,22))}px Rubik,sans-serif`; cx.fillStyle="rgba(255,255,255,.75)"; cx.fillText("המשחק שתבנה",0,Math.min(W/7,120)*.75); cx.restore();
+}
+function introBurst(st,x,y,col,n){ for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=1.5+Math.random()*4; st.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col}); } }
+function introParts(cx,st,dt,grav){
+  st.parts=st.parts.filter(q=>(q.life-=dt/700)>0);
+  for(const q of st.parts){ q.x+=q.vx*dt/16; q.y+=q.vy*dt/16; q.vy+=grav*dt/16; cx.globalAlpha=q.life; cx.fillStyle=q.col; cx.beginPath(); cx.arc(q.x,q.y,2+3*q.life,0,7); cx.fill(); }
+  cx.globalAlpha=1;
+  st.pops=(st.pops||[]).filter(q=>(q.life-=dt/800)>0);
+  cx.direction="ltr"; for(const q of st.pops){ cx.globalAlpha=q.life; cx.fillStyle="#ffd84d"; cx.font=`700 ${q.size}px Rubik,sans-serif`; cx.textAlign="center"; cx.fillText(q.text,q.x,q.y-(1-q.life)*40); }
+  cx.globalAlpha=1; cx.direction="inherit";
+}
+function introScore(cx,W,st,col){ cx.save(); cx.fillStyle="rgba(255,255,255,.9)"; cx.font='700 26px Rubik,sans-serif'; cx.textAlign="right"; cx.shadowColor=col; cx.shadowBlur=14; cx.fillText("נקודות "+st.score, W-26, 44); cx.restore(); }
+const INTROS={
+  // a snake races across the screen, eating glowing dots, growing and speeding up; then the title
+  snake(cx,W,H,t,dt,st){
+    const C=Math.max(30,Math.round(Math.min(W,H)/16)), cols=Math.floor(W/C), rows=Math.floor(H/C), ox=(W-cols*C)/2, oy=(H-rows*C)/2;
+    const DOTC=["#ffd84d","#ff5fa2","#4cc3ff","#b28dff"];
+    const freeCell=()=>{ for(;;){ const c=[1+Math.floor(Math.random()*(cols-2)),1+Math.floor(Math.random()*(rows-2))]; if(!st.snake||!st.snake.some(s=>s[0]===c[0]&&s[1]===c[1])) return c; } };
+    if(!st.snake){ const y=Math.floor(rows/2); st.snake=[[2,y],[1,y],[0,y]]; st.prev=st.snake.map(s=>[s[0]-1,s[1]]); st.dir=[1,0]; st.acc=0; st.score=0; st.parts=[]; st.dots=[];
+      for(let i=0;i<14;i++) st.dots.push({c:freeCell(),col:DOTC[i%4],born:Math.random()*600}); }
+    const stepMs=Math.max(45,110-t/40);
+    st.acc+=dt;
+    while(st.acc>=stepMs){ st.acc-=stepMs;
+      const h=st.snake[0], tgt=st.dots.length?st.dots.reduce((b,d)=>Math.abs(d.c[0]-h[0])+Math.abs(d.c[1]-h[1])<Math.abs(b.c[0]-h[0])+Math.abs(b.c[1]-h[1])?d:b).c:[cols/2,rows/2];
+      const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(d=>!(d[0]===-st.dir[0]&&d[1]===-st.dir[1])).filter(d=>{ const x=h[0]+d[0], y=h[1]+d[1]; return x>=0&&y>=0&&x<cols&&y<rows; });
+      const dist=d=>Math.abs(h[0]+d[0]-tgt[0])+Math.abs(h[1]+d[1]-tgt[1])+(d[0]===st.dir[0]&&d[1]===st.dir[1]?-.3:0);
+      st.dir=opts.sort((a,b)=>dist(a)-dist(b))[0]||st.dir;
+      st.prev=st.snake.map(s=>[...s]);
+      const nh=[h[0]+st.dir[0],h[1]+st.dir[1]]; st.snake.unshift(nh);
+      const di=st.dots.findIndex(d=>d.c[0]===nh[0]&&d.c[1]===nh[1]);
+      if(di>=0){ const d=st.dots[di]; st.dots.splice(di,1); st.score++; introBurst(st,ox+(nh[0]+.5)*C,oy+(nh[1]+.5)*C,d.col,16); st.pops.push({x:ox+(nh[0]+.5)*C,y:oy+nh[1]*C,text:"+1",size:24,life:1}); st.prev.push(st.prev[st.prev.length-1]);
+        if(t<2600) st.dots.push({c:freeCell(),col:DOTC[st.score%4],born:t}); }
+      else st.snake.pop();
+    }
+    // background + faint grid
+    const g=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7); g.addColorStop(0,"#1d1850"); g.addColorStop(1,"#0a081e"); cx.fillStyle=g; cx.fillRect(0,0,W,H);
+    cx.fillStyle="rgba(255,255,255,.07)"; for(let x=0;x<cols;x++) for(let y=0;y<rows;y++){ cx.beginPath(); cx.arc(ox+(x+.5)*C,oy+(y+.5)*C,1.3,0,7); cx.fill(); }
+    // dots
+    for(const d of st.dots){ const a=Math.min(1,(t-d.born)/300), r=C*.2*(1+.15*Math.sin(t/180+d.c[0]))*a; cx.save(); cx.shadowColor=d.col; cx.shadowBlur=22; cx.fillStyle=d.col; cx.beginPath(); cx.arc(ox+(d.c[0]+.5)*C,oy+(d.c[1]+.5)*C,Math.max(0,r),0,7); cx.fill(); cx.restore(); }
+    // snake (smooth: each segment slides from its last cell)
+    const f=st.acc/stepMs, n=st.snake.length;
+    const pts=st.snake.map((b,i)=>{ const a=st.prev[i]||st.prev[st.prev.length-1]; return [ox+(a[0]+(b[0]-a[0])*f+.5)*C, oy+(a[1]+(b[1]-a[1])*f+.5)*C]; });
+    cx.lineCap="round"; cx.lineJoin="round";
+    for(let i=n-1;i>=1;i--){ const k=i/Math.max(1,n-1); cx.strokeStyle=`hsl(${145-25*k} ${80-20*k}% ${55-20*k}%)`; cx.lineWidth=C*(.74-.3*k);
+      cx.beginPath(); cx.moveTo(pts[i][0],pts[i][1]); cx.lineTo(pts[i-1][0],pts[i-1][1]); cx.stroke(); }
+    { const [hx,hy]=pts[0], ex=st.dir[0], ey=st.dir[1], px=-ey*C*.17, py=ex*C*.17;
+      cx.save(); cx.shadowColor="#3ddc84"; cx.shadowBlur=26; cx.fillStyle="hsl(145 85% 58%)"; cx.beginPath(); cx.arc(hx,hy,C*.42,0,7); cx.fill(); cx.restore();
+      for(const sgn of [1,-1]){ const mx=hx+ex*C*.13+sgn*px, my=hy+ey*C*.13+sgn*py; cx.fillStyle="#fff"; cx.beginPath(); cx.arc(mx,my,C*.11,0,7); cx.fill(); cx.fillStyle="#0a081e"; cx.beginPath(); cx.arc(mx+ex*C*.04,my+ey*C*.04,C*.055,0,7); cx.fill(); } }
+    introParts(cx,st,dt,0); introScore(cx,W,st,"#3ddc84");
+    if(t>2500){ cx.fillStyle=`rgba(10,8,30,${Math.min(.55,(t-2500)/900)})`; cx.fillRect(0,0,W,H); }
+    introTitle(cx,W,H,t,PROJECTS.snake.he,"#3ddc84");
+  },
+  // moles pop all over the screen, a hammer whacks them faster and faster; the last whack shakes the screen
+  whack(cx,W,H,t,dt,st){
+    const cols=W>900?6:4, rows=3, cw=W/cols, ch=H/(rows+.6), R=Math.min(cw,ch)*.3;
+    const hole=i=>[cw*(i%cols+.5), ch*(Math.floor(i/cols)+1)];
+    if(!st.moles){ st.moles={}; st.nextPop=0; st.score=0; st.parts=[]; st.hx=W/2; st.hy=H+80; st.swing=0; st.target=null; st.shake=0; st.cool=0; }
+    // pop new moles, faster and faster
+    st.nextPop-=dt; if(st.nextPop<=0 && t<3000){ const free=[...Array(cols*rows).keys()].filter(i=>!st.moles[i]); if(free.length){ const i=free[Math.floor(Math.random()*free.length)]; st.moles[i]={t:0,stay:900-t/6,hit:0}; } st.nextPop=Math.max(110,420-t/8); }
+    for(const [i,m] of Object.entries(st.moles)){ m.t+=dt; if(m.hit) { m.hit+=dt; if(m.hit>260) delete st.moles[i]; } else if(m.t>m.stay+300) delete st.moles[i]; }
+    // the hammer flies to a mole that is out and whacks it
+    st.cool-=dt;
+    if(!st.target && st.cool<=0){ const up=Object.entries(st.moles).filter(([i,m])=>!m.hit && m.t>140); if(up.length){ const [i]=up[Math.floor(Math.random()*up.length)]; st.target=+i; st.swing=0; } }
+    if(st.target!=null){ const m=st.moles[st.target]; if(!m){ st.target=null; } else {
+      const [x,y]=hole(st.target), sp=Math.min(1,dt/ (t>2000?55:85)); st.hx+=(x+R*.2-st.hx)*sp; st.hy+=(y-R*1.6-st.hy)*sp;
+      if(Math.hypot(x+R*.2-st.hx,y-R*1.6-st.hy)<R*.6){ st.swing+=dt;
+        if(st.swing>90 && !m.hit){ m.hit=1; st.score++; introBurst(st,x,y-R*.9,"#ffd84d",18); introBurst(st,x,y-R*.9,"#fff",8); st.pops.push({x,y:y-R*1.8,text:"+1",size:30,life:1}); st.shake=t>2700?18:6; }
+        if(st.swing>170){ st.target=null; st.cool=t>2000?10:60; } } } }
+    else { st.swing=Math.max(0,st.swing-dt); }
+    // big final whack
+    if(t>3150 && !st.final){ st.final=1; st.shake=26; introBurst(st,W/2,H/2,"#ffd84d",40); introBurst(st,W/2,H/2,"#ff7a59",30); }
+    st.shake=Math.max(0,st.shake-dt*.05);
+    cx.save(); if(st.shake>0) cx.translate((Math.random()-.5)*st.shake,(Math.random()-.5)*st.shake);
+    const g=cx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#16263b"); g.addColorStop(.35,"#24402e"); g.addColorStop(1,"#2f6b3f"); cx.fillStyle=g; cx.fillRect(-30,-30,W+60,H+60);
+    for(let i=0;i<cols*rows;i++){ const [x,y]=hole(i), m=st.moles[i];
+      cx.fillStyle="#1a1208"; cx.beginPath(); cx.ellipse(x,y,R*1.15,R*.38,0,0,7); cx.fill();
+      if(m){ let h=m.hit ? Math.max(0,1-m.hit/200)*.9 : m.t<150 ? m.t/150 : m.t>m.stay ? Math.max(0,1-(m.t-m.stay)/300) : 1; h=1-Math.pow(1-h,3);
+        cx.save(); cx.beginPath(); cx.rect(x-R*1.3,y-R*3,R*2.6,R*3); cx.ellipse(x,y,R*1.15,R*.38,0,0,Math.PI); cx.clip();
+        const by=y+R*1.1-h*R*1.6, sq=m.hit?1.15:1; cx.fillStyle="#8b5a2b"; cx.beginPath(); cx.ellipse(x,by,R*.85*sq,R*1.05/sq,0,0,7); cx.fill();
+        cx.fillStyle="#a8743f"; cx.beginPath(); cx.ellipse(x,by+R*.35,R*.5,R*.5,0,0,7); cx.fill();
+        if(m.hit){ cx.strokeStyle="#1a1208"; cx.lineWidth=R*.08; for(const sx of [-1,1]){ cx.beginPath(); cx.moveTo(x+sx*R*.42,by-R*.42); cx.lineTo(x+sx*R*.18,by-R*.2); cx.moveTo(x+sx*R*.18,by-R*.42); cx.lineTo(x+sx*R*.42,by-R*.2); cx.stroke(); } }
+        else { cx.fillStyle="#1a1208"; for(const sx of [-1,1]){ cx.beginPath(); cx.arc(x+sx*R*.3,by-R*.3,R*.1,0,7); cx.fill(); } }
+        cx.fillStyle="#ff8fb1"; cx.beginPath(); cx.ellipse(x,by-R*.05,R*.17,R*.12,0,0,7); cx.fill(); cx.restore(); }
+      cx.strokeStyle="#3d2a12"; cx.lineWidth=R*.12; cx.beginPath(); cx.ellipse(x,y,R*1.15,R*.38,0,0,Math.PI); cx.stroke(); }
+    // hammer
+    const ang= st.target!=null ? (st.swing<90 ? -0.9+st.swing/90*1.5 : 0.6-(st.swing-90)/80*1.2) : -0.6;
+    cx.save(); cx.translate(st.hx+R*1.6,st.hy+R*1.2); cx.rotate(ang); cx.fillStyle="#c58a4a"; cx.fillRect(-R*.12,-R*1.9,R*.24,R*1.9);
+    cx.fillStyle="#d64545"; cx.beginPath(); cx.roundRect(-R*.95,-R*2.4,R*1.1,R*.7,R*.15); cx.fill(); cx.fillStyle="#9e2f2f"; cx.fillRect(-R*.95,-R*1.85,R*1.1,R*.15); cx.restore();
+    introParts(cx,st,dt,.25); cx.restore(); introScore(cx,W,st,"#ffd84d");
+    if(t>2500){ cx.fillStyle=`rgba(15,12,41,${Math.min(.55,(t-2500)/900)})`; cx.fillRect(0,0,W,H); }
+    introTitle(cx,W,H,t,PROJECTS.whack.he,"#ffd84d");
+  }
+};
 function closeHome(lv, fresh){ $("#home").hidden=true; clearInterval(demoT); openLevel(lv, fresh); }
 $("#btnHome").onclick=()=>showHome(false);
-document.querySelectorAll(".rbtn[data-proj]").forEach(b=>b.onclick=()=>{ $("#home").hidden=true; clearInterval(demoT); if(P.key!==b.dataset.proj) useProject(b.dataset.proj); openLevel(LV); });
+document.querySelectorAll(".rbtn[data-proj]").forEach(b=>b.onclick=()=>{ $("#home").hidden=true; clearInterval(demoT); if(P.key!==b.dataset.proj) goGame(b.dataset.proj); else openLevel(LV); });
 $("#homeGo").onclick=()=>closeHome(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]);
 $("#homeRestart").onclick=()=>closeHome(LEVELS[0]);
 
@@ -1962,10 +2119,18 @@ function selftest(){
     ok(!$("#home").hidden && $("#ljourney").children.length===4 && $("#ldemo").innerHTML.length>100 && $("#lLead").textContent===P.lead, `{${pk}} P5 landing opens with this project's journey and demo`);
     $("#homeGo").click(); ok($("#home").hidden && LV===(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]), `{${pk}} P5 landing start/continue opens the next mission`);
     $("#btnHome").click(); $("#homeRestart").click(); ok($("#home").hidden && LV===LEVELS[0], `{${pk}} P5 landing restart opens mission 1`); }
-  $("#btnHome").click(); document.querySelector('[data-ptab="snake"]').click(); ok(P.key==="snake" && $("#lLead").textContent===PROJECTS.snake.lead, "P5 the landing's project tab switches project");
-  document.querySelector('[data-ptab="whack"]').click(); ok(P.key==="whack" && $("#lLead").textContent===PROJECTS.whack.lead, "P5 and the other tab switches back");
-  $("#homeGo").click(); $("#btnSnake").click(); ok(P.key==="snake" && $("#home").hidden && $("#bTitle").textContent===LV.title, "P5 the rail's project button opens that project");
-  $("#btnWhack").click(); ok(P.key==="whack" && document.querySelector(".device").dataset.p==="whack", "P5 and the other one opens the other project, with its own screen");
+  // MN1 games menu: one card per game; a card plays that game's intro and opens its landing; the landing goes back to the menu
+  $("#btnHome").click(); $("#homeMenu").click();
+  ok(!$("#menu").hidden && $("#home").hidden && document.querySelectorAll("#mcards [data-game]").length===P_ORDER.length, "MN1 'all games' opens the games menu with a card for every game");
+  for(const k of P_ORDER){ $("#homeMenu").click(); introLog=[]; document.querySelector(`#mcards [data-game="${k}"]`).click();
+    ok(introLog.join()===k && P.key===k && $("#menu").hidden && !$("#home").hidden && $("#lLead").textContent===PROJECTS[k].lead, `MN1 the ${k} card plays its intro and opens its landing`);
+    ok(document.querySelector(`#mcards [data-game="${k}"] .mprog`).textContent.startsWith(projDone(k).size+"/"), `MN1 the ${k} card shows its progress`); }
+  ok(P_ORDER.every(k=>typeof INTROS[k]==="function"), "MN2 every game has a 4-second intro");
+  for(const k of P_ORDER){ for(const [w,h] of [[1366,900],[800,600]]){ try{ const c=document.createElement("canvas"); c.width=w; c.height=h; const st=introSim(k,c.getContext("2d"),w,h,3990);
+    ok(st.score>=4, `MN3 the ${k} intro plays 4 s at ${w}x${h} without errors, and the action scores (${st.score})`); }catch(e){ ok(false, `MN3 the ${k} intro crashed at ${w}x${h}: ${e.message}`); } } }
+  { const o=P_ORDER.find(k=>k!==P.key); $("#homeGo").click(); introLog=[]; document.querySelector(`.rbtn[data-proj="${o}"]`).click(); ok(P.key===o && introLog.join()===o && !$("#home").hidden && $("#lLead").textContent===PROJECTS[o].lead, "P5 the rail's other-game button plays its intro and opens its landing");
+    $("#homeGo").click(); introLog=[]; document.querySelector(`.rbtn[data-proj="${o}"]`).click(); } ok(introLog.length===0 && $("#home").hidden && $("#bTitle").textContent===LV.title, "P5 the rail's button of the open game just opens it");
+  $("#btnWhack").click(); $("#homeGo").click(); ok(P.key==="whack" && document.querySelector(".device").dataset.p==="whack", "P5 and the other one opens the other project, with its own screen");
   { useProject("snake"); openLevel(LEVELS[2],false,true); rules=withIds(SOL[3]()); renderBuild(); const n=PROG.length; useProject("whack"); useProject("snake"); ok(PROG.length===n && n>0, "P9 switching projects keeps each project's work"); }
   ok(errs.length===0, "P6 no page errors "+errs.join(" | "));
   stop();
@@ -2253,7 +2418,10 @@ function projectQA(ok){
 
 { const m=location.hash.match(/^#lv=(\d)$/), w=location.hash.match(/^#w=(\d)$/);
   useProject(m?"snake":"whack"); if(m) { P.sess=null; }
-  openLevel(LEVELS[m?+m[1]-1 : w?+w[1]-1 : (LEVELS.find(l=>!DONE.has(l.n))||LEVELS[LEVELS.length-1]).n-1], false, !location.hash); if(!location.hash) showHome(false); }
+  openLevel(LEVELS[m?+m[1]-1 : w?+w[1]-1 : (LEVELS.find(l=>!DONE.has(l.n))||LEVELS[LEVELS.length-1]).n-1], false, !location.hash); if(!location.hash) showMenu();
+  const im=location.hash.match(/^#intro=(\w+)(?:@(\d+))?$/); if(im && PROJECTS[im[1]]){ showMenu();
+    if(im[2]){ const cv=$("#introCv"); $("#intro").hidden=false; cv.width=innerWidth; cv.height=innerHeight; introSim(im[1], cv.getContext("2d"), innerWidth, innerHeight, +im[2]); }
+    else goGame(im[1]); } }   /* #intro=snake plays that game's intro */
 if(location.hash==="#selftest") setTimeout(()=>{ try{ selftest(); }catch(e){ const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent="QA CRASH "+e.stack; document.body.appendChild(pre); } }, 50);
 </script>
 </body>
