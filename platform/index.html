@@ -955,10 +955,13 @@ const WC=4, WRW=3;
 const holeXY=i=>[ (i%WC)*30+15, Math.floor(i/WC)*30+21 ];
 // peekers look half out and go back down. Three speeds (steps half out): slow (the first kind), medium, fast
 const PEEK_SPEEDS={slow:10, medium:6, fast:3};
+// level per class (the teacher's link: ?tier=easy|medium|hard; never in the kid's screen). Steps a mole stays out: 1.2 / 0.9 / 0.7 s
+const TIERS={easy:{up:12, react:10}, medium:{up:9, react:6}, hard:{up:7, react:4}};
+let TIER=(typeof location!=="undefined" && new URLSearchParams(location.search).get("tier")) || "medium"; if(!TIERS[TIER]) TIER="medium";
 // the round lasts the seconds in the kid's "time is up after N seconds" rule (30 if there is none)
 function whLimit(rules){ const r=(rules||[]).find(x=>x.when==="time_up"); return (r?(r.n||30):30)*10; }
 function whNewState(arena, seed){
-  return {moles:[], score:0, lives:3, time:300, elapsed:0, bonus:0, timeUpDone:false, upSteps:14, gap:9, nextPop:4, steps:0, over:false, won:false, queue:[], rng:xorshift(seed||2026), seed:seed||2026, ctx:null, fx:[], idSeq:1, speed:1};
+  return {moles:[], score:0, lives:3, time:300, elapsed:0, bonus:0, timeUpDone:false, upSteps:TIERS[TIER].up, gap:5, nextPop:3, steps:0, over:false, won:false, queue:[], rng:xorshift(seed||2026), seed:seed||2026, ctx:null, fx:[], idSeq:1, speed:1};
 }
 const segNow=m=>m.segs?m.segs[m.si]:{s:"up",n:1};
 const isUp=m=>segNow(m).s==="up";
@@ -969,8 +972,8 @@ function whSpawn(S, lvl){
   else {
     if(lvl&&lvl.specials){ const r=S.rng()%10; kind = r<2?"gold" : r<4?"bomb" : "mole"; }
     if(lvl&&lvl.doublePeek && kind!=="bomb" && S.rng()%10<3){ pk=["slow","medium","fast"][S.rng()%3]; const n=PEEK_SPEEDS[pk];
-      segs=[{s:"peek",n},{s:"down",n:3},{s:"peek",n},{s:"down",n:3},{s:"up",n:S.upSteps}]; }
-    else segs=[{s:"up",n:S.upSteps}];
+      segs=[{s:"peek",n},{s:"down",n:3},{s:"peek",n},{s:"down",n:3},{s:"up",n:Math.round(S.upSteps)}]; }
+    else segs=[{s:"up",n:Math.round(S.upSteps)}];
   }
   const m={id:S.idSeq++, hole, kind, segs, si:0, sl:segs[0].n, pk, upAge:0, age:0};
   S.moles.push(m); S.popCount=(S.popCount||{}); S.popCount[hole]=(S.popCount[hole]||0)+1; return m;
@@ -984,7 +987,7 @@ function whDoAct(S, a, ev, lvl, r){
     case "score_sub": S.score=Math.max(0,S.score-1); ev.lost=true; break;
     case "life_sub": S.lives=Math.max(0,S.lives-1); ev.lifeLost=true; break;
     case "time_add": S.bonus+=50; S.time+=50; ev.timeAdd=true; break;
-    case "faster": S.upSteps=Math.max(6,S.upSteps-3); S.gap=Math.max(4,S.gap-2); S.speed++; ev.faster=true; break;
+    case "faster": S.upSteps=Math.max(4.5,S.upSteps-1.5); S.gap=Math.max(3,S.gap-1); S.speed++; ev.faster=true; break;
     case "message": ev.msg=(r&&r.text)||(lvl&&lvl.msg)||"כל הכבוד!"; break;
     case "game_over": S.over=true; ev.over=true; break;
     case "win": S.won=true; ev.win=true; ev.winN=r&&r.n; break;   // which "points reach N" rule gave the win (a +5 can jump past N)
@@ -1010,7 +1013,7 @@ function whEngineStep(S, rules, lvl, input){
     m.sl=m.segs[m.si].n;
     if(m.segs[m.si].s==="up"){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; }
   }
-  if(--S.nextPop<=0){ const m=whSpawn(S,lvl); S.nextPop=S.gap+S.rng()%4; if(m && isUp(m)){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; } }
+  if(--S.nextPop<=0){ const m=whSpawn(S,lvl); S.nextPop=S.gap+S.rng()%4; /* gap 5: a new mole every 0.5-0.8 s */ if(m && isUp(m)){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; } }
   if(lvl&&lvl.useTime&&!S.timeUpDone){                                                             // 3 time
     S.time=Math.max(0, whLimit(rules)+S.bonus-S.elapsed);
     fire(S,rules,"time",r=>r.when==="every_n"&&S.elapsed%(r.n*10)===0,ev,lvl); if(end()) return ev;
@@ -1155,7 +1158,7 @@ const WH_FILE_DO={score_add:["score_add",1],score_add5:["score_add",5],score_sub
 function whBuildGameFile(rs, design, seed){
   const title=((design.name||"").trim()||"החפרפרות שלי").slice(0,20);
   return {formatVersion:1, template:"whack", templateVersion:1, id:"g-"+fnv(title+seed).toString(36).slice(0,8), title, seed:seed>>>0||1,
-    design:{arena:design.arena, character:design.char, holes:[WC,WRW], time:30, lives:3},
+    design:{arena:design.arena, character:design.char, level:TIER, holes:[WC,WRW], time:30, lives:3},
     rules:rs.map(r=>{ const o={when:r.when}; if(WH_T[r.when].ns) o.n=r.n; o.do=r.do.map(a=>a==="message"?["message",(r.text||"כל הכבוד!").slice(0,40)]:WH_FILE_DO[a]?[...WH_FILE_DO[a]]:[a]); return o; })};
 }
 function whCheckGameFile(f){
@@ -1173,9 +1176,9 @@ function whCheckGameFile(f){
 function whPolicyInput(p, S, i){
   const up=(r,k)=>S.moles.find(m=>isUp(m) && m.upAge>=r && (k?k(m):m.kind!=="bomb"));
   if(p==="impulsive"){ const m=S.moles.find(m=>m.age>=2); return m?m.hole:null; }
-  if(p==="tapper"){ const m=up(6); return m?m.hole:null; }
+  if(p==="tapper"){ const m=up(TIERS[TIER].react); return m?m.hole:null; }
   if(p==="sloppy"){ if(i%8===0){ const e=[...Array(WC*WRW).keys()].find(h=>!S.moles.some(m=>m.hole===h)); if(e!=null) return e; } return null; }
-  if(p==="slow"){ const m=up(12); return m?m.hole:null; }
+  if(p==="slow"){ const m=up(TIERS[TIER].react+3); return m?m.hole:null; }
   if(p==="misser"){ if(i%12===0){ const e=[...Array(WC*WRW).keys()].find(h=>!S.moles.some(m=>m.hole===h)); if(e!=null) return e; } const m=up(6); return m?m.hole:null; }
   if(p==="bomber"){ const b=up(4,m=>m.kind==="bomb"); if(b) return b.hole; const m=up(6); return m?m.hole:null; }
   if(p==="gold"){ const g=up(4,m=>m.kind==="gold"); if(g) return g.hole; const m=up(6); return m?m.hole:null; }
@@ -1229,7 +1232,7 @@ const PROJECTS={
       $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:()=>[{key:"garden",arena:"garden",obs:null}], touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"]}
+    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"]}
 };
 const P_ORDER=["whack","snake"];
 let P=PROJECTS.snake;
@@ -1594,7 +1597,7 @@ function charSVG(ch, kind, cx, cy, o){
 // how far a mole is out of its hole (0 = inside, 1 = all out), smooth between steps (f = 0..1 of the current step)
 function moleHeight(m, f){
   if(!m.segs) return 1; const seg=segNow(m); if(seg.s==="down") return 0;
-  const n=seg.n, done=n-m.sl+f, remain=m.sl-f, ramp=seg.s==="peek"?Math.min(2,n/2):2.5, top=seg.s==="peek"?0.45:1;
+  const n=seg.n, done=n-m.sl+f, remain=m.sl-f, ramp=seg.s==="peek"?Math.min(1.5,n/2):1.5, top=seg.s==="peek"?0.45:1;
   let e=Math.max(0,Math.min(1, done/ramp, remain/ramp+0.15)); e=1-Math.pow(1-e,3); return top*e;
 }
 const holeClips=()=>`<defs>${[...Array(WC*WRW).keys()].map(i=>{ const [cx,cy]=holeXY(i); return `<clipPath id="hc${i}"><rect x="${cx-14}" y="${cy-34}" width="28" height="${34+1.2}"/></clipPath>`; }).join("")}</defs>`;
@@ -1905,7 +1908,7 @@ function projectQA(ok){
   const painted=[]; if(P.key==="snake"){ const rnd=xorshift(4242); for(let t=0;t<500&&painted.length<MAXOBS;t++){ const x=rnd()%W, y=rnd()%H; if(!painted.some(o=>o[0]===x&&o[1]===y) && !paintProblem(painted,x,y,null)) painted.push([x,y]); } }
   const CONFIGS=P.qaConfigs?P.qaConfigs():[...Object.keys(ARENAS).map(k=>({key:k,arena:k,obs:null})),{key:"painted-"+MAXOBS,arena:"neon",obs:painted}];
   for(const cfg of CONFIGS){
-  const arenaKey=cfg.arena; D.arena=arenaKey; D.obs=cfg.obs; const AT=`[${cfg.key}]`;
+  const arenaKey=cfg.arena; D.arena=arenaKey; D.obs=cfg.obs; const AT=`[${cfg.key}]`; if(P.key==="whack"&&cfg.tier) TIER=cfg.tier;
   // A1 the arena itself: start zone and first food clear, every free cell reachable
   if(P.key==="snake"){ const ob=cfg.obs||ARENAS[arenaKey].obs, has=(x,y)=>ob.some(o=>o[0]===x&&o[1]===y);
     const startZone=Array.from({length:W},(_,x)=>[x,5]);
@@ -2004,7 +2007,7 @@ function projectQA(ok){
     }
   }
   }
-  D=P.design0();
+  D=P.design0(); if(P.key==="whack") TIER="medium";
   // T1 Biti's words match the game: every fixed sentence Biti says about the rules is checked against the real rules
   if(P.key==="snake"){ const rowClear=k=>!ARENAS[k].obs.some(o=>o[1]===5), rowRefused=Array.from({length:W},(_,x)=>x).every(x=>paintProblem([],x,5,null)==="start");
     ok(Object.keys(ARENAS).every(rowClear) && rowRefused, `T1 "${PAINT_SAY.start}" — no arena has an obstacle in the start row, and painting refuses the whole row`);

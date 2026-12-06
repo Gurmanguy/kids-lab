@@ -81,6 +81,7 @@ Rules for the flow:
 | P10 Taps while the game runs | A tap counts the moment the finger or mouse goes down, even if the board redraws before it comes up (games redraw 10 times a second; a "click" would often be lost) |
 | P11 No placeholders | No "—" or empty value on the device or in game memory: a mission shows only what it uses (no clock before the mission that adds time) |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
+| L1 Levels | When a game has class levels (easy / medium / hard), **every content check runs at every level**, with a QA kid whose reaction fits the level (1.0 s / 0.6 s / 0.4 s). Every mission must be finishable at every level |
 | PK1–PK4 Fake-outs | A figure that only peeks can't be hit and never costs a life; a kid who waits for the whole figure is never fooled, an impulsive one is; every speed appears; a double peeker can be hit only when it's out |
 | AN1–AN2 Motion | Figures move smoothly between game steps (not in jumps); a hit shows its animation (hammer, squash, points) |
 | G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
@@ -91,7 +92,7 @@ Rules for the flow:
 
 ## 5. How to run
 
-- **Automatic**: open the platform design (`platform/index.html`) with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8–C14, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/platform/index.html#selftest"`.
+- **Automatic** (in a 1366 × 900 window, the common school laptop): open the platform design (`platform/index.html`) with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8–C14, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/platform/index.html#selftest"`.
 - **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
 - A failing check is a bug in the content or the platform, never "the kid's fault".
 

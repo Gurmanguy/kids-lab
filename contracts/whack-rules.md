@@ -4,7 +4,8 @@ What the platform sends and what the device runs for **תפוס את החפרפ�
 
 ## 1. The board and the clock
 - **4 × 3 holes**, numbered 0–11 left to right, top to bottom. On the device each hole is about 124 px wide (touch targets ≥ 75 px).
-- **A step is 0.1 s.** Moles stay up `upSteps` steps (starts at 14 = 1.4 s); a new mole pops every `gap` + random(0–3) steps (`gap` starts at 9).
+- **A step is 0.1 s.** A mole stays out `upSteps` steps, set by the **class level** (`design.level`, chosen by the teacher, never by the kid): easy 12 (1.2 s), **medium 9 (0.9 s, default)**, hard 7 (0.7 s). Rising and sinking take about 0.15 s.
+- A new mole pops every `gap` + random(0–3) steps; `gap` starts at 5 (every 0.5–0.8 s, often 2–3 out at once). `faster`: a mole stays 0.15 s less (≥ 0.45 s) and `gap` −1 (≥ 3).
 - A round lasts the seconds in the kid's rule **"הזמן נגמר אחרי N שניות"** (N = 20, 30, 45, 60; clicked, never typed; 30 if there is no rule). `time_add` adds 5 s. **3 lives** when the mission uses lives.
 - Special moles (from mission 6): each pop is gold 20%, bomb 20%, mole 60%. Bombs that hide by themselves cost nothing.
 - **Peekers** (from mission 5): 25% of pops are a figure that comes only half out and goes back down. Three speeds: slow (10 steps), medium (6), fast (3). A tap on a peeker is a miss (`tap_empty`); a peeker never "gets away".
@@ -38,7 +39,7 @@ Inside a phase, rules run top to bottom. "The mole" in an action is the one the 
 | `score_sub` | נקודות −1 | Never below 0 | `["score_sub",1]` |
 | `life_sub` | לב −1 | Never below 0 | `["life_sub",1]` |
 | `time_add` | זמן +5 | Adds 5 seconds | `["time_add",5]` |
-| `faster` | חפרפרות מהירות יותר | Moles stay 0.3 s less (≥ 0.6 s) and pop more often | `["faster"]` |
+| `faster` | חפרפרות מהירות יותר | Moles stay 0.15 s less (≥ 0.45 s) and pop more often | `["faster"]` |
 | `message`, `game_over`, `win` | as in Snake | | |
 
 ## 5. The game file

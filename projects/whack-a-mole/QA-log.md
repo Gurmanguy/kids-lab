@@ -3,7 +3,7 @@
 System: `platform/index.html` (project "תפוס את החפרפרת", `#w=N` opens mission N). Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 1711 of 1711 checks for the whole platform** (Snake and Whack-a-Mole together, `#selftest`).
+**Automatic: PASS, 2039 of 2039 checks for the whole platform** (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
 Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1–B10), screen (P1–P9), Biti (T1–T2), sending (S1–S2), plus the new TT1 (touch targets) and FC1 (fair chance).
 
 ## The 8 missions
@@ -24,6 +24,9 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | P1 | **Hole 0 (top left) could not be tapped**: the page read "hole 0" as "no tap" | New check: taps on holes 0, 5 and 11 all reach the game (failed on hole 0 first). Fixed in the step |
 | C17 | Mission 4 (user): "time ends the game" could not be done once you won (winning ends the game first) | New check C17: all goals in one game (failed on Whack 4–5 and Snake 5–6 first). Whack 4 = the clock ends the game + 10 points before it; the win moves to mission 7. Snake: the win moves to mission 4, 5 = grow + game over, 6 = the obstacle rule |
 | — | Animation too simple (user) | Smooth motion between steps (60 frames/s): rise and sink, hammer, squash, stars, floating points, dust, bomb flash and shake, blinking, gold sparkle. New figures: peekers in 3 speeds (from mission 5) and double peekers (from 7). Round length is a clicked number (20–60 s). Checks TM1, PK1–4, AN1–2 |
+| — | Too easy (user): a mole stayed out 1.4 s and came every 0.9–1.2 s | Medium: out 0.9 s, a new one every 0.5–0.8 s, rise 0.15 s; faster −0.15 s (≥ 0.45). Class levels easy 1.2 s / medium 0.9 / hard 0.7 (`?tier=`), and every content check runs at every level |
+| QA | A comment in the middle of a code line hid the rest of the line and the page didn't load (second time) | QA now checks the page's syntax first and fails with the line |
+| P3 | QA's layout check depended on the test window's remembered size | QA always runs at 1366 × 900 |
 | P10 | **Clicking moles failed most of the time** (user): the board redraws 10 times a second, and a click needs the button to go down and up on the same drawing | New check P10 (failed first). Taps count on button-down (pointerdown), no scrolling on touch |
 | P11 | A "—" next to the clock in missions 2–3 looked like the game was stuck (user) | New check P11. The clock and lives show only from the mission that adds them |
 | QA | The QA's own page play also dropped taps on hole 0 (`if(inp)`) | Fixed; same kind of bug as the hole-0 tap |
@@ -38,3 +41,4 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | `whack-freeze-1` | 1596 / 1596 (whole platform) | Whack-a-Mole: 8 missions, 4 arenas, 3 characters, special moles, send to the screen |
 | `whack-freeze-2` | 1620 / 1620 | Taps on button-down (P10), no placeholder dash (P11) |
 | `whack-freeze-3` | 1711 / 1711 | One game per mission (C17), round length setting, smooth animation, peekers (3 speeds) and double peekers |
+| `whack-freeze-4` | 2039 / 2039 | Faster moles, class levels, every check at every level |
