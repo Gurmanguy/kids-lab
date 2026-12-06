@@ -4,8 +4,8 @@ What the platform sends and what the device runs for **תפוס את החפרפ�
 
 ## 1. The board and the clock
 - **4 × 3 holes**, numbered 0–11 left to right, top to bottom. On the device each hole is about 124 px wide (touch targets ≥ 75 px).
-- **A step is 0.1 s.** A mole stays out `upSteps` steps, set by the **class level** (`design.level`, chosen by the teacher, never by the kid): easy 12 (1.2 s), **medium 9 (0.9 s, default)**, hard 7 (0.7 s). Each mole is fast (×0.8), medium or slow (×1.25). Rising and sinking take about 0.15 s.
-- A new mole pops every `gap` + random(0–3) steps; `gap` starts at 5 (every 0.5–0.8 s, often 2–3 out at once). `faster`: a mole stays 0.15 s less, never below the level's floor (easy 1.1 s, medium 0.7 s, hard 0.6 s; the fastest mole is always hittable), and `gap` −1 (≥ 3).
+- **A step is 0.1 s.** A mole stays out `upSteps` steps, set by the **class level** (`design.level`, chosen by the teacher, never by the kid): easy 13 (1.3 s), **medium 10 (1.0 s, default)**, hard 8 (0.8 s). Each mole is fast (×0.8), medium or slow (×1.25). Rising and sinking take about 0.15 s.
+- A new mole pops every `gap` + random(0–3) steps; `gap` starts at 5 (every 0.5–0.8 s, often 2–3 out at once). `faster`: a mole stays 0.15 s less, never below the level's floor (easy 1.2 s, medium 0.8 s, hard 0.7 s; the fastest mole is always hittable), and `gap` −1 (≥ 3).
 - A round lasts the seconds in the kid's rule **"הזמן נגמר אחרי N שניות"** (N = 20, 30, 45, 60; clicked, never typed; 30 if there is no rule). `time_add` adds 5 s. **3 lives** when the mission uses lives.
 - Special moles (from mission 6): each pop is gold 20%, bomb 20%, mole 60%. Bombs that hide by themselves cost nothing.
 - **Peekers** (from mission 1): 25% of pops are a figure that comes only half out and goes back down. Three speeds: slow (10 steps), medium (6), fast (3). A tap on a peeker is a miss (`tap_empty`); a peeker never "gets away".
@@ -46,4 +46,4 @@ Inside a phase, rules run top to bottom. "The mole" in an action is the one the 
 As `game-format.md`, with `"template": "whack"` and `design: { arena, character, holes:[4,3], time:30, lives:3 }`. Arenas: `garden`, `beach`, `ship`, `space`. Characters: `mole`, `robot`, `alien`. Rules ≤ 24, 1–3 actions each.
 
 ## 6. Missions
-See `projects/whack-a-mole/plan.md` (8 missions) and the reference flows in `platform/index.html`. Mission 1 lets the kid **play a ready game and read its rules** (read-only) before building it himself from mission 2.
+See `projects/whack-a-mole/plan.md` (8 missions) and the reference flows in `platform/index.html`. Mission 1 is **design only** (name, arena, character, shown on the screen); playing opens up from mission 2.

@@ -3,13 +3,13 @@
 System: `platform/index.html` (project "תפוס את החפרפרת", `#w=N` opens mission N). Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 2126 of 2126 checks for the whole platform** (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
+**Automatic: PASS, 2124 of 2124 checks for the whole platform** (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
 Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1–B10), screen (P1–P9), Biti (T1–T2), sending (S1–S2), plus the new TT1 (touch targets) and FC1 (fair chance).
 
 ## The 8 missions
 | # | Mission | The kid builds | Idea | Goals |
 |---|---|---|---|---|
-| 1 | המשחק שלי | Plays a ready game (rules shown read-only); name, arena, character | Use: play and read | Name, arena, character, a full round |
+| 1 | המשחק שלי | Name, arena, character (design only, shown on the screen) | Settings | Name, arena, character |
 | 2 | בום! | Tap mole → mole hides | Event | Hit one, 3 hits |
 | 3 | נקודות | + points +1 | Variable (score) | 1 point, 5 points |
 | 4 | נגד השעון | Time is up after N s (clicked: 20–60) → game over | Timer, end | Time ends the game, 10 points before it does |
@@ -27,6 +27,8 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | — | Too easy (user): a mole stayed out 1.4 s and came every 0.9–1.2 s | Medium: out 0.9 s, a new one every 0.5–0.8 s, rise 0.15 s; faster −0.15 s (≥ 0.45). Class levels easy 1.2 s / medium 0.9 / hard 0.7 (`?tier=`), and every content check runs at every level |
 | QA | A comment in the middle of a code line hid the rest of the line and the page didn't load (second time) | QA now checks the page's syntax first and fails with the line |
 | P3 | QA's layout check depended on the test window's remembered size | QA always runs at 1366 × 900 |
+| D1/U2 | The design mission played a ready game (user: "functionality opens up as you go") | Mission 1 is design only; game memory and the score appear from the mission that introduces them. Checks D1, U2 |
+| — | A bit too fast (user) | +0.1 s at every level: easy 1.3, medium 1.0, hard 0.8 s (floors 1.2 / 0.8 / 0.7) |
 | G2 | Goals asked the kid to fail (user): "lose a life", "lives run out", "bomb costs a life" | New check G2 (failed on Whack 5–7 and Snake 5–6 first). Goals are positive; punishing rules are proved with **▶ בדוק** tests (checks GT1–GT2) |
 | FA1 | Mission 7: after speed-ups the fastest moles left before a kid could react, so nobody could survive (easy and hard) | New check FA1; each level has a hittable floor |
 | IC1 | "כל 10 שניות" had no icon (user) | Icon added; check IC1 for every piece |
@@ -47,3 +49,4 @@ Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1�
 | `whack-freeze-3` | 1711 / 1711 | One game per mission (C17), round length setting, smooth animation, peekers (3 speeds) and double peekers |
 | `whack-freeze-4` | 2039 / 2039 | Faster moles, class levels, every check at every level |
 | `whack-freeze-5` | 2126 / 2126 | Positive goals with ▶ tests, fair speed floors, peekers and mole speeds from the start |
+| `whack-freeze-6` | 2124 / 2124 | Design-only mission 1, things open up as you go, +0.1 s per level |

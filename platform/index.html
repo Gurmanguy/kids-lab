@@ -259,6 +259,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .gi{display:flex;align-items:center;gap:10px;color:#e9e6ff}
 .gi .bx{width:22px;height:22px;border-radius:6px;border:2px solid rgba(255,255,255,.4);flex:none;display:grid;place-items:center}
 .gi.ok{color:#fff}
+body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.designing #predict,body.designing .sendbar,body.designing .mem{display:none!important}
 .gtest{order:3;margin-inline-start:auto;height:26px;padding:0 10px;border-radius:999px;border:0;background:#ffd84d;color:#1f1b45;font:700 12px var(--fb);flex:none}
 .gtest:hover{background:#fff}.gi.ok .bx{background:#2bc48a;border-color:#2bc48a}
 /* toolbox */
@@ -964,7 +965,7 @@ const holeXY=i=>[ (i%WC)*30+15, Math.floor(i/WC)*30+21 ];
 const PEEK_SPEEDS={slow:10, medium:6, fast:3};
 // level per class (the teacher's link: ?tier=easy|medium|hard; never in the kid's screen). Steps a mole stays out: 1.2 / 0.9 / 0.7 s
 // up = steps a medium-speed mole stays out; min = speed-ups never go below this (always hittable); react = the QA kid's reaction
-const TIERS={easy:{up:12, min:11, react:8}, medium:{up:9, min:7, react:5}, hard:{up:7, min:6, react:4}};   // the fastest mole (0.8 × min) stays out at least one step more than "react"
+const TIERS={easy:{up:13, min:12, react:8}, medium:{up:10, min:8, react:5}, hard:{up:8, min:7, react:4}};   // the fastest mole (0.8 × min) stays out at least one step more than "react"
 // moles come in three speeds too: fast, medium, slow (× the level's time out)
 const MOLE_SPEEDS=[0.8,1,1.25];
 let TIER=(typeof location!=="undefined" && new URLSearchParams(location.search).get("tier")) || "medium"; if(!TIERS[TIER]) TIER="medium";
@@ -1062,16 +1063,14 @@ const WH_SOL={
   8:()=>[...WH_SOL[7](),Rn("score_at",20,"win")]
 };
 const WH_LEVELS=[
- { n:1, st:0, title:"המשחק שלי", mode:"design", useTime:true, demo:WH_DEMO,
-   concept:"לפני שבונים, משחקים וקוראים. הכללים במשחק המוכן הם בדיוק מה שתבנה בעצמך בהמשך.",
-   intro:"זה משחק מוכן: שחק סיבוב, תן לו שם, ובחר זירה ודמות. אחר כך נבנה אותו לבד.",
-   predict:{q:"מה קורה כשנוגעים בחפרפרת?",opts:[{t:"היא נעלמת ומקבלים נקודה",id:"point"},{t:"לא קורה כלום",id:"none"}],right:"point",
-            check:ST=>ST.hits>0&&ST.maxScore>0?"point":"none", policy:"tapper", steps:120, rules:"demo"},
-   hint:"לחץ ״הרץ״ וגע בחפרפרות על המסך. כתוב שם, ולחץ על זירה ועל דמות.",
-   win:"שיחקת ועיצבת! עכשיו נבנה את המשחק הזה מאפס.",
-   phases:["tap","moles","time","check"], palette:{when:[],do:[]}, solDesign:{name:"החפרפרות של נועם",arena:"beach",char:"robot"},
-   goals:[{t:"נתת שם למשחק",test:(ST,D)=>ST.picked.name&&!!D.name.trim()},{t:"בחרת זירה",test:ST=>ST.picked.arena},{t:"בחרת דמות",test:ST=>ST.picked.char},{t:"שיחקת סיבוב שלם",test:ST=>ST.rounds>=1}],
-   qa:{runs:[{policy:"tapper",steps:400}]} },
+ { n:1, st:0, title:"המשחק שלי", mode:"design",
+   concept:"לפני שמתכנתים, מחליטים איך המשחק ייראה. ההחלטות נשמרות בהגדרות, והמסך מצייר לפיהן.",
+   intro:"לפני שבונים, מעצבים. תן שם למשחק, ובחר זירה ודמות.",
+   hint:"כתוב שם בתיבה, ולחץ על זירה ועל דמות. רואים אותם מיד על המסך.",
+   win:"עיצבת משחק משלך! עכשיו נבנה אותו, צעד אחרי צעד.",
+   phases:[], palette:{when:[],do:[]}, solDesign:{name:"החפרפרות של נועם",arena:"beach",char:"robot"},
+   goals:[{t:"נתת שם למשחק",test:(ST,D)=>ST.picked.name&&!!D.name.trim()},{t:"בחרת זירה",test:ST=>ST.picked.arena},{t:"בחרת דמות",test:ST=>ST.picked.char}],
+   qa:{runs:[{policy:"none",steps:5}]} },
 
  { n:2, st:1, title:"בום!", mode:"manual",
    concept:"אירוע הוא משהו שקורה, כמו נגיעה. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.",
@@ -1171,7 +1170,7 @@ const WH_LEVELS=[
    qa:{runs:Array(3).fill({policy:"tapper",steps:1500}), send:true} }
 ];
 WH_LEVELS.forEach(l=>{ l.peekers=true; if(!(l.nudges||[]).some(n=>/הצצה|מציץ/.test(n.t))) (l.nudges=l.nudges||[]).push({when:(ev)=>ev.peekTap,t:"זו רק הצצה! חכה שהחפרפרת תצא כולה, ואז גע בה."});
-  l.solution = l.demo || WH_SOL[l.n]; l.starter=()=>(l.n>1?WH_SOL[l.n-1]():[]); });
+  l.solution = WH_SOL[l.n]; l.starter=()=>(l.n>1?WH_SOL[l.n-1]():[]); });
 
 // the game file (contracts/whack-rules.md)
 const WH_WHEN=Object.keys(WH_T), WH_DO=["mole_hide","mole_new","score_add","score_sub","life_sub","time_add","faster","message","game_over","win"];
@@ -1224,7 +1223,7 @@ const PROJECTS={
     uiPressTest:(ok,tag)=>{ document.querySelector('.dp[data-d="up"]').click(); ok(S.queue[0]==="up", tag+" P1 arrow button queues a press"); },
     uiDesignTest:(ok,tag)=>snakeUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-color="${sd.color}"]`).click(); document.querySelector(`[data-food="${sd.food}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:null, touchTargets:()=>[["arrow buttons",800*0.115]], c17:["careful","crash","greedy","hitobs","spin"], natural:"careful"},
+    qaConfigs:null, touchTargets:()=>[["arrow buttons",800*0.115]], c17:["careful","crash","greedy","hitobs","spin"], natural:"careful", memFrom:{"x":2,"y":2,"נקודות":4,"אורך":5,"מהירות":5}},
   whack:{key:"whack", he:"תפוס את החפרפרת", icon:"mole", col:"#8b5a2b",
     PH:WH_PH, T:WH_T, A:WH_A, STAGES:WH_STAGES, SOL:WH_SOL, LEVELS:WH_LEVELS,
     newState:whNewState, engineStep:whEngineStep, newStats:whNewStats, addStats:whAddStats, doAct:whDoAct,
@@ -1253,7 +1252,7 @@ const PROJECTS={
       $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper"}
+    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper", memFrom:{"חפרפרות":2,"נקודות":3,"זמן":4,"לבבות":5,"מהירות":7}}
 };
 const P_ORDER=["whack","snake"];
 let P=PROJECTS.snake;
@@ -1267,7 +1266,7 @@ function checkGameFile(f){ return P.checkGameFile(f); }
 function policyInput(...a){ return P.policyInput(...a); }
 function cloneS(x){ return P.cloneS(x); }
 function cloneST(x){ return P.cloneST(x); }
-function renderBoard(){ return P.renderBoard(); }
+function renderBoard(){ const r=P.renderBoard(); const sc=LV.n>=(P.memFrom["נקודות"]||1); $(".dscore").style.visibility=sc?"":"hidden"; const ws=document.querySelector("#wside .ws"); if(ws) ws.style.display=sc?"":"none"; return r; }
 function renderMem(a,b){ return P.renderMem(a,b); }
 function renderDesign(){ return P.renderDesign(); }
 function renderControls(){ return P.renderControls(); }
@@ -1293,7 +1292,7 @@ let examples=[], model=null, learnMode="collect", showCode=false;
 
 function withIds(rs){ return rs.map(r=>({...r, id:nextId++, n: r.n ?? T[r.when].n, text: r.text ?? (LV.msg||"כל הכבוד!")})); }
 function openLevel(lv, fresh, quiet){
-  painting=false; $(".bwrap").classList.remove("painting");
+  painting=false; $(".bwrap").classList.remove("painting"); document.body.classList.toggle("designing", lv.mode==="design");
   stop(); LV=lv; predicted=null; said=new Set(); examples=[]; model=null; learnMode="collect"; openPh={};
   if(fresh && SNAP[lv.n]){ rules=withIds(SNAP[lv.n]); PROG=plain(rules); EDITED[lv.n]=false; }
   else { rules=withIds(viewFor(lv)); if(!EDITED[lv.n]) SNAP[lv.n]=plain(rules); }
@@ -1541,7 +1540,7 @@ function restartTimer(){ if(timer){ clearInterval(timer); timer=setInterval(step
 function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); lastStepAt=performance.now(); if(P.key==="whack") whKick(); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
 function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
 $("#runBtn").onclick=()=>{
-  if(testing) return;
+  if(testing || LV.mode==="design") return;   // the design mission shows the screen; playing opens up from mission 2
   if(timer){ stop(); return; }
   if(LV.predict && !predicted){ const p=$("#predict"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); say("קודם תנחש מה יקרה, ואז הרץ."); return; }
   start();
@@ -1572,7 +1571,7 @@ function sendGame(instant){
 let lastFile=null;
 $("#sendBtn").onclick=()=>sendGame(false);
 
-$("#stepBtn").onclick=()=>{ if(timer) stop(); if(S.over||S.won) newGame(); step(); };
+$("#stepBtn").onclick=()=>{ if(LV.mode==="design") return; if(timer) stop(); if(S.over||S.won) newGame(); step(); };
 $("#resetGame").onclick=()=>{ stop(); newGame(); };
 function press(d){ const m=mode(); if(m!=="manual"&&m!=="collect"){ say("עכשיו הנחש משחק לבד, לפי המוח."); return; }
   if(S.queue.length<2) S.queue.push(d); const b=document.querySelector(`.dp[data-d="${d}"]`); b.classList.add("hit"); setTimeout(()=>b.classList.remove("hit"),120); }
@@ -1663,7 +1662,8 @@ function animSVG(a, now){
 function whDrawFg(now){
   const fg=$("#wfg"); if(!fg) return;
   const f = timer ? Math.max(0,Math.min(1,(now-lastStepAt)/interval())) : 0;
-  let s=molesSVG(S, D.char, f, now); for(const a of ANIM) s+=animSVG(a, now);
+  const st = LV.mode==="design" ? {moles:[{id:1,hole:1,kind:"mole"},{id:2,hole:6,kind:"mole"},{id:3,hole:8,kind:"mole"}]} : S;
+  let s=molesSVG(st, D.char, f, now); for(const a of ANIM) s+=animSVG(a, now);
   ANIM=ANIM.filter(a=>now-a.born<a.dur); fg.innerHTML=s;
   const sh=ANIM.find(a=>a.k==="shake"); $("#board").style.transform = sh ? `translate(${(Math.sin(now/22)*1.6*(1-(now-sh.born)/sh.dur)).toFixed(2)}px,0)` : "";
 }
@@ -1684,8 +1684,8 @@ function whRenderBoard(){
 }
 const SYMBOLS_HEART='<path d="M16 27C5 20 3 13 6.5 8.5 9.5 5 14 6 16 9.5 18 6 22.5 5 25.5 8.5 29 13 27 20 16 27z" fill="#E0435B"/>';
 function whRenderMem(first, prev={}){
-  const lv=LV, items=[["נקודות",S.score,prev.score,'<i style="background:#a34f00"></i>'],...(lv.useLives?[["לבבות",S.lives,prev.lives,'<i style="background:#e0435b"></i>']]:[]),
-    ...(lv.useTime?[["זמן",Math.ceil(S.time/10),prev.time,'<i style="background:#0b6e7c"></i>']]:[]),["מהירות",S.speed,prev.speed,'<i style="background:#1666b0"></i>'],["חפרפרות",S.moles.length,prev.moles,'<i style="background:#8b5a2b"></i>']];
+  const lv=LV, items=[["חפרפרות",S.moles.length,prev.moles,'<i style="background:#8b5a2b"></i>'],["נקודות",S.score,prev.score,'<i style="background:#a34f00"></i>'],...(lv.useLives?[["לבבות",S.lives,prev.lives,'<i style="background:#e0435b"></i>']]:[]),
+    ...(lv.useTime?[["זמן",Math.ceil(S.time/10),prev.time,'<i style="background:#0b6e7c"></i>']]:[]),["מהירות",S.speed,prev.speed,'<i style="background:#1666b0"></i>']].filter(([n])=>LV.n>=(P.memFrom[n]||1));
   $("#mem").innerHTML=items.map(([n,v,o,dot])=>{ const ch=!first&&o!==undefined&&o!==v&&n!=="זמן"&&n!=="חפרפרות";
     return `<div class="mt ${ch?"hl":""}"><span class="n">${dot}${n}</span><span class="v"><b>${v}</b>${ch?`<small>היה ${o}</small>`:""}</span></div>`; }).join("");
 }
@@ -1747,7 +1747,7 @@ let toastT; function toast(t){ const el=$("#toast"); el.textContent=t; el.classL
 /* ---------- memory, highlight, goals, Biti ---------- */
 function snakeRenderMem(first, prev={}){
   const star='<svg width="13" height="13" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.8 8.1 8.8 1-6.5 6 1.8 8.7L16 22.4l-7.9 4.4 1.8-8.7-6.5-6 8.8-1z" fill="#FFD84D" stroke="#8B5A2B" stroke-width="1.5"/></svg>';
-  const items=[["נקודות",S.score,prev.score,star],["x",S.snake[0][0],prev.x,'<i style="background:#c2410c"></i>'],["y",S.snake[0][1],prev.y,'<i style="background:#1666b0"></i>'],["אורך",S.snake.length,prev.len,'<i style="background:#b4245b"></i>'],["מהירות",S.speed,prev.speed,'<i style="background:#0b6e7c"></i>']];
+  const items=[["x",S.snake[0][0],prev.x,'<i style="background:#c2410c"></i>'],["נקודות",S.score,prev.score,star],["y",S.snake[0][1],prev.y,'<i style="background:#1666b0"></i>'],["אורך",S.snake.length,prev.len,'<i style="background:#b4245b"></i>'],["מהירות",S.speed,prev.speed,'<i style="background:#0b6e7c"></i>']].filter(([n])=>LV.n>=(P.memFrom[n]||1));
   $("#mem").innerHTML=items.map(([n,v,o,dot])=>{ const ch=!first&&o!==undefined&&o!==v;
     return `<div class="mt ${ch?"hl":""}"><span class="n">${dot}${n}</span><span class="v"><b>${v}</b>${ch?`<small>היה ${o}</small>`:""}</span></div>`; }).join("");
 }
@@ -1908,8 +1908,6 @@ function snakeUiDesignTest(ok,tag){
         $("#resetAll").click(); document.querySelector(`[data-food="${D.food}"]`).click(); ok(goalsDone()[3], tag+" C9 picking the current food ticks the goal");
         $("#resetAll").click(); const i0=$("#dname"); i0.value="  "; i0.dispatchEvent(new Event("input",{bubbles:true})); ok(!goalsDone()[0], tag+" C9 an empty name does not count"); }
 function whUiDesignTest(ok,tag){
-  ok(rules.length>0 && rules.every(r=>r.ro), tag+" U1 mission 1 shows the ready game's rules, read only");
-  ok(document.querySelectorAll("#phases .rule .x, #phases .rule .mv").length===0, tag+" U1 the ready rules can't be changed");
   for(const k of Object.keys(WH_ARENAS)){ $("#resetAll").click(); document.querySelector(`[data-arena="${k}"]`).click(); ok(D.arena===k && goalsDone()[1], tag+` C9 arena '${k}' ticks the goal`); }
   for(const k of Object.keys(CHARS)){ $("#resetAll").click(); document.querySelector(`[data-char="${k}"]`).click(); ok(D.char===k && goalsDone()[2], tag+` C9 character '${k}' ticks the goal`); }
   for(const nm of ["החפרפרות שלי","x"]){ $("#resetAll").click(); const i=$("#dname"); i.value=nm; i.dispatchEvent(new Event("input",{bubbles:true})); ok(goalsDone()[0], tag+` C9 name '${nm}' ticks the goal`); }
@@ -2164,8 +2162,14 @@ function projectQA(ok){
       $("#resetAll").click(); ok(rules.length===lv.starter().length && !predicted && goalsDone().every(g=>!g)||lv.mode==="design", tag+" B7 reset restores starter");
       $("#codeBtn").click(); ok(!$("#code").hidden && $("#code").textContent.length>10, tag+" B6 code view shows"); $("#codeBtn").click();
       if(lv.predict){ $("#runBtn").click(); ok(!timer, tag+" P1 run locked until guess"); $("#opts button").click(); }
-      $("#runBtn").click(); ok(!!timer, tag+" P1 run starts"); $("#runBtn").click(); ok(!timer, tag+" P1 stop");
-      $("#stepBtn").click(); ok(S.steps===1, tag+" P1 step"); $("#resetGame").click(); ok(S.steps===0, tag+" P1 restart game");
+      if(lv.mode==="design"){ $("#runBtn").click(); $("#stepBtn").click();
+        const hidden=["#runBtn","#stepBtn","#resetGame","#predict",".sendbar",".mem"].every(q=>getComputedStyle(document.querySelector(q)).display==="none");
+        ok(!timer && S.steps===0 && hidden, tag+" D1 the design mission only shows the screen: no run, step, guess, game memory or sending"); }
+      else { $("#runBtn").click(); ok(!!timer, tag+" P1 run starts"); $("#runBtn").click(); ok(!timer, tag+" P1 stop");
+        $("#stepBtn").click(); ok(S.steps===1, tag+" P1 step"); $("#resetGame").click(); ok(S.steps===0, tag+" P1 restart game");
+        const tiles=[...document.querySelectorAll("#mem .n")].map(e=>e.textContent.trim()), want=Object.entries(P.memFrom).filter(([n,f])=>lv.n>=f && (n!=="זמן"||lv.useTime) && (n!=="לבבות"||lv.useLives)).map(([n])=>n);
+        ok(want.every(n=>tiles.includes(n)) && tiles.every(n=>want.includes(n)||!P.memFrom[n]), tag+` U2 game memory shows only what this mission introduced (${tiles.join(", ")})`); }
+      { const sc=lv.n>=(P.memFrom["נקודות"]||1); ok((getComputedStyle($(".dscore")).visibility!=="hidden")===sc, tag+` U2 the screen shows the score ${sc?"(points are in)":"only from the points mission"}`); }
       const noAr=t=>t.replace(/[↑↓→←]/g,""); $("#hintBtn").click(); ok($("#say").textContent===noAr(lv.hint), tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===noAr(lv.concept), tag+" C8 concept button");
       if(lv.mode==="manual") P.uiPressTest(ok,tag);
       for(const t of (lv.tests||[])){ rules=withIds(lv.solution()); renderBuild(true); renderGoals(); const btn=document.querySelector(`[data-test="${t.id}"]`);

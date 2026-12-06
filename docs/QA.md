@@ -79,9 +79,10 @@ Rules for the flow:
 | P9 Projects | Switching projects (rail buttons, landing tabs) opens the other project with its own screen, and each project keeps its own work |
 | TT1 Touch targets | Every touchable thing on the device is at least 75 px (Snake's arrow buttons, Whack-a-Mole's holes) |
 | FC1 Fair chance | When a game places things at random, every place gets its turn: over a long round every hole gets moles, none more than 3× another |
-| U1 Play first | A mission that hands over a ready game to play and read shows its rules open and read-only (no ×, no ▲▼); it is not a mission where the kid builds, so C5 doesn't apply |
 | P10 Taps while the game runs | A tap counts the moment the finger or mouse goes down, even if the board redraws before it comes up (games redraw 10 times a second; a "click" would often be lost) |
 | P11 No placeholders | No "—" or empty value on the device or in game memory: a mission shows only what it uses (no clock before the mission that adds time) |
+| D1 Design is design | A design mission only shows the screen with the kid's choices: no run, step, guess, game memory or sending |
+| U2 Things open up as you go | Game memory and the score on the screen show only what the missions so far have introduced |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
 | FA1 Fair speed | At every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react |
 | IC1 Icons | Every trigger, action and phase has its icon |
