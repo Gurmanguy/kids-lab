@@ -36,7 +36,7 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 In mission 1 the kid picks an **arena**, which comes with its own obstacle layout (8 tiles), drawn in the arena's style: trees, temple pillars, neon blocks or asteroids. With "צייר מכשולים" he taps board tiles to add or remove obstacles; "חזרה לזירה המקורית" restores the layout, "נקה מכשולים" clears it.
 - Up to **12** obstacle tiles in the editor (the file format allows 20; the device limit is 64 things: snake up to 40, food 1, obstacles 20).
 - A tile that would close off part of the board is refused, so every free tile can always be reached.
-- **How they look:** missions 2–5 grey and see-through (the snake passes over them), mission 6 they glow until the kid writes a `touch_obstacle` rule, then normal.
+- **How they look:** missions 2–5 grey and see-through (the snake passes over them), mission 6 they glow while the kid is building (not while the game plays) until he writes a `touch_obstacle` rule, then normal.
 - The **start zone** stays clear: the tiles under the starting snake and the 2 tiles in front of its head (§10.1). The editor won't let the kid paint there, so the game can always start.
 - Food is never placed on an obstacle.
 - Touching an obstacle fires `touch_obstacle`. Like the body, **nothing happens unless the kid adds a rule** (for example "כשהראש נוגע במכשול → סוף המשחק" or "→ נקודות −1").

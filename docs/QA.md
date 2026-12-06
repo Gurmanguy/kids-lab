@@ -70,7 +70,7 @@ Rules for the flow:
 | P6 No errors | The browser console has no errors after clicking everything |
 | A1 Arenas and maps | For every arena (and the fullest map a kid can paint): the start zone and first food are clear, every free cell can be reached, the obstacle count is within limits. **All content checks run once per arena and once on a painted map**, so a design choice in mission 1 can never break a later mission |
 | P8 Painting | Painting adds and removes obstacles in the game; the start row, the food, closing off an area and going over the limit are refused; "back to the arena" and "clear" work |
-| G1 Obstacle look | Grey before the mission that teaches them, glowing in it until the rule exists, normal after |
+| G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
 | P7 Goal card on mission change | "Next mission": the goal card shows big in the middle, tasks light up, then it returns. Jumping from the rail (or restarting): the card stays in place with a short yellow border |
 
 ## 5. How to run

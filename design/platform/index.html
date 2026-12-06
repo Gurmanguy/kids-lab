@@ -1103,7 +1103,8 @@ function renderBoard(){
 function obsLook(){
   if(LV.mode==="design") return "";
   if(LV.n<6) return "obsghost";
-  if(LV.n===6 && !rules.some(r=>r.when==="touch_obstacle"&&r.do.length)) return "obsglow";
+  // glow only while building (the game hasn't started); while playing they look normal
+  if(LV.n===6 && !rules.some(r=>r.when==="touch_obstacle"&&r.do.length)) return (S.steps===0 && !timer) ? "obsglow" : "";
   return "";
 }
 function overlay(t,sub){ $("#overlay").classList.toggle("show",!!t); if(t){ $("#ovT").textContent=t; $("#ovS").textContent=sub||""; } }
@@ -1325,7 +1326,8 @@ function selftest(){
       if(lv.n<9){ $("#nextBtn").click(); ok(goalShow==="fly" && LV.n===lv.n+1, tag+" P7 next mission shows the goal card in the middle"); $("#rail").querySelector(`[data-lv="${lv.n}"]`).click(); }
       { const g=document.querySelector("#board g.obsghost"), gl=document.querySelector("#board g.obsglow");
         const want = lv.mode==="design" ? "normal" : lv.n<6 ? "ghost" : lv.n===6 ? "glow" : "normal";
-        ok(want==="ghost" ? !!g&&!gl : want==="glow" ? !!gl&&!g : !g&&!gl, tag+` G1 obstacles look ${want} in this mission`); }
+        ok(want==="ghost" ? !!g&&!gl : want==="glow" ? !!gl&&!g : !g&&!gl, tag+` G1 obstacles look ${want} in this mission`);
+        if(want==="glow"){ step(); ok(!document.querySelector("#board g.obsglow"), tag+" G1 no glow while the game plays (only while building)"); newGame(); ok(!!document.querySelector("#board g.obsglow"), tag+" G1 the glow comes back when the game is reset"); } }
       const before=rules.length;
       if(lv.palette.when.length){ const w=lv.palette.when[0]; ok(applyDrop({kind:"when",id:w},T[w].ph) && rules.length===before+1, tag+" B2 trigger drop makes a rule");
         const other=PH.find(p=>!p.fixed && p.id!==T[w].ph); ok(!applyDrop({kind:"when",id:w},other.id), tag+" B2 wrong phase refused"); }
