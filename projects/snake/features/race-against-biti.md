@@ -1,6 +1,6 @@
 # Feature plan: Race against Biti
 
-**Status:** planned, not in the course. A first version was built and removed because **it wasn't clear that you're racing**: a purple ghost snake and a small score looked like an indication, not a race. The code is kept at git tag `snake-freeze-3` (`design/platform/index.html`).
+**Status:** planned, not in the course. A first version was built and removed because **it wasn't clear that you're racing**: a purple ghost snake and a small score looked like an indication, not a race. The code is kept at git tag `snake-freeze-3` (`platform/index.html`).
 
 ## The idea
 The kid's snake brain races Biti's snake brain on the same arena and the same food. Biti makes one mistake the kid has learned to avoid (for Snake: his safety rule is first in the brain, so the food rules override it). Winning the race proves the kid's brain is better, and shows **why**.

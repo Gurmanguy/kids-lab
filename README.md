@@ -1,25 +1,29 @@
 # Kids Lab (סדנת הבונים)
 
-A platform where kids aged 8–12 learn to code and to work with AI by building real games with blocks, then send those games to a 5″ handheld screen (Biti OS).
+A platform where kids aged 8–12 learn to code and to work with AI by building real games with rules, then send those games to a 5″ handheld screen (Biti OS).
 
-## Where to start
-1. `docs/00-ACTIONS.md`: the plan, phases, dates, and who does what
-2. `docs/04-ARCHITECTURE.md`: how the platform and the device fit together
-3. `docs/01-DEVICE-CONSTRAINTS.md`: the hardware limits every piece of content must fit
-4. `docs/02-GUIDELINES.md`: how we write content, UI, code, and tests
-5. `docs/03-DESIGN-SYSTEM.md`: logo, Biti, colors, type, icons
+**Open the system:** `platform/index.html` in Chrome. `#lv=3` opens mission 3; `#selftest` runs the full QA.
 
-## What's here
+## The repo
 | Path | What |
 |---|---|
-| `docs/` | Project documents (English) |
-| `docs/assets/` | Logo and Biti SVG files |
-| `platform/builder.html` | Current platform prototype (v2). Single file, open it in Chrome |
-| `platform/prototype.html` | First prototype, kept unchanged as a reference |
-| `reports/` | Research report |
+| `platform/index.html` | **The system**: the platform design, working (Snake: 9 missions, arenas, send to the screen, self-test QA) |
+| `platform/archive/` | Older versions, kept unchanged for reference (`builder.html` v2, `prototype.html` v1) |
+| `tools/emulator.html` | The virtual device: runs a game file on a model of the real hardware |
+| `contracts/` | What the platform and the device agree on: game file format, USB protocol, device profile, symbols, each game's rules |
+| `projects/snake/` | Snake: QA log and freezes, old-vs-new map, feature plans |
+| `projects/whack-a-mole/` | Whack-a-Mole: the plan |
+| `design/` | The design system: tokens, icons, components (synced to the Design System artifact) |
+| `docs/` | The plan (`00-ACTIONS.md`), architecture, device limits, guidelines, the **QA standard** (`QA.md`), UX (`ux.md`) |
+| `research/` | Research report (`report.md`) and its notes |
 
-## Current status
-- `platform/builder.html` is the current prototype (v2). `platform/prototype.html` is kept unchanged as the reference.
-- Research report: `reports/Kids coding and AI course research.md`.
-- Hardware: Waveshare ESP32-S3-Touch-LCD-5 (800×480, touch) on its way.
-- Next: Stage A (decisions) in `docs/00-ACTIONS.md`.
+## Where to start
+1. `docs/00-ACTIONS.md`: the plan and decisions
+2. `docs/QA.md`: the QA standard every piece of content passes
+3. `contracts/README.md`: the platform ↔ device contracts
+4. `docs/04-ARCHITECTURE.md`, `docs/01-DEVICE-CONSTRAINTS.md`, `docs/02-GUIDELINES.md`, `docs/03-DESIGN-SYSTEM.md`
+
+## Status
+- Snake content complete and frozen (`snake-freeze-5`, QA 1153/1153).
+- Next: Whack-a-Mole (`projects/whack-a-mole/plan.md`).
+- Hardware: Waveshare ESP32-S3-Touch-LCD-5 (800×480, touch) on its way; the USB fallback decision waits for it.

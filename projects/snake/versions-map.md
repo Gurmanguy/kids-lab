@@ -1,6 +1,6 @@
 # Snake: old version vs new version (map only, nothing decided)
 
-**Old** = `platform/builder.html` (the "x/y engine" course). **New** = `design/platform/index.html` (rules in fixed phases).
+**Old** = `platform/archive/builder.html` (the "x/y engine" course). **New** = `platform/index.html` (rules in fixed phases).
 The idea on the table: keep **New as the easy version** and make an **advanced version** that brings back what Old taught.
 
 ## 1. Mission by mission

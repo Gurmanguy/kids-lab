@@ -1,6 +1,6 @@
 # Kids Lab UX: how a lesson should feel
 
-The look is close. This is about **how it works for a kid in a 45-minute lesson**. Every point is tied to the research (`reports/Kids coding and AI course research.md`) or to something we saw while testing.
+The look is close. This is about **how it works for a kid in a 45-minute lesson**. Every point is tied to the research (`research/report.md`) or to something we saw while testing.
 
 ## The 5 UX rules
 1. **One mission, one idea on screen.** What the mission works on is open and bright. Everything else is quiet (minimized, dimmed), never gone. *(ScratchJr's ~30 blocks; Code.org: 6–10 blocks per task; "flat menus work up to about 10")*

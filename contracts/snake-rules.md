@@ -135,10 +135,10 @@ The kid can build almost anything, and the game still works:
 |---|---|
 | 1 Design | Design settings (§2), including building the obstacle map (§2.1) |
 | 2–6 "Building the engine" | **Rules, like the rest of the game** (decided, replaces the x/y lessons). Each mission adds rules in the fixed phases: 2 controls ↑→, 3 ↓← (no U-turn), 4 eating, 5 growing + game over on the body + win at 10 (old 5 and 6 merged), 6 obstacles (`touch_obstacle` → game over or points −1). x, y and length are still seen in game memory and on the board's axes |
-| 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI. Mission 8: the safety rule must be last in the brain (▲▼ to order); win at 15. *(A race against Biti is planned as a separate feature: `docs/features/race-against-biti.md`.)* |
+| 7–8 "Teaching the snake" (brain) | Brain rules (phase 2): `food_dir_*`, `danger_ahead`, `turn_*`, `turn_safe`. These are plain rules, not AI. Mission 8: the safety rule must be last in the brain (▲▼ to order); win at 15. *(A race against Biti is planned as a separate feature: `projects/snake/features/race-against-biti.md`.)* |
 | 9 "The snake learns from you" | **Kept** (decided). Learning from examples, on the platform only, no AI service: the kid plays, each press is saved with what the snake saw (where the food mainly is), training keeps the most common press per situation and turns it into brain rules (`main_*`, below). Fits D1: no generative AI, no server |
 
-The reference flow of every mission (intro, predict, hint, concept, nudges, goals, win) is in `design/platform/index.html` and is checked by `docs/QA.md`.
+The reference flow of every mission (intro, predict, hint, concept, nudges, goals, win) is in `platform/index.html` and is checked by `docs/QA.md`.
 
 ## Questions for you
 1. ~~Touching the body~~: only when the kid adds the rule *(decided)*

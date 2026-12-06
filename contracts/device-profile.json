@@ -167,7 +167,7 @@
     "refreshesPerStep": "round(refreshHz / speed)"
   },
   "performanceModel": {
-    "status": "estimates, replaced by Day-1 measurements; used by platform/emulator.html",
+    "status": "estimates, replaced by Day-1 measurements; used by tools/emulator.html",
     "psramMBps": 80,
     "scanoutMBps": "800*480*2*refreshHz (about 30 at 39 Hz)",
     "tileOverheadMs": 0.25,

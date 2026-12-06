@@ -10,8 +10,8 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Where we are
 **Done**
 - [x] Docs 00–04, logo and Biti SVGs
-- [x] Research report: how kids learn to code, platform UIs, ML/AI for kids, course structure (`reports/`)
-- [x] `platform/builder.html`, version 2 of the prototype (`prototype.html` stays untouched as a reference):
+- [x] Research report: how kids learn to code, platform UIs, ML/AI for kids, course structure (`research/report.md`)
+- [x] `platform/archive/builder.html`, version 2 of the prototype (`prototype.html` stays untouched as a reference):
   - Less text: tooltips, one-line missions, Biti under the game with concept, hint and more buttons
   - Predict before Run: a question tied to the Run button, checked against what really happened
   - Device-frame preview: 12×10 board, one D-pad cross (layout B), device palette, food icons
@@ -61,7 +61,7 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 - [x] Rule menu for **Snake** (`contracts/snake-rules.md` v0.2), draft: WHEN/DO, obstacles, fixed phases, exact step algorithm, fingerprint
 - [x] Symbol dictionary (`contracts/symbols.md`), draft
 - [x] USB protocol draft (`contracts/usb-protocol.md`): hello, list, put, chunk, done, delete; save only on the still "receiving" screen
-- [x] **Virtual device** (`platform/emulator.html`): runs a game file exactly as the contracts say, on a hardware model (refresh, memory bandwidth, draw cost, storage, USB); smooth/tight/choppy verdict, stress test for future content, save-while-drawing demo, sending and opening times, determinism check, fingerprints
+- [x] **Virtual device** (`tools/emulator.html`): runs a game file exactly as the contracts say, on a hardware model (refresh, memory bandwidth, draw cost, storage, USB); smooth/tight/choppy verdict, stress test for future content, save-while-drawing demo, sending and opening times, determinism check, fingerprints
 - [x] Finding: lock game steps to screen refreshes (no judder); recorded in `snake-rules.md` §10.5
 - [ ] 🚦 **Gate B:** you approve the contracts (read-through, ~30 min)
 

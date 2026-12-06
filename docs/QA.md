@@ -81,13 +81,13 @@ Rules for the flow:
 
 ## 5. How to run
 
-- **Automatic**: open the platform design (`design/platform/index.html`) with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8–C14, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/design/platform/index.html#selftest"`.
+- **Automatic**: open the platform design (`platform/index.html`) with `#selftest` at the end of the address. The page plays every mission (starter and solution), checks C1–C3, C5, C6, C8–C14, B1–B4, B7, P1, P5, P6, and prints a report at the top. The command line version: `msedge --headless --dump-dom "file:///…/platform/index.html#selftest"`.
 - **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
 - A failing check is a bug in the content or the platform, never "the kid's fault".
 
 ## 6. Snake QA log
 
-See `docs/QA-snake.md` for the latest run and the issues it found.
+See `projects/snake/QA-log.md` for the latest run and the issues it found.
 
 ## 7. The bug rule (how we keep getting it right)
 1. A bug found by a person means the QA had a hole.

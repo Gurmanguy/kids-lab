@@ -1,9 +1,9 @@
 # Snake QA log
 
-System design (working): `design/platform/index.html`. Standard: `docs/QA.md`.
+System design (working): `platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 1153 of 1153 checks** (every content check × 4 arenas + a painted map) (`design/platform/index.html#selftest`, headless Edge).
+**Automatic: PASS, 1153 of 1153 checks** (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
 ## The 9 missions (flow summary)
@@ -62,5 +62,5 @@ Missions 2–6 are taught with rules, and mission 9 is "the snake learns from yo
 | `snake-mockup-freeze-1` | 320 / 320 | First freeze. From here: bug fixes only, each with a general check first (QA.md §7) |
 | `snake-mockup-freeze-2` | 330 / 330 | Mission 2 content fixed; C12 no ready answers, C13 no refused move between goals |
 | `snake-freeze-3` | 1141 / 1141 | Arenas + painting, obstacles mission, race against Biti, send to the screen |
-| `snake-freeze-4` | 1139 / 1139 | Race removed (not clear enough) → feature plan `docs/features/race-against-biti.md`; mission 8 back to "נחש זהיר" with ▲▼ order and check O1 |
+| `snake-freeze-4` | 1139 / 1139 | Race removed (not clear enough) → feature plan `projects/snake/features/race-against-biti.md`; mission 8 back to "נחש זהיר" with ▲▼ order and check O1 |
 | `snake-freeze-5` | 1153 / 1153 | Start row fully clear; T1 Biti tells the truth, T2 numbers are real |
