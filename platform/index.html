@@ -175,7 +175,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .device[data-p=whack] .axx,.device[data-p=whack] .axy,.device[data-p=whack] .dpad{display:none}
 .device[data-p=whack] .dbody{grid-template-columns:64% 36%}
 .device[data-p=whack] .dscreen{grid-template-columns:0 minmax(0,1fr);column-gap:0;padding:1cqw 0 1cqw 1.8cqw}
-.device[data-p=whack] .bwrap svg{cursor:pointer;border-radius:1.4cqw}
+.device[data-p=whack] .bwrap svg{cursor:pointer;border-radius:1.4cqw;touch-action:none;user-select:none;-webkit-user-select:none}
 .device[data-p=whack] .wside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4cqw;color:#fff;direction:rtl}
 .wt{display:flex;align-items:center;gap:1.2cqw;font:400 7cqw var(--fd)}
 .wt svg{width:5.5cqw;height:5.5cqw;fill:none;stroke:#9fe8f2;stroke-width:2;stroke-linecap:round}
@@ -1190,8 +1190,14 @@ const PROJECTS={
     overText:(ev,S)=>S.lives===0?"נגמרו הלבבות":ev.timeUp?"הזמן נגמר":"",
     randomInput:rnd=>rnd()%3===0?rnd()%12:null,
     uiPressTest:(ok,tag)=>{ S.queue=[]; tapHole(0,true); ok(S.queue[0]===0, tag+" P1 a tap on a hole queues it");
-      for(const h of [0,5,11]){ newGame(); S.moles=[]; tapHole(h,true); step(); ok(S.fx.some(f=>f.hole===h), tag+` P1 tapping hole ${h} reaches the game (every hole, including the first)`); } newGame(); const b=$("#board").getBoundingClientRect(); S.queue=[];
-      $("#board").dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
+      for(const h of [0,5,11]){ newGame(); S.moles=[]; tapHole(h,true); step(); ok(S.fx.some(f=>f.hole===h), tag+` P1 tapping hole ${h} reaches the game (every hole, including the first)`); } newGame();
+      // P10 a tap counts the moment the finger/mouse goes down: the board redraws 10 times a second, so a "click" (down + up on the same drawing) is often lost
+      { newGame(); start(); S.queue=[]; const bb=$("#board").getBoundingClientRect(), x=bb.left+bb.width*0.6, y=bb.top+bb.height*0.5;
+        $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:x,clientY:y,pointerType:"mouse"}));
+        renderBoard();                                           // the board redraws before the button comes up
+        $("#board").dispatchEvent(new PointerEvent("pointerup",{bubbles:true,clientX:x,clientY:y,pointerType:"mouse"}));
+        ok(S.queue.length===1 && S.queue[0]===6, tag+" P10 a tap counts when the button goes down, even if the board redraws before it comes up"); stop(); S.queue=[]; newGame(); } const b=$("#board").getBoundingClientRect(); S.queue=[];
+      $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
     qaConfigs:()=>[{key:"garden",arena:"garden",obs:null}], touchTargets:()=>[["holes",800*0.62/WC]]}
@@ -1377,7 +1383,8 @@ function paintCell(x,y){
   const i=obs.findIndex(o=>o[0]===x&&o[1]===y); if(i>=0) obs.splice(i,1); else obs.push([x,y]);
   D.obs=obs; stop(); S.obs=obs.map(o=>[...o]); renderBoard(); renderDesign(); renderCode(); return null;
 }
-$("#board").addEventListener("click",e=>{ if(P.key!=="whack") return; const r=$("#board").getBoundingClientRect();
+// taps count the moment the button/finger goes down (the board redraws 10 times a second, so a "click" would often be lost)
+$("#board").addEventListener("pointerdown",e=>{ if(P.key!=="whack") return; e.preventDefault(); const r=$("#board").getBoundingClientRect();
   const c=Math.floor((e.clientX-r.left)/r.width*WC), w=Math.floor((e.clientY-r.top)/r.height*WRW); if(c>=0&&c<WC&&w>=0&&w<WRW) tapHole(w*WC+c); });
 $("#board").addEventListener("click",e=>{ if(P.key!=="snake"||!painting||LV.mode!=="design") return; const r=$("#board").getBoundingClientRect();
   paintCell(Math.floor((e.clientX-r.left)/r.width*W), Math.floor((e.clientY-r.top)/r.height*H)); });
@@ -1561,14 +1568,14 @@ function whRenderBoard(){
   const b=$("#board"); b.setAttribute("viewBox","0 0 120 90"); b.innerHTML=whBoardSVG(S, D.arena, D.char);
   $("#dScore").textContent=S.score; $("#dTitle").textContent=D.name||"החפרפרות שלי";
   const secs=Math.ceil(S.time/10), lv=LV;
-  $("#wside").innerHTML=`<div class="wt ${lv.useTime&&secs<=5&&S.time>0?"low":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M10 2h4"/></svg><b>${lv.useTime?secs:"—"}</b></div>
+  $("#wside").innerHTML=(lv.useTime?`<div class="wt ${secs<=5&&S.time>0?"low":""}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M10 2h4"/></svg><b>${secs}</b></div>`:"")+`
     <div class="wl">${lv.useLives?[0,1,2].map(i=>`<svg viewBox="0 0 32 32" class="${i<S.lives?"":"off"}" aria-hidden="true">${SYMBOLS_HEART}</svg>`).join(""):""}</div>
     <div class="ws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" fill="#ffd84d"/></svg><b>${S.score}</b></div>`;
 }
 const SYMBOLS_HEART='<path d="M16 27C5 20 3 13 6.5 8.5 9.5 5 14 6 16 9.5 18 6 22.5 5 25.5 8.5 29 13 27 20 16 27z" fill="#E0435B"/>';
 function whRenderMem(first, prev={}){
-  const lv=LV, items=[["נקודות",S.score,prev.score,'<i style="background:#a34f00"></i>'],["לבבות",lv.useLives?S.lives:"—",prev.lives,'<i style="background:#e0435b"></i>'],
-    ["זמן",lv.useTime?Math.ceil(S.time/10):"—",prev.time,'<i style="background:#0b6e7c"></i>'],["מהירות",S.speed,prev.speed,'<i style="background:#1666b0"></i>'],["חפרפרות",S.moles.length,prev.moles,'<i style="background:#8b5a2b"></i>']];
+  const lv=LV, items=[["נקודות",S.score,prev.score,'<i style="background:#a34f00"></i>'],...(lv.useLives?[["לבבות",S.lives,prev.lives,'<i style="background:#e0435b"></i>']]:[]),
+    ...(lv.useTime?[["זמן",Math.ceil(S.time/10),prev.time,'<i style="background:#0b6e7c"></i>']]:[]),["מהירות",S.speed,prev.speed,'<i style="background:#1666b0"></i>'],["חפרפרות",S.moles.length,prev.moles,'<i style="background:#8b5a2b"></i>']];
   $("#mem").innerHTML=items.map(([n,v,o,dot])=>{ const ch=!first&&o!==undefined&&o!==v&&n!=="זמן"&&n!=="חפרפרות";
     return `<div class="mt ${ch?"hl":""}"><span class="n">${dot}${n}</span><span class="v"><b>${v}</b>${ch?`<small>היה ${o}</small>`:""}</span></div>`; }).join("");
 }
@@ -1982,6 +1989,7 @@ function projectQA(ok){
       $("#stepBtn").click(); ok(S.steps===1, tag+" P1 step"); $("#resetGame").click(); ok(S.steps===0, tag+" P1 restart game");
       const noAr=t=>t.replace(/[↑↓→←]/g,""); $("#hintBtn").click(); ok($("#say").textContent===noAr(lv.hint), tag+" C8 hint button"); $("#conceptBtn").click(); ok($("#say").textContent===noAr(lv.concept), tag+" C8 concept button");
       if(lv.mode==="manual") P.uiPressTest(ok,tag);
+      ok(!/—/.test($("#wside").textContent+$("#mem").textContent+$(".dtop").textContent), tag+" P11 no placeholder dash on the screen or in game memory (only what the mission uses is shown)");
       if(lv.mode==="auto"){ ok(document.querySelector(".dp").disabled && !$("#autoNote").hidden, tag+" P2 arrows off in autoplay"); }
       if(lv.mode==="design") P.uiDesignTest(ok,tag);
       // play the reference solution through the real page and check the goals tick
@@ -1993,10 +2001,10 @@ function projectQA(ok){
         if(run.until && examples.length>=run.until) continue;
         if(run.learned){ learnMode="learned"; } else if(lv.mode==="learn") learnMode="collect";
         newGame();
-        for(let i=1;i<=run.steps && !S.over && !S.won && !(run.until && examples.length>=run.until);i++){ const inp=policyInput(run.policy,S,i,run.script); if(inp) S.queue=[inp]; step(); }
+        for(let i=1;i<=run.steps && !S.over && !S.won && !(run.until && examples.length>=run.until);i++){ const inp=policyInput(run.policy,S,i,run.script); if(inp!=null) S.queue=[inp]; step(); }
       }
       if(lv.qa.send){ setConn(true); sendGame(true); }
-      ok(goalsDone().every(Boolean), tag+" goals tick in the page with the solution");
+      ok(goalsDone().every(Boolean), tag+" goals tick in the page with the solution ("+goalsDone().map(x=>x?"✓":"·").join("")+")");
       ok(DONE.has(lv.n), tag+" mission marked done in the rail");
     }catch(e){ ok(false, tag+" exception: "+e.message); }
   }

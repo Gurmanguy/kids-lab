@@ -77,6 +77,8 @@ Rules for the flow:
 | TT1 Touch targets | Every touchable thing on the device is at least 75 px (Snake's arrow buttons, Whack-a-Mole's holes) |
 | FC1 Fair chance | When a game places things at random, every place gets its turn: over a long round every hole gets moles, none more than 3× another |
 | U1 Play first | A mission that hands over a ready game to play and read shows its rules open and read-only (no ×, no ▲▼); it is not a mission where the kid builds, so C5 doesn't apply |
+| P10 Taps while the game runs | A tap counts the moment the finger or mouse goes down, even if the board redraws before it comes up (games redraw 10 times a second; a "click" would often be lost) |
+| P11 No placeholders | No "—" or empty value on the device or in game memory: a mission shows only what it uses (no clock before the mission that adds time) |
 | G1 Obstacle look | Grey before the mission that teaches them, glowing in it while building (never while the game plays) until the rule exists, normal after |
 | S1 The game file | For every mission × arena: the file sent to the screen passes the device's own checks (contracts/game-format.md §3) and the same game always makes the same file. The checker itself refuses broken files (too many rules, unknown ids, empty rule, obstacle in the start zone, too big, wrong version) |
 | S2 Sending | Connected: the file is sent with every rule and "got it" shows on the screen. Not connected: nothing is sent and Biti says why. A rule with no action is not sent and Biti says what to fix |
