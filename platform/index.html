@@ -120,7 +120,15 @@ body.drag-act .then:not(.full) .slot{display:inline-flex;border-color:var(--acce
 .ph h4{margin:0;font:400 18px var(--fd)}
 .ph small{color:var(--muted);font-size:13px}
 .rules{display:flex;flex-direction:column;gap:10px}
-.build{background:var(--ws) radial-gradient(#d3d6ee .8px,transparent 1px) 0 0/10px 10px!important}
+.build{background:var(--ws) radial-gradient(var(--dot,#d3d6ee) .8px,transparent 1px) 0 0/10px 10px!important}
+/* dark mode: the same platform in an editor's colors (the screen and the game look the same in both) */
+html.dark{--bg:#0d0c1b;--panel:#18162f;--ws:#121027;--ink:#ecebff;--muted:#a3a0d4;--line:#2c2950;--accent:#8f7bff;--question:#4fc8dc;--night:#0a0918;--dot:#2a2750;color-scheme:dark}
+html.dark body{background:var(--bg);color:var(--ink)}
+html.dark .gtest,html.dark .gnext{color:#1f1b45}
+html.dark input,html.dark select,html.dark textarea{background:var(--ws);color:var(--ink);border-color:var(--line)}
+html.dark .menu,html.dark .home{background:radial-gradient(circle at 85% 0%,rgba(143,123,255,.12),transparent 50%),radial-gradient(circle at 5% 100%,rgba(18,181,203,.1),transparent 50%),var(--bg)}
+html.dark .mcard{box-shadow:0 6px 0 var(--line),0 16px 34px rgba(0,0,0,.4)}
+html.dark .lbubble{background:var(--panel)}
 .goalfly{pointer-events:auto;cursor:pointer;box-shadow:0 30px 80px rgba(20,18,60,.45)!important}
 .dim{position:fixed;inset:0;z-index:89;background:rgba(20,18,60,.35)}
 .goal.pulse{animation:gpulse 1.6s ease}
@@ -372,6 +380,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
   <div class="rbtns">
     <button class="rbtn" id="btnSnake" data-proj="snake" type="button" aria-pressed="true"><span class="ci" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/><circle cx="8" cy="6.5" r=".9" fill="#b05a00" stroke="none"/></svg></span><span class="hide">משחק הסנייק</span><span class="cp hide">0/9</span></button>
     <button class="rbtn" id="btnWhack" data-proj="whack" type="button" aria-pressed="false"><span class="ci" style="background:#8b5a2b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21a7 7 0 0 1 14 0z"/><circle cx="9.5" cy="16" r=".9" fill="currentColor"/><circle cx="14.5" cy="16" r=".9" fill="currentColor"/><path d="M12 3v3M7 5l1.6 2.2M17 5l-1.6 2.2"/></svg></span><span class="hide">תפוס את החפרפרת</span><span class="cp hide">0/8</span></button>
+    <button class="rbtn" id="btnTheme" type="button" aria-pressed="false" title="מצב כהה"><span class="ci" style="background:var(--ws);color:var(--ink);border:1px solid var(--line)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="hide">מצב כהה</span></button>
     <button class="rbtn" id="btnHome" type="button"><span class="ci" style="background:var(--ws);color:var(--ink);border:1px solid var(--line)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="hide">מסך הפתיחה</span></button>
   </div>
 </nav>
@@ -1631,7 +1640,10 @@ async function serOpen(ask){
   if(!("serial" in navigator)) throw "noserial";
   if(!SER.port){ const ps=await navigator.serial.getPorts(); SER.port=ps.find(p=>(p.getInfo().usbVendorId===0x303A))||ps[0]||null; }
   if(!SER.port){ if(!ask) throw "offline"; SER.port=await navigator.serial.requestPort({filters:[{usbVendorId:0x303A}]}); }
-  if(!SER.open){ await SER.port.open({baudRate:115200, bufferSize:8192}); SER.open=true; serRead(); }
+  if(!SER.open){ await SER.port.open({baudRate:115200, bufferSize:8192}); SER.open=true;
+    /* the board resets when the port closes with RTS/DTR on (closing the tab used to close the game): switch them off, RTS first */
+    try{ await SER.port.setSignals({requestToSend:false}); await SER.port.setSignals({dataTerminalReady:false}); }catch(e){}
+    serRead(); }
 }
 async function serRead(){
   const dec=new TextDecoder(), rd=SER.port.readable.getReader();
@@ -1674,13 +1686,21 @@ function sendGame(instant){
   sending=true; const ov=$("#sendOv"), bar=$("#soBar"); ov.hidden=false; ov.className="sendov"; bar.style.transition="width .15s linear"; bar.style.width="0%";
   $("#soT").textContent="מתחבר למסך…"; $("#soS").textContent="";
   (async()=>{
+    /* the data takes ~0.3 s; the animation takes its time on purpose, so the kid sees the game travel (the device shows the same) */
+    const wait=ms=>new Promise(r=>setTimeout(r,ms)), SEND_MS=1800;
     try{
+      const t0=performance.now();
       if(!connected || !SER.open) await connectDevice(true);
+      await wait(Math.max(0, 700-(performance.now()-t0)));
       withImages(f);
       $("#soT").textContent="שולח את המשחק"; $("#soS").textContent=f.title;
-      const r=await sendReal(f, p=>{ bar.style.width=Math.round(p*100)+"%"; });
+      let real=0; const ts=performance.now(); bar.style.transition="none";
+      const tick=setInterval(()=>{ bar.style.width=(Math.min(real,(performance.now()-ts)/SEND_MS)*100).toFixed(1)+"%"; },30);
+      let r; try{ r=await sendReal(f, p=>{ real=p; }); } finally{ if(!r) clearInterval(tick); }
+      await wait(Math.max(0, SEND_MS-(performance.now()-ts))+60); clearInterval(tick); bar.style.width="100%";
+      $("#soT").textContent="המסך בודק את המשחק…"; await wait(500);
       ov.classList.add("ok"); $("#soT").textContent= r.updated ? "עודכן על המסך!" : "קיבלתי!"; $("#soS").textContent=f.title; setConn(true, r.games);
-      setTimeout(()=>{ sending=false; $("#sendOv").hidden=true; say(r.updated?`״${f.title}״ עודכן על המסך! תן לחבר לשחק בו.`:`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); }, 1600);
+      setTimeout(()=>{ sending=false; $("#sendOv").hidden=true; say(r.updated?`״${f.title}״ עודכן על המסך! תן לחבר לשחק בו.`:`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); }, 1900);
     }catch(e){
       const code=(e&&e.name==="NotFoundError")?"offline":(typeof e==="string"?e:"nohello");
       ov.classList.add("bad"); $("#soT").textContent="המשחק לא הגיע"; $("#soS").textContent=SEND_SAY[code]||SEND_SAY.nohello;
@@ -2109,6 +2129,11 @@ const INTROS={
 };
 function closeHome(lv, fresh){ $("#home").hidden=true; clearInterval(demoT); openLevel(lv, fresh); }
 $("#btnHome").onclick=()=>showHome(false);
+/* dark mode: one click switches; it lasts until the page is reloaded (a page load always starts fresh) */
+$("#btnTheme").onclick=()=>{ const on=document.documentElement.classList.toggle("dark"); $("#btnTheme").setAttribute("aria-pressed",on);
+  $("#btnTheme").querySelector(".hide").textContent=on?"מצב בהיר":"מצב כהה"; $("#btnTheme").title=on?"מצב בהיר":"מצב כהה";
+  $("#btnTheme svg").innerHTML=on?'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>':'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'; };
+if(typeof location!=="undefined" && new URLSearchParams(location.search).has("dark")) $("#btnTheme").click();
 document.querySelectorAll(".rbtn[data-proj]").forEach(b=>b.onclick=()=>{ $("#home").hidden=true; clearInterval(demoT); if(P.key!==b.dataset.proj) goGame(b.dataset.proj); else openLevel(LV); });
 $("#homeGo").onclick=()=>closeHome(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]);
 $("#homeRestart").onclick=()=>closeHome(LEVELS[0]);
@@ -2528,6 +2553,17 @@ function parityCases(){
     out.samples.push(withImages(buildGameFile(withIds(last.solution()).filter(r=>!(last.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)), D, 77+last.n))); }
   return out;
 }
+/* ---------- the device's art comes from here (device/tools/make_art.py): the arena backgrounds, obstacles and foods drawn by the platform */
+async function artExport(){
+  const shot=(svg, vw, vh, pw, ph)=>new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=pw; c.height=ph; const x=c.getContext("2d"); x.drawImage(img,0,0,pw,ph);
+      const d=x.getImageData(0,0,pw,ph).data; let bin=""; for(let i=0;i<d.length;i+=8192) bin+=String.fromCharCode.apply(null,d.subarray(i,i+8192)); res({w:pw,h:ph,rgba:btoa(bin)}); }; img.onerror=rej;
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" width="${pw}" height="${ph}">${svg}</svg>`); });
+  const out={bg:{}, obs:{}, food:{}, colors:COLORS};
+  for(const k of Object.keys(ARENAS)){ out.bg[k]=await shot(arenaSVG(k), W*10, H*10, W*40, H*40); out.obs[k]=await shot(obstacleSVG(k,0,0), 10, 10, 40, 40); }
+  for(const f of Object.keys(FOODS)) out.food[f]=await shot(`<g transform="translate(1 1) scale(${8/32})">${FOODS[f]}</g>`, 10, 10, 40, 40);
+  return out;
+}
+if(location.hash==="#art") setTimeout(async()=>{ const pre=document.createElement("pre"); pre.id="artOut"; try{ pre.textContent=JSON.stringify(await artExport()); }catch(e){ pre.textContent="ART CRASH "+(e&&e.stack||e); } document.body.appendChild(pre); }, 50);
 if(location.hash==="#parity") setTimeout(()=>{ const pre=document.createElement("pre"); pre.id="parityOut"; try{ pre.textContent=JSON.stringify(parityCases()); }catch(e){ pre.textContent="PARITY CRASH "+e.stack; } document.body.appendChild(pre); }, 50);
 if(location.hash==="#selftest") setTimeout(()=>{ try{ selftest(); }catch(e){ const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent="QA CRASH "+e.stack; document.body.appendChild(pre); } }, 50);
 </script>

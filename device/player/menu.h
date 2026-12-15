@@ -80,9 +80,13 @@ static void drawMenu() {
     lcd->drawBitmap(cx, CARDY + CARDH / 2 - 20, w, h, (const uint8_t *)buf); };
   if (mFirst + 3 < nItems) chev(4, true); if (mFirst > 0) chev(W - 28, false);
   if (!nItems) { drawH(H_EMPTY, W / 2, 180, INK, C(0x15123a)); drawH(H_EMPTY2, W / 2, 250, MUTED, C(0x15123a)); return; }
-  // how many games: "<n> משחקים" (or "משחק אחד")
-  if (nItems == 1) drawH(H_GAME1, W - 90, 444, MUTED, C(0x15123a));
-  else { char s[8]; snprintf(s, sizeof s, "%d", nItems); drawText(W - 60, 446, s, 3, MUTED, C(0x15123a), 44); drawBits(W - 70 - H_GAMES.w, 442, H_GAMES.w, H_GAMES.h, H_GAMES.d, 1, MUTED, C(0x15123a)); }
+  // how many games, in a pill next to the title: "<n> משחקים" (or "משחק אחד"); the number on the right, as Hebrew reads
+  { char s[8]; snprintf(s, sizeof s, "%d", nItems); const HImg &wd = nItems == 1 ? H_GAME1 : H_GAMES; bool num = nItems != 1;
+    int nw = num ? textW(s, 3) : 0, pw = wd.w + (num ? nw + 12 : 0) + 34, ph = 38, bg0 = C(0x15123a);
+    for (int i = 0; i < pw * ph; i++) buf[i] = bg0; bRound(buf, pw, ph, 0, 0, pw, ph, ph / 2, PANEL2);
+    blitBits(buf, pw, ph, 17, (ph - wd.h) / 2, wd.w, wd.h, wd.d, 1, MUTED);
+    if (num) blitText(buf, pw, ph, 17 + wd.w + 12, (ph - 21) / 2, s, 3, YEL);
+    lcd->drawBitmap(W - pw - 28, 20, pw, ph, (const uint8_t *)buf); }
 }
 static void openMenu(const char *highlightId) {
   screen = SC_MENU; mHigh = highlightId ? highlightId : ""; mAutoAt = highlightId ? millis() + 2000 : 0;
@@ -110,7 +114,7 @@ static void menuTick() {
 }
 
 // ---------- receive screens
-static uint32_t gotAt = 0, failAt = 0; static String gotId = "";
+static int recvShown = 0; static uint32_t gotAt = 0, failAt = 0, recvStart = 0; static String gotId = ""; static float recvReal = 0; static bool gotPending = false, gotPendUpd = false, recvChecking = false;
 static void drawBiti(int cx, int cy) {
   const int w = 140, h = 140; uint16_t bg = NAVY; for (int i = 0; i < w * h; i++) scratch[i] = bg;
   bLine(scratch, w, h, 70, 10, 70, 28, 4, C(0xc9ccd6)); bCirc(scratch, w, h, 70, 10, 7, C(0xff5fa2));
@@ -119,12 +123,20 @@ static void drawBiti(int cx, int cy) {
   for (int y = 100; y < 112; y++) for (int x = 52; x < 88; x++) { float dx = (x - 70) / 18.0f, yy = 102 + 7 * (1 - dx * dx); if (fabsf(y - yy) < 2) scratch[y * w + x] = INK; }
   lcd->drawBitmap(cx - w / 2, cy - h / 2, w, h, (const uint8_t *)scratch);
 }
-static void enterRecv() {
+static void enterGot(const char *id, bool updated);
+static void enterRecv() { recvShown = 0;
   screen = SC_RECV; fillRect(0, 0, W, H, NAVY); drawBiti(W / 2, 150);
   drawH(H_RECV, W / 2, 250, INK, NAVY);
   fillRect(190, 330, 420, 34, C(0x3a3478)); fillRect(195, 335, 410, 24, C(0x15123a));
+  recvStart = millis(); recvReal = 0; gotPending = false; recvChecking = false;
 }
-static void recvProgress(float p) { int w = (int)(410 * std::min(1.0f, p)); if (w > 0) fillRect(195, 335, w, 24, GRN); }
+static void recvProgress(float p) { recvReal = p; }
+static void recvTick() {   // the data is fast; the bar takes its time so the kid sees the game travel (the platform shows the same)
+  uint32_t t = millis() - recvStart; float vis = std::min(recvReal, t / 1800.0f); int w = (int)(410 * std::min(1.0f, vis));
+  if (w > recvShown) { fillRect(195 + recvShown, 335, w - recvShown, 24, GRN); recvShown = w; }
+  if (gotPending && t >= 1860 && !recvChecking) { recvChecking = true; fillRect(0, 240, W, 70, NAVY); drawH(H_CHECK, W / 2, 250, INK, NAVY); }
+  if (gotPending && t >= 2360) { gotPending = false; enterGot(gotId.c_str(), gotPendUpd); }
+}
 static void enterGot(const char *id, bool updated) {
   screen = SC_GOT; gotAt = millis(); gotId = id; fillRect(0, 0, W, H, NAVY);
   const int w = 150, h = 150; float cx = 75, cy = 75;
@@ -147,6 +159,7 @@ static void enterFail() {
 }
 static void screensTick() {
   uint32_t now = millis();
-  if (screen == SC_GOT && now - gotAt > 1300) { tagId = gotId; openMenu(gotId.c_str()); }
+  if (screen == SC_RECV) recvTick();
+  if (screen == SC_GOT && now - gotAt > 1500) { tagId = gotId; openMenu(gotId.c_str()); }
   if (screen == SC_FAIL && now - failAt > 2600) openMenu(nullptr);
 }
