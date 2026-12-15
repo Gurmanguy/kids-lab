@@ -200,11 +200,12 @@ void setup() {
   Serial.begin(115200);
   BAR_BG = C(0x1f1b45); INK = C(0xffffff); MUTED = C(0xb8b4e6); YEL = C(0xffd84d); RED = C(0xff5a5a); GRN = C(0x2bc48a); PANEL = C(0x1f1b45);
   GRASS = C(0x5c9a3f); GRASS2 = C(0x54913a); HOLE = C(0x2a1708); RIM = C(0x3b2210); LIP = C(0x6e4418);
-  buf = (uint16_t *)heap_caps_malloc(BUFPX * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  cellBg = (uint16_t *)heap_caps_malloc(RW * RH * 2, MALLOC_CAP_INTERNAL); cellBuf = (uint16_t *)heap_caps_malloc(RW * RH * 2, MALLOC_CAP_INTERNAL);
-  for (int k = 0; k < 5; k++) { spr[k] = (uint16_t *)heap_caps_malloc(SW * SH * 2, MALLOC_CAP_INTERNAL); if (!spr[k]) spr[k] = (uint16_t *)ps_malloc(SW * SH * 2); }
-  board = new Board();
+  board = new Board();                                   // the screen first: its driver needs internal RAM
   if (!board->begin()) { Serial.println("board failed"); return; }
+  auto grab = [](size_t n) { void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); return (uint16_t *)(p ? p : ps_malloc(n)); };
+  buf = grab(BUFPX * 2); cellBuf = grab(RW * RH * 2); cellBg = grab(RW * RH * 2);
+  for (int k = 0; k < 5; k++) spr[k] = grab(SW * SH * 2);
+  Serial.printf("free internal %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
   lcd = board->getLCD(); touch = board->getTouch(); lcd->attachRefreshFinishCallback(onRefresh);
   auto bl = board->getBacklight(); if (bl) bl->on();
   randomSeed(esp_random());
