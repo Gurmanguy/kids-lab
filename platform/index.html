@@ -785,7 +785,7 @@ function snakeAddStats(ST, S, ev, mode){
 const R=(when,...d)=>({when,do:d});
 const Rn=(when,n,...d)=>({when,n,do:d});
 const SNAKE_STAGES=[
-  {name:"מעצבים",col:"#0b7a7a"},{name:"בונים את המנוע",col:"#b05a00"},{name:"מלמדים את הנחש",col:"#1666b0"},{name:"AI",col:"#b4245b"}
+  {name:"מעצבים",col:"#0b7a7a"},{name:"בונים את המנוע",col:"#b05a00"},{name:"מלמדים את הנחש",col:"#1666b0"}
 ];
 // reference answers. Each mission continues from the one before it, so each is the last one + what the kid adds.
 const BRAIN4=()=>[R("food_up","turn_up"),R("food_down","turn_down"),R("food_right","turn_right"),R("food_left","turn_left")];
@@ -906,16 +906,6 @@ const SNAKE_LEVELS=[
            {when:(ev,S)=>ev.win&&S.score<15,t:"עצרת לפני 15. לחץ על המספר בכלל הניצחון ושנה ל-15."}],
    qa:{runs:Array(8).fill({policy:"none",steps:1500})} },
 
- { n:9, st:3, title:"הנחש לומד ממך", mode:"learn",
-   concept:"למידת מכונה: במקום לכתוב כללים, נותנים למחשב דוגמאות. הוא סופר מה עשית בכל מצב, ובוחר את מה שעשית הכי הרבה.",
-   intro:"הפעם לא כותבים מוח. שחק, והנחש יאסוף דוגמאות ממך. אחר כך אמן אותו, ותן לו לשחק לבד.",
-   predict:{q:"אם תמיד תלך לכיוון האוכל, מה המוח ילמד?",opts:[{t:"ללכת לכיוון האוכל",id:"food"},{t:"לזוז סתם",id:"random"}],right:"food",check:null},
-   hint:"לחץ על החצים ותוביל את הנחש לאוכל, עד 12 דוגמאות. אחר כך ״אמן את המוח״ ו״הנחש משחק לבד״.",
-   win:"הנחש למד ממך! זו למידת מכונה: דוגמאות במקום כללים.",
-   phases:["press","brain","move","touch","check"], palette:{when:[],do:[]}, newIds:[],
-   goals:[{t:"אספת 12 דוגמאות",test:ST=>ST.examples>=12},{t:"אימנת את המוח",test:ST=>ST.trained},{t:"3 נקודות עם המוח שלמד",test:ST=>ST.learnedEaten>=3}],
-   nudges:[],
-   qa:{runs:[...Array(8).fill({policy:"greedy",steps:600,collect:true,until:20}),{train:true},...Array(8).fill({policy:"none",steps:400,learned:true})], starterRuns:[{policy:"none",steps:150,learned:true}]} }
 ];
 SNAKE_LEVELS.forEach(l=>{ l.solution=SNAKE_SOL[l.n]; });
 // what a mission starts with when the kid has no saved work: the previous mission's answer, carried in
@@ -1301,7 +1291,7 @@ const PROJECTS={
     plans:[["spin","careful","crash"],["greedy","careful","crash"],["careful","crash","careful"],["crash","careful","careful"],["hitobs","careful","careful","careful","careful"],["careful","hitobs","careful","careful","careful"],["crash","careful","careful","careful","careful"]],
     cloneS:snakeCloneS, cloneST:snakeCloneST, renderBoard:()=>snakeRenderBoard(), renderMem:(a,b)=>snakeRenderMem(a,b), renderDesign:()=>snakeRenderDesign(),
     renderControls:()=>snakeRenderControls(), startDemo:()=>snakeStartDemo(), interval:()=>Math.max(110, 560-S.speed*55),
-    journey:()=>JOURNEY, design0:()=>({name:"הנחש שלי",arena:"jungle",obs:null,color:"cyan",food:"apple"}), lead:"נבנה ביחד משחק סנייק, ונשלח אותו למסך.", skills:["אירועים","תנאים","משתנים","סדר","למידת מכונה"], sess:null,
+    journey:()=>JOURNEY, design0:()=>({name:"הנחש שלי",arena:"jungle",obs:null,color:"cyan",food:"apple"}), lead:"נבנה ביחד משחק סנייק, ונשלח אותו למסך.", skills:["אירועים","תנאים","משתנים","סדר","אלגוריתם"], sess:null,
     memSnap:S=>({score:S.score,x:S.snake[0][0],y:S.snake[0][1],len:S.snake.length,speed:S.speed}),
     overText:(ev)=>ev.hitBody?"הראש נגע בגוף":ev.hitObs?"הראש נגע במכשול":"",
     randomInput:rnd=>[null,"up","down","left","right"][rnd()%5],
@@ -1978,7 +1968,7 @@ function renderRail(){
 $("#path").addEventListener("click",e=>{ const b=e.target.closest("[data-lv]"); if(b) openLevel(LEVELS[b.dataset.lv-1]); });
 // landing: Biti, a demo snake that plays by itself, the 4 stages, start / continue
 let demoT=null;
-const JOURNEY=[["brush","עיצוב: שם, צבע ואוכל"],["press-up","כללים: חצים, אוכל, סוף"],["food-dir-right","הנחש משחק לבד"],["spark","הנחש לומד ממך"]];
+const JOURNEY=[["brush","עיצוב: שם, צבע ואוכל"],["press-up","כללים: חצים, אוכל, סוף"],["food-dir-right","הנחש משחק לבד"]];
 function showHome(prompt){
   stop(); $("#home").hidden=false;
   $("#lLead").textContent=P.lead; $("#lskills").innerHTML="<span>תלמד:</span>"+P.skills.map(k=>`<b>${k}</b>`).join(""); $("#ldemo").setAttribute("viewBox", P.key==="whack"?"0 0 120 90":"0 0 200 110");
@@ -2223,7 +2213,7 @@ function selftest(){
   PK="";
   // landing and switching projects
   for(const pk of P_ORDER){ useProject(pk); $("#btnHome").click();
-    ok(!$("#home").hidden && $("#ljourney").children.length===4 && $("#ldemo").innerHTML.length>100 && $("#lLead").textContent===P.lead, `{${pk}} P5 landing opens with this project's journey and demo`);
+    ok(!$("#home").hidden && $("#ljourney").children.length===STAGES.length && $("#ldemo").innerHTML.length>100 && $("#lLead").textContent===P.lead, `{${pk}} P5 landing opens with this project's journey and demo`);
     $("#homeGo").click(); ok($("#home").hidden && LV===(LEVELS.find(l=>!DONE.has(l.n))||LEVELS[0]), `{${pk}} P5 landing start/continue opens the next mission`);
     $("#btnHome").click(); $("#homeRestart").click(); ok($("#home").hidden && LV===LEVELS[0], `{${pk}} P5 landing restart opens mission 1`); }
   // MN1 games menu: one card per game; a card plays that game's intro and opens its landing; the landing goes back to the menu
