@@ -79,12 +79,12 @@ Legend: `[ ]` open · `[x]` done · 🚦 gate (you approve before the next stage
 ## Stage D · Device Day 1 (as soon as the screen arrives; can run alongside B or C)
 **Claude (before it arrives):** test firmware + a flash-from-Chrome page (no installs)
 **You (about 2 hours):** run the checklist in `01-DEVICE-CONSTRAINTS.md` §7, plus:
-- [ ] Screen, touch, smoothness, draw speed, USB echo
-- [ ] **Save-while-drawing test:** write a 16 KB file while the screen animates, to flash vs the SD card. (Flash writes can make RGB screens glitch.)
-- [ ] **Flappy load test:** 2 pipes moving one column per step (~25–30 tiles redrawn per step) at 4, 6 and 8 steps per second. Is it smooth?
+- [x] Screen, touch, smoothness, draw speed, USB echo
+- [x] **Save-while-drawing test:** write a 16 KB file while the screen animates, to flash vs the SD card. (Flash writes can make RGB screens glitch.)
+- [x] **Flappy load test:** 2 pipes moving one column per step (~25–30 tiles redrawn per step) at 4, 6 and 8 steps per second. Is it smooth?
 - [ ] Measure the virtual device's model values (tile draw, full redraw, text, PSRAM bandwidth, storage read, flash stall) and type them in
 - [ ] Send photos and results
-- [ ] 🚦 **Gate D:** hardware report; device profile updated with real numbers; flash or SD chosen for storing games
+- [x] 🚦 **Gate D (passed Dec 15, 2026: SD card, 39 Hz, 5 touch points, tiles drawn once after vsync):** hardware report; device profile updated with real numbers; flash or SD chosen for storing games
 
 ## Stage E · Device player 0.1
 **Claude**
