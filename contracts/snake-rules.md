@@ -28,13 +28,14 @@ Only the design and the rules travel to the device (a few hundred bytes). The te
 | `speed` | מהירות | 2–8 steps per second | 4 |
 | `startLength` | אורך התחלה | 2–5 | 3 |
 | `walls` | קירות | off (the snake comes out the other side) / on (the board edge blocks the snake) | **off**. The kid adds walls by turning them on, then adds a `touch_wall` rule to decide what happens *(decided)* |
-| `controls` | שליטה | D-pad + swipe (both always work) | — |
+| `controls` | שליטה | Swipe anywhere on the screen (the device has no buttons); keyboard arrows on the platform | — |
 | `arena` | הזירה | `jungle` (ג׳ונגל, trees), `desert` (מקדש במדבר, pillars), `neon` (עיר ניאון, neon blocks), `space` (חלל, asteroids): the background and a ready obstacle layout (§2.1) | `jungle` |
 | `obstacles` | המכשולים שלי | The arena's layout, changed tile by tile by the kid (§2.1) | the arena's layout |
 
 ### 2.1 Obstacles: the kid builds the map
 In mission 1 the kid picks an **arena**, which comes with its own obstacle layout (8 tiles), drawn in the arena's style: trees, temple pillars, neon blocks or asteroids. With "צייר מכשולים" he taps board tiles to add or remove obstacles; "חזרה לזירה המקורית" restores the layout, "נקה מכשולים" clears it.
-- Up to **12** obstacle tiles in the editor (the file format allows 20; the device limit is 64 things: snake up to 40, food 1, obstacles 20).
+- The board is **20×11** (the device's full screen, 40 px tiles). Each arena comes with 12 obstacles.
+- Up to **20** obstacle tiles in the editor (the file format allows 20; the device limit is 64 things: snake up to 40, food 1, obstacles 20).
 - A tile that would close off part of the board is refused, so every free tile can always be reached.
 - **How they look:** missions 2–5 grey and see-through (the snake passes over them), mission 6 they glow while the kid is building (not while the game plays) until he writes a `touch_obstacle` rule, then normal.
 - The **start row** (row 5) stays clear (§10.1). The editor won't let the kid paint there, so the game can always start.

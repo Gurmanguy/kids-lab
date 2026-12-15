@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Kids Lab QA: syntax pre-check, then the platform's self-test (#selftest) in headless Edge at 1366x900.
+# Usage: bash kids-lab/tools/qa.sh [out-dir]   -> prints the report's first line; the full report is in <out-dir>/qa.txt
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"; PAGE="$HERE/../platform/index.html"
+OUT="${1:-${TMPDIR:-/tmp}/kidslab-qa}"; mkdir -p "$OUT"
+export PYTHONIOENCODING=utf-8
+python - "$PAGE" "$OUT/chk.js" <<'EOF'
+import re,sys
+s=open(sys.argv[1],encoding='utf-8').read()
+open(sys.argv[2],'w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[0])
+EOF
+if ! node --check "$OUT/chk.js" 2> "$OUT/syntax.txt"; then echo "QA FAIL - SYNTAX ERROR: $(head -5 "$OUT/syntax.txt" | tr '\n' ' ')" | tee "$OUT/qa.txt"; exit 1; fi
+URL="file:///$(cygpath -m "$PAGE" 2>/dev/null || echo "$PAGE")#selftest"
+EDGE="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+"$EDGE" --headless=new --disable-gpu --no-first-run --user-data-dir="$OUT/prof-$RANDOM" --window-size=1366,900 --virtual-time-budget=120000 --dump-dom "$URL" > "$OUT/dom.html" 2>/dev/null
+python - "$OUT/dom.html" "$OUT/qa.txt" <<'EOF'
+import re,html,sys
+s=open(sys.argv[1],encoding='utf-8',errors='replace').read()
+m=re.search(r'<pre id="qaOut">(.*?)</pre>',s,re.S)
+r=html.unescape(m.group(1)) if m else 'NO REPORT; title='+str(re.findall(r'<title>(.*?)</title>',s))
+open(sys.argv[2],'w',encoding='utf-8').write(r)
+EOF
+head -1 "$OUT/qa.txt"; grep -a "^FAIL\|CRASH" "$OUT/qa.txt" | head -60

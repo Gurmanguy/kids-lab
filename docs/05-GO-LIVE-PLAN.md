@@ -22,6 +22,7 @@ Every step ends with a check that must pass. Nothing moves on with a failing che
 
 | # | Step | Who | Done when |
 |---|---|---|---|
+| A0 | **Snake board 20×11 in the platform** (the device's full screen, 40 px tiles): arenas laid out again, start row, painting, missions and hints tuned, the platform's screen frame. Whack-a-Mole already fills the screen. | Claude | QA passes for both projects; the platform board and the device board are the same size |
 | A1 | **Device player:** one firmware with both templates (Snake, Whack) and a rule engine in C++ that follows `snake-rules.md` and `whack-rules.md` (same phases, same order, same seed). Reads a game file from the SD card. | Claude | Both test builds' games run from a file instead of being built in |
 | A2 | **Same game on both sides (parity test):** for each mission's reference solution, the platform and the device run the same file, seed and inputs for 300 steps and compare the final state. | Claude | All missions of both projects match exactly |
 | A3 | **USB receive:** `usb-protocol.md` on the device (`hello`, `put`, `chunk`, `done`, CRC), the "מקבל משחק…" screen, save to SD, then the game opens. | Claude | A PC script sends every mission's file 20 times without a failure |
@@ -42,7 +43,7 @@ Every step ends with a check that must pass. Nothing moves on with a failing che
 | Failed (unplugged, invalid, full) | A clear Hebrew sentence and "נסה שוב"; nothing half-saved | "המשחק לא הגיע" for 2 seconds, then back to where it was |
 
 **Decisions for the demo (recommended):**
-- **Board size:** keep the platform's 12×10 for the demo; the device draws it with bigger tiles. Moving to 20×11 means re-tuning missions and QA, so it waits until after the demo.
+- **Board size (decided):** Snake moves to **20×11 on both sides**, full screen on the device (A0). A smaller board in the middle of the screen looks cut.
 - **Show both games:** Whack-a-Mole impresses most on the screen, and Snake shows the rules best.
 - **Optimizations** (drawing only the changed part of a hole, prepared stars, 2 cores): only if A1–A6 are done.
 
@@ -58,7 +59,6 @@ Every step ends with a check that must pass. Nothing moves on with a failing che
 ## Milestone B · After the demo (weekly sprints)
 | Topic | What |
 |---|---|
-| Big board | 20×11 in the platform: arenas, painting, missions, QA, device contract |
 | Drawing headroom | Changed area only, prepared stars, 2 cores (target: 6 animated holes under 50% of a frame) |
 | Device menu | Delete a game (teacher only), sort and folders, a real Hebrew font |
 | Test button | "See your rule work" instead of ▶ בדוק (decision pending) |

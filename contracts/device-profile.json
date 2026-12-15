@@ -10,28 +10,19 @@
     "topBar": 40
   },
   "layout": {
-    "name": "B",
+    "name": "full",
     "board": {
       "x": 0,
       "y": 40,
-      "width": 480,
+      "width": 800,
       "height": 440,
-      "cols": 12,
-      "rows": 10,
+      "cols": 20,
+      "rows": 11,
       "cellPx": 40,
-      "offsetY": 20
+      "offsetY": 0
     },
-    "pad": {
-      "x": 480,
-      "y": 40,
-      "width": 320,
-      "height": 440,
-      "buttonPx": 92,
-      "gapPx": 8,
-      "kind": "dpad_cross"
-    },
-    "swipeOnBoard": true,
-    "swapSides": "planned (left-handed option)"
+    "control": "swipe anywhere on the screen (turns chain in one swipe, 28 px threshold); keyboard arrows on the platform",
+    "note": "Decided on Device Day 1: the D-pad was removed and the board fills the screen (12x10 centered looked cut)"
   },
   "tick": {
     "minPerSec": 2,

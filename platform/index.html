@@ -173,6 +173,12 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .sendov.ok .so-t{color:#2bc48a}
 .wside{display:none}
 .device[data-p=whack] .axx,.device[data-p=whack] .axy,.device[data-p=whack] .dpad{display:none}
+.device[data-p=snake] .dbody{grid-template-columns:100%;position:relative}
+.device[data-p=snake] .dscreen{grid-template-columns:3cqw 89cqw;justify-content:center;padding:.6cqw 0 0}
+.device[data-p=snake] .dpad{position:absolute;inset:auto 0 1cqw 0;display:flex;justify-content:center;pointer-events:none}
+.device[data-p=snake] .dp{display:none}
+.device[data-p=snake] .auto{background:rgba(31,27,69,.8);padding:.3cqw 1.6cqw;border-radius:999px}
+.device[data-p=snake] .bwrap svg{touch-action:none}
 .device[data-p=whack] .dbody{grid-template-columns:64% 36%}
 .device[data-p=whack] .dscreen{grid-template-columns:0 minmax(0,1fr);column-gap:0;padding:1cqw 0 1cqw 1.8cqw}
 .device[data-p=whack] .bwrap svg{cursor:pointer;border-radius:1.4cqw;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -198,15 +204,15 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .btn2:disabled{opacity:.45}
 /* device */
 .device{container-type:inline-size;width:100%;aspect-ratio:800/480;background:#1f1b45;border:6px solid #2a2560;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;direction:ltr;box-shadow:0 10px 26px rgba(20,18,60,.25)}
-.dtop{height:6cqw;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 2.4cqw;background:#2a2560;color:#fff;font-size:3cqw}
+.dtop{height:5cqw;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 2.4cqw;background:#2a2560;color:#fff;font-size:3cqw}
 .dtitle{font:700 3cqw var(--fb);direction:rtl}
 .dscore{display:inline-flex;align-items:center;gap:.8cqw;font-weight:700;font-variant-numeric:tabular-nums}
 .dscore svg{width:3cqw;height:3cqw}
 .dbody{flex:1;min-height:0;display:grid;grid-template-columns:60% 40%;align-items:center}
 .dscreen{display:grid;grid-template-columns:3cqw minmax(0,1fr);column-gap:.5cqw;row-gap:.3cqw;padding:0 0 0 1.5cqw}
-.axx{grid-column:2;display:grid;grid-template-columns:repeat(12,1fr)}
-.axy{grid-column:1;display:grid;grid-template-rows:repeat(10,1fr)}
-.axx span,.axy span{display:grid;place-items:center;font:700 2.2cqw/1.4 var(--fm);border-radius:1cqw}
+.axx{grid-column:2;display:grid;grid-template-columns:repeat(20,1fr)}
+.axy{grid-column:1;display:grid;grid-template-rows:repeat(11,1fr)}
+.axx span,.axy span{display:grid;place-items:center;font:700 1.9cqw/1.4 var(--fm);border-radius:.8cqw}
 .axx span{color:#ffb37a}.axy span{color:#8cc4ff}
 .axx span.on{background:#c2410c;color:#fff}.axy span.on{background:#1666b0;color:#fff}
 .bwrap{position:relative;grid-column:2}
@@ -387,7 +393,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
     </div>
     <h1 class="ltitle">המשחק שאתה עומד לבנות</h1>
     <div class="lmid">
-      <svg class="ldemo" id="ldemo" viewBox="0 0 120 100" role="img" aria-label="נחש לדוגמה שמשחק לבד"></svg>
+      <svg class="ldemo" id="ldemo" viewBox="0 0 200 110" role="img" aria-label="נחש לדוגמה שמשחק לבד"></svg>
       <ol class="ljourney" id="ljourney"></ol>
     </div>
     <div class="lskills" id="lskills"></div>
@@ -425,7 +431,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
             <div class="axx" id="axx"></div>
             <div class="axy" id="axy"></div>
             <div class="bwrap">
-              <svg id="board" viewBox="0 0 120 100" role="img" aria-label="לוח המשחק"></svg>
+              <svg id="board" viewBox="0 0 200 110" role="img" aria-label="לוח המשחק"></svg>
               <div class="toast" id="toast"></div>
               <div class="sendov" id="sendOv" hidden>
                 <svg class="so-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
@@ -569,13 +575,13 @@ const COLORS = {cyan:"#12B5CB",mint:"#2BC48A",orange:"#F2A33A",pink:"#FF5FA2"};
 // 4 arenas: a background and a few simple obstacles. Obstacles never sit in the start row (row 5).
 const ARENAS = {
   jungle:{he:"ג׳ונגל", a:"#1e4d2b", b:"#235a33", guide:"rgba(255,255,255,.08)", label:"#ffd84d",
-    obs:[[3,2],[4,2],[9,4],[10,4],[1,8],[2,8],[7,8],[10,9]]},
+    obs:[[3,2],[4,2],[9,3],[10,3],[15,2],[16,2],[1,8],[2,8],[7,8],[12,9],[17,8],[18,8]]},
   desert:{he:"מקדש במדבר", a:"#e2b56c", b:"#d9aa5f", guide:"rgba(70,40,0,.08)", label:"#3a2410",
-    obs:[[3,1],[8,1],[3,3],[8,3],[3,7],[8,7],[3,9],[8,9]]},
+    obs:[[3,1],[8,1],[13,1],[18,1],[6,3],[14,3],[6,7],[14,7],[3,9],[8,9],[13,9],[18,9]]},
   neon:{he:"עיר ניאון", a:"#110e2b", b:"#141036", guide:"rgba(18,181,203,.12)", label:"#ffd84d",
-    obs:[[5,1],[6,1],[1,3],[10,3],[10,4],[5,8],[6,8],[1,7]]},
+    obs:[[5,1],[6,1],[13,1],[14,1],[1,3],[18,3],[18,4],[1,7],[5,9],[6,9],[13,9],[14,9]]},
   space:{he:"חלל", a:"#0b0a1f", b:"#0e0c26", guide:"rgba(255,255,255,.07)", label:"#ffd84d",
-    obs:[[2,2],[9,1],[6,3],[10,7],[1,8],[7,8],[4,7],[11,9]]}
+    obs:[[2,2],[9,1],[6,3],[16,2],[13,4],[10,7],[17,7],[1,8],[7,8],[4,7],[11,10],[19,9]]}
 };
 function obstacleSVG(k,x,y){
   if(k==="jungle") return `<ellipse cx="${x+5.7}" cy="${y+6.6}" rx="4" ry="3.1" fill="rgba(0,0,0,.28)"/><circle cx="${x+5}" cy="${y+5}" r="4.2" fill="#2f9e44"/><circle cx="${x+3.6}" cy="${y+4}" r="2.2" fill="#3fb556"/><circle cx="${x+6.4}" cy="${y+4.3}" r="2" fill="#38a84d"/><circle cx="${x+5}" cy="${y+6.5}" r="2.1" fill="#2a8f3d"/><circle cx="${x+3.3}" cy="${y+3.3}" r="1" fill="#9fe8a8" opacity=".85"/>`;
@@ -589,24 +595,24 @@ function obstacleSVG(k,x,y){
 const arenaCache={};
 function arenaSVG(k){
   if(arenaCache[k]) return arenaCache[k];
-  const A_=ARENAS[k]; let s=`<rect width="120" height="100" fill="${A_.a}"/>`;
-  for(let y=0;y<10;y++) for(let x=0;x<12;x++) if((x+y)%2) s+=`<rect x="${x*10}" y="${y*10}" width="10" height="10" fill="${A_.b}"/>`;
-  const rnd=xorshift(k.length*97+13), cells=n=>Array.from({length:n},()=>[rnd()%12,rnd()%10]).filter(([x,y])=>!A_.obs.some(o=>o[0]===x&&o[1]===y));
-  if(k==="jungle"){ for(const [x,y] of cells(14)) s+=`<path d="M${x*10+3} ${y*10+7}l1-3 1 3 1-4 1 4" stroke="#3d8f4f" stroke-width=".6" fill="none" stroke-linejoin="round"/>`;
-    for(const [x,y] of cells(5)) s+=`<circle cx="${x*10+5}" cy="${y*10+5}" r=".7" fill="${rnd()%2?"#ffd84d":"#ff5fa2"}" opacity=".8"/>`; }
-  if(k==="desert"){ for(const [x,y] of cells(12)) s+=`<path d="M${x*10+1} ${y*10+6}q4-2.6 8 0" stroke="#c48f48" stroke-width=".7" fill="none" opacity=".7"/>`;
-    for(const [x,y] of cells(6)) s+=`<circle cx="${x*10+3+rnd()%5}" cy="${y*10+3+rnd()%5}" r=".55" fill="#b98a4e" opacity=".7"/>`; }
-  if(k==="neon"){ for(let i=0;i<=12;i++) s+=`<path d="M${i*10} 0v100" stroke="${i%4?"#ff5fa2":"#12b5cb"}" stroke-width="${i%4?.25:.4}" opacity="${i%4?.22:.45}"/>`;
-    for(let j=0;j<=10;j++) s+=`<path d="M0 ${j*10}h120" stroke="${j%4?"#ff5fa2":"#12b5cb"}" stroke-width="${j%4?.25:.4}" opacity="${j%4?.22:.45}"/>`; }
-  if(k==="space"){ s+=`<circle cx="18" cy="22" r="24" fill="#ff5fa2" opacity=".06"/><circle cx="96" cy="70" r="28" fill="#6a4cff" opacity=".08"/>`;
-    for(let i=0;i<46;i++) s+=`<circle cx="${rnd()%1200/10}" cy="${rnd()%1000/10}" r="${(2+rnd()%5)/10}" fill="#fff" opacity="${(3+rnd()%7)/10}"/>`;
+  const A_=ARENAS[k]; let s=`<rect width="${W*10}" height="${H*10}" fill="${A_.a}"/>`;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) if((x+y)%2) s+=`<rect x="${x*10}" y="${y*10}" width="10" height="10" fill="${A_.b}"/>`;
+  const rnd=xorshift(k.length*97+13), cells=n=>Array.from({length:n},()=>[rnd()%W,rnd()%H]).filter(([x,y])=>!A_.obs.some(o=>o[0]===x&&o[1]===y));
+  if(k==="jungle"){ for(const [x,y] of cells(24)) s+=`<path d="M${x*10+3} ${y*10+7}l1-3 1 3 1-4 1 4" stroke="#3d8f4f" stroke-width=".6" fill="none" stroke-linejoin="round"/>`;
+    for(const [x,y] of cells(9)) s+=`<circle cx="${x*10+5}" cy="${y*10+5}" r=".7" fill="${rnd()%2?"#ffd84d":"#ff5fa2"}" opacity=".8"/>`; }
+  if(k==="desert"){ for(const [x,y] of cells(20)) s+=`<path d="M${x*10+1} ${y*10+6}q4-2.6 8 0" stroke="#c48f48" stroke-width=".7" fill="none" opacity=".7"/>`;
+    for(const [x,y] of cells(10)) s+=`<circle cx="${x*10+3+rnd()%5}" cy="${y*10+3+rnd()%5}" r=".55" fill="#b98a4e" opacity=".7"/>`; }
+  if(k==="neon"){ for(let i=0;i<=W;i++) s+=`<path d="M${i*10} 0v${H*10}" stroke="${i%4?"#ff5fa2":"#12b5cb"}" stroke-width="${i%4?.25:.4}" opacity="${i%4?.22:.45}"/>`;
+    for(let j=0;j<=H;j++) s+=`<path d="M0 ${j*10}h${W*10}" stroke="${j%4?"#ff5fa2":"#12b5cb"}" stroke-width="${j%4?.25:.4}" opacity="${j%4?.22:.45}"/>`; }
+  if(k==="space"){ s+=`<circle cx="18" cy="22" r="24" fill="#ff5fa2" opacity=".06"/><circle cx="170" cy="80" r="28" fill="#6a4cff" opacity=".08"/>`;
+    for(let i=0;i<76;i++) s+=`<circle cx="${rnd()%(W*100)/10}" cy="${rnd()%(H*100)/10}" r="${(2+rnd()%5)/10}" fill="#fff" opacity="${(3+rnd()%7)/10}"/>`;
     s+=`<circle cx="113" cy="93" r="11" fill="#6a4cff" opacity=".55"/><ellipse cx="113" cy="93" rx="17" ry="4" fill="none" stroke="#ff5fa2" stroke-width=".8" opacity=".55"/>`; }
   return arenaCache[k]=s;
 }
 const obstaclesSVG=(k,obs,cls="")=>`<g class="${cls}">${obs.map(([x,y])=>obstacleSVG(k,x*10,y*10)).join("")}</g>`;
 const arenaPreview=k=>arenaSVG(k)+obstaclesSVG(k,ARENAS[k].obs);
 // painting rules: the start row stays clear, not on the food, at most MAXOBS, and no closed-off area
-const MAXOBS=12;
+const MAXOBS=20;
 function paintProblem(obs, x, y, food){
   if(obs.some(o=>o[0]===x&&o[1]===y)) return null;                          // removing is always fine
   if(y===5) return "start";                                                 // the whole start row stays clear
@@ -670,7 +676,7 @@ let PH=SNAKE_PH, T=SNAKE_T, A=SNAKE_A;   // the current project's rule menu (swi
 /* =====================================================================
    3. THE ENGINE: one step = the fixed phases, in order. No DOM here.
    ===================================================================== */
-const W=12, H=10, DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}, OPP={up:"down",down:"up",left:"right",right:"left"};
+const W=20, H=11, DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}, OPP={up:"down",down:"up",left:"right",right:"left"};
 function xorshift(seed){ let x=seed>>>0||1; return ()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x; }; }
 function snakeNewState(arena, seed){
   arena = arena || (typeof D!=="undefined" && D.arena) || "jungle";
@@ -1449,7 +1455,7 @@ $("#loopIc").innerHTML=glyph("every-step","width:18px;height:18px");
 function snakeRenderDesign(){
   $("#designArea").innerHTML=`<div class="dcard">
     <label class="label" for="dname">שם המשחק</label><input id="dname" maxlength="20" value="${esc(D.name)}">
-    <span class="label">הזירה</span><div class="arenas">${Object.entries(ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 120 100" aria-hidden="true">${arenaPreview(k)}</svg><span>${a.he}</span></button>`).join("")}</div>
+    <span class="label">הזירה</span><div class="arenas">${Object.entries(ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 200 110" aria-hidden="true">${arenaPreview(k)}</svg><span>${a.he}</span></button>`).join("")}</div>
     <div class="ptools"><button type="button" class="pbtn" id="paintBtn" aria-pressed="${painting}">${glyph("brush","width:18px;height:18px;stroke:currentColor")}צייר מכשולים</button>
       <button type="button" class="pbtn" id="presetBtn">חזרה לזירה המקורית</button><button type="button" class="pbtn" id="clearObs">נקה מכשולים</button>
       <span class="label" id="obsCount">${(D.obs||ARENAS[D.arena].obs).length}/${MAXOBS}</span></div>
@@ -1475,7 +1481,7 @@ $("#designArea").addEventListener("click",e=>{
 
 // painting: click a board cell in mission 1
 let painting=false;
-const PAINT_SAY={start:"השורה שבה הנחש מתחיל חייבת להישאר פנויה.",food:"כאן נמצא האוכל. בחר משבצת אחרת.",max:"אפשר עד 12 מכשולים.",closed:"המכשול הזה סוגר אזור שאי אפשר להגיע אליו."};
+const PAINT_SAY={start:"השורה שבה הנחש מתחיל חייבת להישאר פנויה.",food:"כאן נמצא האוכל. בחר משבצת אחרת.",max:`אפשר עד ${MAXOBS} מכשולים.`,closed:"המכשול הזה סוגר אזור שאי אפשר להגיע אליו."};
 function paintCell(x,y){
   if(LV.mode!=="design") return "off";
   const obs=(D.obs||ARENAS[D.arena].obs).map(o=>[...o]), why=paintProblem(obs,x,y,S.food);
@@ -1624,6 +1630,12 @@ $("#resetGame").onclick=()=>{ stop(); newGame(); };
 function press(d){ const m=mode(); if(m!=="manual"&&m!=="collect"){ say("עכשיו הנחש משחק לבד, לפי המוח."); return; }
   if(S.queue.length<2) S.queue.push(d); const b=document.querySelector(`.dp[data-d="${d}"]`); b.classList.add("hit"); setTimeout(()=>b.classList.remove("hit"),120); }
 document.querySelectorAll(".dp").forEach(b=>b.onclick=()=>press(b.dataset.d));
+/* swipe on the board, as on the device: after each turn the start point moves, so one swipe can turn twice */
+{ let sw=null; const bd=$("#board");
+  bd.addEventListener("pointerdown",e=>{ if(P.key!=="snake"||painting) return; sw=[e.clientX,e.clientY]; });
+  bd.addEventListener("pointermove",e=>{ if(!sw) return; const r=bd.getBoundingClientRect(), th=r.width*28/800, dx=e.clientX-sw[0], dy=e.clientY-sw[1];
+    if(Math.abs(dx)>th||Math.abs(dy)>th){ press(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); sw=[e.clientX,e.clientY]; } });
+  addEventListener("pointerup",()=>{ sw=null; }); }
 document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT"||P.key!=="snake") return; const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); press(m); } });
 function snakeRenderControls(){ const auto=mode()==="auto"||mode()==="learned"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
 
@@ -1766,17 +1778,17 @@ function whStartDemo(){
 $("#axx").innerHTML=Array.from({length:W},(_,i)=>`<span>${i}</span>`).join("");
 $("#axy").innerHTML=Array.from({length:H},(_,i)=>`<span>${i}</span>`).join("");
 function snakeRenderBoard(){
-  $("#board").setAttribute("viewBox","0 0 120 100"); $("#board").dataset.ar=""; $("#board").style.transform="";
+  $("#board").setAttribute("viewBox",`0 0 ${W*10} ${H*10}`); $("#board").dataset.ar=""; $("#board").style.transform="";
   const C=10, AR=ARENAS[D.arena]; let s=arenaSVG(D.arena)+obstaclesSVG(D.arena, S.obs, obsLook());
   const [hx,hy]=S.snake[0];
-  s+=`<rect x="${hx*C}" y="0" width="${C}" height="100" fill="${AR.guide}"/><rect x="0" y="${hy*C}" width="120" height="${C}" fill="${AR.guide}"/>`;
+  s+=`<rect x="${hx*C}" y="0" width="${C}" height="${H*C}" fill="${AR.guide}"/><rect x="0" y="${hy*C}" width="${W*C}" height="${C}" fill="${AR.guide}"/>`;
   const [fx,fy]=S.food; s+=`<g transform="translate(${fx*C+1} ${fy*C+1}) scale(${8/32})">${FOODS[D.food]}</g>`;
   const pad=C*.07, col=COLORS[D.color];
   for(const [x,y] of S.snake) s+=`<rect x="${x*C+pad}" y="${y*C+pad}" width="${C-2*pad}" height="${C-2*pad}" rx="${C*.3}" fill="${col}"/>`;
   const [dx,dy]=DIRS[S.dir];
   for(const k of [-1,1]){ const cx=hx*C+C/2+dx*C*.15+(dy?k*C*.18:0), cy=hy*C+C/2+dy*C*.15+(dx?k*C*.18:0);
     s+=`<circle cx="${cx}" cy="${cy}" r="${C*.13}" fill="#fff"/><circle cx="${cx+dx*.6}" cy="${cy+dy*.6}" r="${C*.06}" fill="#1d1b3a"/>`; }
-  const lx=Math.min(Math.max(hx*C+C/2,C*2),120-C*2), ly=hy? hy*C-1 : C*2-2;
+  const lx=Math.min(Math.max(hx*C+C/2,C*2),W*C-C*2), ly=hy? hy*C-1 : C*2-2;
   s+=`<text x="${lx}" y="${ly}" fill="${AR.label}" font-family="Rubik,monospace" font-weight="700" font-size="${C*.36}" text-anchor="middle" direction="rtl">${S.steps===0?`מתחילים כאן (${hx},${hy})`:`(${hx},${hy})`}</text>`;
   $("#board").innerHTML=s; $("#dScore").textContent=S.score; $("#dTitle").textContent=D.name||"הנחש שלי";
   [...$("#axx").children].forEach((e,i)=>e.classList.toggle("on",i===hx));
@@ -1879,7 +1891,7 @@ let demoT=null;
 const JOURNEY=[["brush","עיצוב: שם, צבע ואוכל"],["press-up","כללים: חצים, אוכל, סוף"],["food-dir-right","הנחש משחק לבד"],["spark","הנחש לומד ממך"]];
 function showHome(prompt){
   stop(); $("#home").hidden=false;
-  $("#lLead").textContent=P.lead; $("#lskills").innerHTML="<span>תלמד:</span>"+P.skills.map(k=>`<b>${k}</b>`).join(""); $("#ldemo").setAttribute("viewBox", P.key==="whack"?"0 0 120 90":"0 0 120 100");
+  $("#lLead").textContent=P.lead; $("#lskills").innerHTML="<span>תלמד:</span>"+P.skills.map(k=>`<b>${k}</b>`).join(""); $("#ldemo").setAttribute("viewBox", P.key==="whack"?"0 0 120 90":"0 0 200 110");
   const nx=LEVELS.find(l=>!DONE.has(l.n));
   $("#homeGo").textContent = DONE.size ? (nx?`בוא נמשיך! משימה ${nx.n}`:"שחק שוב!") : "בוא נתחיל!";
   $("#homeRestart").hidden=!DONE.size;
@@ -2088,7 +2100,7 @@ function snakeUiDesignTest(ok,tag){
           ok(paintCell(3,6)===null && S.obs.length===n0, tag+" P8 painting the same cell again removes it");
           ok(paintCell(2,5)==="start", tag+" P8 the start row can't be painted");
           $("#clearObs").click(); ok(S.obs.length===0, tag+" P8 clear removes all obstacles");
-          ok(["1,0","0,1","11,0"].every(c=>{ const [x,y]=c.split(",").map(Number); return paintCell(x,y)===null; }) && paintCell(0,9)==="closed", tag+" P8 closing off an area is refused");
+          ok([[1,0],[0,1],[W-1,0]].every(([x,y])=>paintCell(x,y)===null) && paintCell(0,H-1)==="closed", tag+" P8 closing off an area is refused");
           $("#clearObs").click(); let added=0; for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2) if(y!==5 && paintCell(x,y)===null) added++;
           ok(added===MAXOBS && paintCell(11,9)==="max", tag+` P8 at most ${MAXOBS} obstacles`);
           $("#presetBtn").click(); ok(JSON.stringify(S.obs)===JSON.stringify(ARENAS[D.arena].obs), tag+" P8 back to the arena layout"); $("#paintBtn").click(); }
@@ -2258,7 +2270,7 @@ function projectQA(ok){
     ok(Object.keys(ARENAS).every(rowClear) && rowRefused, `T1 "${PAINT_SAY.start}" — no arena has an obstacle in the start row, and painting refuses the whole row`);
     ok(PAINT_SAY.max.includes(String(MAXOBS)), `T1 "${PAINT_SAY.max}" — the number matches the real limit (${MAXOBS})`);
     ok(paintProblem([],4,4,[4,4])==="food", `T1 "${PAINT_SAY.food}" — painting on the food is really refused`);
-    ok(paintProblem([[1,0],[0,1],[11,0]],0,9,null)==="closed", `T1 "${PAINT_SAY.closed}" — closing an area is really refused`); }
+    ok(paintProblem([[1,0],[0,1],[W-1,0]],0,H-1,null)==="closed", `T1 "${PAINT_SAY.closed}" — closing an area is really refused`); }
   { const f=buildGameFile(withIds(SOL[3]()),P.design0(),7); while(f.rules.length<=24) f.rules.push(f.rules[0]);
     ok(SEND_SAY.many.includes("24") && checkGameFile(f).bad.includes("many"), `T1 "${SEND_SAY.many}" — the limit Biti says is the limit the screen checks`); }
   // T2 every number Biti or a mission text mentions is a real number of that mission (a goal's number, a rule's number, or 1)
