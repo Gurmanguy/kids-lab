@@ -7,6 +7,8 @@
 static Game *FLG = nullptr; static FState FS; static uint32_t fSeed = 1, fLast = 0, fEndAt = 0; static bool fStarted = false, fEndShown = false, fTapQ = false; static int fTapN = 0;
 static uint16_t *fBg = nullptr; static int fBgArena = -1;       // the world at full size, 800 x 440
 static uint32_t fMsgUntil = 0; static bool fMsgOn = false;
+// bench (USB "bench"): the bird flies by itself like the platform's QA player, and the screen reports its frame times
+static bool fBench = false; static uint32_t bStart = 0, bFrames = 0, bSum = 0, bMax = 0, bVs0 = 0;
 static const int PH_ = 440;                                     // play area height (below the 40 px bar)
 static inline float U2P(float tenths) { return tenths * 0.4f; } // tenths of a unit -> px
 struct FFx { uint8_t k; float x, y; uint32_t at; char t[5]; uint16_t c; };   // k: 1 puff, 2 pop, 3 burst
@@ -101,7 +103,9 @@ static void flyTick() {
   if (fMsgOn && now > fMsgUntil) { fMsgOn = false; fBar(true); }
   if (!fStarted || FS.over || FS.won) return;
   while (now - fLast >= 50) {
-    fLast += 50; bool tap = fTapN > 0; if (tap) fTapN--;
+    fLast += 50;
+    if (fBench) { int target = 550; for (int i = 0; i < FS.np; i++) if (FS.p[i].x + FPW > FBX - FBR - 10) { target = FS.p[i].gy; break; } if (FS.y > target + 10 && FS.vy >= 0) fTapN = 1; }
+    bool tap = fTapN > 0; if (tap) fTapN--;
     FEv ev = fStep(FS, tap); float by = U2P(FS.y);
     if (ev.flap) fAddFx(1, U2P(FBX) - 16, by + 12, nullptr, INK);
     if (ev.passed && ev.scoreGain) { char t[5]; snprintf(t, sizeof t, "+%d", ev.plus5 ? ev.scoreGain - 5 : ev.scoreGain); if (strcmp(t, "+0")) fAddFx(2, U2P(FBX), by - 32, t, INK); }
@@ -113,13 +117,19 @@ static void flyTick() {
   }
   { int k = 0; for (int i = 0; i < fNfx; i++) if (now - ffx[i].at < fxDur(ffx[i].k) + 40) ffx[k++] = ffx[i]; fNfx = k; }
   // redraw what moved: each pipe's column (old and new place), pipes that left, and the bird's box (with its effects)
-  FView v = fView(now); waitVsync();
+  // wait for the refresh, then take the time: every frame shows exactly where things are at the moment it starts
+  waitVsync(); uint32_t t0 = micros(); now = millis(); FView v = fView(now);
+  struct Rc { int x, y, w, h; } rc[2 * FPIPES + 1]; int nr = 0;
   for (int i = 0; i < FS.np; i++) { int nx = (int)v.px[i] - 8, ox = nx; for (int j = 0; j < fNOld; j++) if (fOldId[j] == FS.p[i].id) ox = fOldX[j] - 8;
-    int a = std::min(nx, ox), b = std::max(nx, ox) + 84 + 16; fCompose(a, 0, b - a, 400, v, now); }
-  for (int j = 0; j < fNOld; j++) { bool still = false; for (int i = 0; i < FS.np; i++) if (FS.p[i].id == fOldId[j]) still = true; if (!still) fCompose(fOldX[j] - 8, 0, 100, 400, v, now); }
-  { int bx = (int)U2P(FBX), top = (int)std::min(v.by, fOldBy) - 48 - (fNfx || fOldFx ? 70 : 0), bot = (int)std::max(v.by, fOldBy) + 48;
-    fCompose(bx - 70, top, 150, bot - top, v, now); }
+    int a = std::min(nx, ox), b = std::max(nx, ox) + 84 + 16; rc[nr++] = {a, 0, b - a, 400}; }
+  for (int j = 0; j < fNOld; j++) { bool still = false; for (int i = 0; i < FS.np; i++) if (FS.p[i].id == fOldId[j]) still = true; if (!still) rc[nr++] = {fOldX[j] - 8, 0, 100, 400}; }
+  { int bx = (int)U2P(FBX), top = (int)std::min(v.by, fOldBy) - 48 - (fNfx || fOldFx ? 70 : 0), bot = (int)std::max(v.by, fOldBy) + 48; rc[nr++] = {bx - 70, top, 150, bot - top}; }
+  // top to bottom in bands across all of them, staying ahead of the screen's scan (no tearing)
+  for (int by = 0; by < PH_; by += 40) for (int k = 0; k < nr; k++) { int y0 = std::max(by, rc[k].y), y1 = std::min(by + 40, rc[k].y + rc[k].h); if (y1 > y0) fCompose(rc[k].x, y0, rc[k].w, y1 - y0, v, now); }
   fRemember(v);
+  if (fBench) { uint32_t d = micros() - t0; bFrames++; bSum += d; bMax = std::max(bMax, d);
+    if (now - bStart > 10000) { fBench = false; Serial.printf("{\"t\":\"bench\",\"frames\":%u,\"fps\":%.1f,\"drawAvgMs\":%.1f,\"drawMaxMs\":%.1f,\"refreshHz\":%.1f,\"score\":%d}%c",
+      (unsigned)bFrames, bFrames / 10.0f, bSum / 1000.0f / bFrames, bMax / 1000.0f, (vsyncs - bVs0) / 10.0f, FS.score, 10); } }
   if (!fMsgOn) fBar(false);
   if ((FS.over || FS.won) && !fEndShown) { fEndShown = true; fEndAt = now; fBar(false); fPanel(FS.won ? H_WON : H_OVER, &H_AGAIN, true); }
 }

@@ -32,6 +32,9 @@ static void handle(const char *ln, int n) {
   if (!strcmp(t, "hello")) { JsonDocument d; d["t"] = "hello"; d["device"] = "waveshare-s3-lcd5-800x480"; d["profile"] = 1; d["fw"] = FW; d["version"] = FW_VERSION;
     d["formats"].to<JsonArray>().add(1); JsonObject tp = d["templates"].to<JsonObject>(); tp["snake"] = 1; tp["whack"] = 1; tp["fly"] = 1;
     d["games"] = nItems; d["free"] = MAXG - nItems; d["sd"] = sdOk; reply(d); return; }
+  if (!strcmp(t, "bench")) { Game *g = nullptr; for (int i = 0; i < nItems; i++) if (items[i].tpl == T_FLY) { g = &items[i]; break; }
+    if (!g) { err("unknown"); return; } openGame(g->id); fStarted = true; fLast = millis(); fDrawAll(); fBench = true; bStart = millis(); bFrames = bSum = bMax = 0; bVs0 = vsyncs;
+    JsonDocument d; d["t"] = "benching"; reply(d); return; }
   if (!strcmp(t, "list")) { JsonDocument d; d["t"] = "list"; JsonArray a = d["games"].to<JsonArray>(); for (int i = 0; i < nItems; i++) { JsonObject o = a.add<JsonObject>(); o["id"] = items[i].id; o["template"] = items[i].snake ? "snake" : items[i].tpl == T_FLY ? "fly" : "whack"; } reply(d); return; }
   if (!strcmp(t, "put")) {
     const char *id = q["id"] | ""; int size = q["size"] | 0;
