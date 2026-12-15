@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Builds the device player and puts it on the flashing page (kids-lab/flash/), so anyone can update a screen from the browser.
+# Usage: bash kids-lab/tools/release_firmware.sh     then commit and push: GitHub Pages serves it within a minute or two.
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"; KL="$HERE/.."; OUT="$KL/flash"; B="${TMPDIR:-/tmp}/player-release"
+CLI="$LOCALAPPDATA/arduino-cli/arduino-cli.exe"
+FQBN="esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,CDCOnBoot=cdc"
+"$CLI" compile -b "$FQBN" --build-path "$B" "$(cygpath -w "$KL/device/player" 2>/dev/null || echo "$KL/device/player")" | grep -E "Sketch uses|error" || true
+cp "$B/player.ino.bootloader.bin" "$OUT/bootloader.bin"; cp "$B/player.ino.partitions.bin" "$OUT/partitions.bin"
+cp "$B/boot_app0.bin" "$OUT/boot_app0.bin"; cp "$B/player.ino.bin" "$OUT/firmware.bin"
+VER="$(date +%Y-%m-%d) · $(git -C "$KL" rev-parse --short HEAD)"
+cat > "$OUT/manifest.json" <<JSON
+{
+  "name": "סדנת הבונים · המסך",
+  "version": "$VER",
+  "new_install_prompt_erase": false,
+  "builds": [{ "chipFamily": "ESP32-S3", "parts": [
+    { "path": "bootloader.bin", "offset": 0 },
+    { "path": "partitions.bin", "offset": 32768 },
+    { "path": "boot_app0.bin", "offset": 57344 },
+    { "path": "firmware.bin", "offset": 65536 }
+  ]}]
+}
+JSON
+echo "release $VER ready in kids-lab/flash/ - commit and push"

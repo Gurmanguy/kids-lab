@@ -27,3 +27,12 @@ A platform where kids aged 8–12 learn to code and to work with AI by building 
 - Two projects in the system: **Whack-a-Mole** (first project, 8 missions) and **Snake** (9 missions). `#w=N` / `#lv=N` open a mission.
 - Frozen: `whack-freeze-1` (QA 1596/1596 for the whole platform). Logs: `projects/*/QA-log.md`.
 - Hardware: Waveshare ESP32-S3-Touch-LCD-5 (800×480, touch) on its way; the USB fallback decision waits for it.
+
+## Sharing: the live site (GitHub Pages)
+The repo is served at **https://gurmanguy.github.io/tax_refound/** (home page with two buttons), updated a minute or two after every push.
+- **Platform:** `https://gurmanguy.github.io/tax_refound/kids-lab/platform/`. Chrome or Edge on a computer (Web Serial needs https, which Pages gives).
+- **Updating a screen's software:** `https://gurmanguy.github.io/tax_refound/kids-lab/flash/`. ESP Web Tools flashes the device from the browser; no Arduino install. The games on the SD card stay.
+- **Releasing a new device version:** `bash kids-lab/tools/release_firmware.sh`, then commit and push. The flashing page shows the version (date · commit).
+- One-time setup (repo owner): GitHub → the repo → Settings → Pages → "Deploy from a branch" → this branch, folder `/ (root)` → Save.
+- The repo is public: everything pushed here can be seen by anyone with the address.
+
