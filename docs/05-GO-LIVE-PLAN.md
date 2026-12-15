@@ -1,0 +1,74 @@
+# 05 · POC go-live plan: from the platform to the screen
+
+**Goal:** a kid builds a game on the platform, presses "שלח למסך", and the game runs on the device exactly as it ran in the platform. Both projects: Snake and Whack-a-Mole.
+
+**Where we stand**
+| Part | Status |
+|---|---|
+| Platform: missions, rules, game memory, QA (2201 checks) | ✓ done |
+| Platform: builds and validates the game file (`buildGameFile`, `checkGameFile`) | ✓ done |
+| Platform: "שלח למסך" | ✗ simulated, no real USB |
+| Device: screen, touch, SD card, USB (Day 1, Gate D) | ✓ done |
+| Device: Snake and Whack test builds (game built in) | ✓ done, smooth |
+| Device: runs a game **file** (the kid's rules) | ✗ missing |
+| Device: receives a game over USB | ✗ missing |
+
+The missing link is one chain: **file → USB → SD → the device runs the kid's rules.**
+
+---
+
+## Milestone A · Demo-ready (before the presentation)
+Every step ends with a check that must pass. Nothing moves on with a failing check.
+
+| # | Step | Who | Done when |
+|---|---|---|---|
+| A1 | **Device player:** one firmware with both templates (Snake, Whack) and a rule engine in C++ that follows `snake-rules.md` and `whack-rules.md` (same phases, same order, same seed). Reads a game file from the SD card. | Claude | Both test builds' games run from a file instead of being built in |
+| A2 | **Same game on both sides (parity test):** for each mission's reference solution, the platform and the device run the same file, seed and inputs for 300 steps and compare the final state. | Claude | All missions of both projects match exactly |
+| A3 | **USB receive:** `usb-protocol.md` on the device (`hello`, `put`, `chunk`, `done`, CRC), the "מקבל משחק…" screen, save to SD, then the game opens. | Claude | A PC script sends every mission's file 20 times without a failure |
+| A4 | **Real "שלח למסך":** Web Serial in the platform: pick the device once, wait for the boot, send with a real progress bar, clear Hebrew errors (not connected, busy, invalid), retries. | Claude | From the platform in Chrome, each project's last mission plays on the device |
+| A5 | **Hebrew on the device without a font:** the platform draws the game's name and messages as small images and puts them in the file; the device only shows them. | Claude | The kid's game name appears in Hebrew on the device |
+| A6 | **Games menu on the device ("המשחקים שלי"):** the home screen is a strip of big game cards (the game's picture, its Hebrew name, the project's icon), newest first, swipe to scroll, tap to play. In a game, a small "⌂" in the corner goes back to the menu. Up to 50 games. | Claude | Every game on the SD card shows as a card and opens; ⌂ returns to the menu |
+| A7 | **Loading experience** (below) on both sides, in step with each other | Claude | A send looks the same on the platform and on the device, from the first byte to playing |
+| A8 | **Demo kit:** 2–3 ready games on the SD card (in case USB fails during the talk), a short demo script, a backup video. | Claude + you | A full dry run passes twice in a row |
+
+### The loading experience (A7)
+| Moment | Platform | Device |
+|---|---|---|
+| Not connected | "שלח למסך" shows a plug icon; the first click opens Chrome's device picker (once per session) | Whatever is on the screen keeps going |
+| Connected | A chip in the top bar: "המסך מחובר · 3 משחקים" | Nothing changes |
+| Sending | A progress bar driven by the device's real acks | Any screen (menu or a game) switches to "מקבל משחק…": Biti and the same progress bar |
+| Saved | "״השם״ נמצא על המסך!" | "קיבלתי!" with the green check (the platform's check animation), then the new card flies into the front of the menu and the game opens after 2 seconds (a tap opens it at once) |
+| Sent again (same game) | "עודכן על המסך" | The card is replaced, not duplicated, with a small "עודכן" tag |
+| Failed (unplugged, invalid, full) | A clear Hebrew sentence and "נסה שוב"; nothing half-saved | "המשחק לא הגיע" for 2 seconds, then back to where it was |
+
+**Decisions for the demo (recommended):**
+- **Board size:** keep the platform's 12×10 for the demo; the device draws it with bigger tiles. Moving to 20×11 means re-tuning missions and QA, so it waits until after the demo.
+- **Show both games:** Whack-a-Mole impresses most on the screen, and Snake shows the rules best.
+- **Optimizations** (drawing only the changed part of a hole, prepared stars, 2 cores): only if A1–A6 are done.
+
+**The demo flow (about 4 minutes):**
+1. The menu → the Whack-a-Mole intro.
+2. Mission 3: one rule ("נוגעים בחפרפרת → נקודות +1"), play on the platform.
+3. "שלח למסך" → the game appears on the device → someone plays.
+4. Change a rule (+5 instead of +1) → send again → the change shows on the screen right away.
+5. Close with Snake (an obstacle rule), sent to the screen.
+
+---
+
+## Milestone B · After the demo (weekly sprints)
+| Topic | What |
+|---|---|
+| Big board | 20×11 in the platform: arenas, painting, missions, QA, device contract |
+| Drawing headroom | Changed area only, prepared stars, 2 cores (target: 6 animated holes under 50% of a frame) |
+| Device menu | Delete a game (teacher only), sort and folders, a real Hebrew font |
+| Test button | "See your rule work" instead of ▶ בדוק (decision pending) |
+| Sound | No speaker on the board: an I2S amplifier and a small speaker on a free pin, or no sound |
+| Classroom | Flashing station for 10–25 devices, SD card setup, case, cable, the teacher's checklist |
+| Browsers | USB-drive fallback for Safari and Firefox |
+| Design system | Sync the new icons, arenas, characters and device palette |
+
+## Rules that stay
+- QA passes before every commit and tag; a bug gets a failing general check first.
+- The device never writes to internal flash during use (screen flicker); games go to the SD card.
+- The screen starts before any game memory is taken.
+- Each tile or hole is drawn once, right after a screen refresh.

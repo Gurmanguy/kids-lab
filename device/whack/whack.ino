@@ -16,14 +16,15 @@ using namespace esp_panel::drivers;
 
 enum Kind { K_MOLE, K_GOLD, K_BOMB, K_PEEK };
 struct Mole { bool on; Kind kind; uint32_t t0; uint16_t upMs; uint16_t riseMs; bool hit; uint32_t hitAt; };
-struct Fx { uint32_t until; char text[6]; uint16_t color; };
+struct Fx { uint32_t until; char text[6]; uint16_t color; uint32_t at; };
+struct Anim { uint32_t hamAt, hitAt; uint8_t hitKind; int8_t hamY; };   // hitKind: 1 mole, 2 gold, 3 bomb, 4 miss
 
 static const int W = 800, H = 480, BAR = 40, CW = 200, CH = 146, COLS = 4, ROWS = 3;
 static const int REGX = 20, RW = 160, RH = 146, HOLEY = 112;        // redraw region inside a cell, hole line
 static const int SW = 100, SH = 120;                              // sprite size
 static const uint16_t KEY = 0xF81F;                               // transparent sprite pixel
 static Board *board = nullptr; static LCD *lcd = nullptr; static Touch *touch = nullptr;
-static uint16_t *buf = nullptr; static const int BUFPX = W * 40;
+static uint16_t *buf = nullptr; static const int BUFPX = W * 24;
 static uint16_t *cellBg, *cellBuf, *spr[5];                       // 0 mole, 1 gold, 2 bomb, 3 dizzy mole, 4 boom
 static volatile uint32_t vsyncs = 0;
 IRAM_ATTR static bool onRefresh(void *) { vsyncs++; return false; }
@@ -93,16 +94,16 @@ static void buildCellBg() {
 }
 
 // ---------- game state
-static Mole moles[COLS * ROWS]; static Fx fx[COLS * ROWS];
+static Mole moles[COLS * ROWS]; static Fx fx[COLS * ROWS]; static Anim an[COLS * ROWS];
 static int score = 0, lives = 3, faster = 0; static uint32_t gameStart = 0, nextPop = 0, endAt = 0;
 static bool started = false, over = false; static const char *overTitle = "";
-static const uint32_t ROUND_MS = 30000;
+static const uint32_t ROUND_MS = 30000, DIZZY = 380, SINK = 150;
 static int lastSig[COLS * ROWS];
 
 static float heightOf(const Mole &m, uint32_t now) {   // 0 = hidden, 1 = fully out
   if (!m.on) return 0;
   uint32_t t = now - m.t0; float top = m.kind == K_PEEK ? 0.5f : 1.0f;
-  if (m.hit) { uint32_t h = now - m.hitAt; return h < 220 ? top : max(0.0f, top * (1 - (h - 220) / 140.0f)); }
+  if (m.hit) { uint32_t h = now - m.hitAt; float at = m.kind == K_BOMB ? 0 : top; return h < DIZZY ? at : max(0.0f, at * (1 - (h - DIZZY) / (float)SINK)); }
   if (t < m.riseMs) { float a = t / (float)m.riseMs; return top * (1 - (1 - a) * (1 - a)); }
   if (t < m.riseMs + m.upMs) return top;
   uint32_t s = t - m.riseMs - m.upMs; return s < m.riseMs ? top * (1 - s / (float)m.riseMs) : 0;
@@ -116,7 +117,43 @@ static void pop(uint32_t now) {
     static const float S[] = {0.8f, 1.0f, 1.25f}; int base = max(800, 1000 - 150 * faster); m.upMs = max(640, (int)(base * S[random(3)])); }
   m.on = true; m.hit = false; m.t0 = now; m.riseMs = 150;
 }
-static void effect(int i, const char *t, uint16_t c, uint32_t now) { strncpy(fx[i].text, t, 5); fx[i].text[5] = 0; fx[i].color = c; fx[i].until = now + 600; }
+static void effect(int i, const char *t, uint16_t c, uint32_t now) { strncpy(fx[i].text, t, 5); fx[i].text[5] = 0; fx[i].color = c; fx[i].at = now; fx[i].until = now + 700; }
+
+// ---------- hammer frames (8-bit, built once, in PSRAM)
+static const int HW = 96, HHT = 96, PVX = 84, PVY = 70;
+static uint8_t *ham[3]; static uint16_t HPAL[8];
+static const float HANG[3] = {32, 0, 38};                 // swing in, impact, lift (degrees)
+static void buildHammer(uint8_t *d, float deg) {
+  float a = deg * PI / 180, ca = cosf(-a), sa = sinf(-a);
+  for (int y = 0; y < HHT; y++) for (int x = 0; x < HW; x++) {
+    float qx = x + .5f - PVX, qy = y + .5f - PVY, ux = qx * ca - qy * sa, uy = qx * sa + qy * ca; uint8_t c = 0;
+    if (ux >= -60 && ux <= 2 && fabsf(uy) <= 4.5f) c = fabsf(uy) > 2.8f ? 2 : 1;
+    if (ux >= -82 && ux <= -52 && fabsf(uy) <= 18) { c = 3; if (uy < -13) c = 5; if (uy > 13) c = 4; if (ux >= -69 && ux <= -64) c = 6; }
+    d[y * HW + x] = c;
+  }
+}
+static void blitHammer(int f, int ox, int oy) {
+  const uint8_t *h = ham[f];
+  for (int y = 0; y < HHT; y++) { int Y = oy + y; if (Y < 0 || Y >= RH) continue;
+    for (int x = 0; x < HW; x++) { uint8_t c = h[y * HW + x]; int X = ox + x; if (c && X >= 0 && X < RW) cellBuf[Y * RW + X] = HPAL[c]; } }
+}
+// ---------- small painting helpers on the cell buffer
+static void dot(float cx, float cy, float r, uint16_t c) {
+  int x0 = max(0, (int)(cx - r)), x1 = min(RW - 1, (int)(cx + r)), y0 = max(0, (int)(cy - r)), y1 = min(RH - 1, (int)(cy + r));
+  for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float dx = x + .5f - cx, dy = y + .5f - cy; if (dx * dx + dy * dy <= r * r) cellBuf[y * RW + x] = c; }
+}
+static void star(float cx, float cy, float r, uint16_t c) {
+  int x0 = max(0, (int)(cx - r)), x1 = min(RW - 1, (int)(cx + r)), y0 = max(0, (int)(cy - r)), y1 = min(RH - 1, (int)(cy + r));
+  for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float dx = x + .5f - cx, dy = y + .5f - cy, d = sqrtf(dx * dx + dy * dy), a = atan2f(dy, dx);
+    if (d <= r * (0.55f + 0.45f * fabsf(cosf(a * 2.5f + 1.57f)))) cellBuf[y * RW + x] = c; }
+}
+// sprite with scale (sx, sy), bottom-centered at (bx, by); only above the hole line
+static void blitSprite(const uint16_t *s, float sx, float sy, int bx, int by, int clipY) {
+  int dw = SW * sx, dh = SH * sy, x0 = bx - dw / 2, y0 = by - dh;
+  for (int y = max(0, y0); y < min(clipY, y0 + dh); y++) { int syy = (int)((y - y0) / sy); if (syy >= SH) continue;
+    for (int x = max(0, x0); x < min(RW, x0 + dw); x++) { int sxx = (int)((x - x0) / sx); if (sxx >= SW) continue; uint16_t c = s[syy * SW + sxx]; if (c != KEY) cellBuf[y * RW + x] = c; } }
+}
+static inline float ease(float t) { t = constrain(t, 0.0f, 1.0f); return 1 - (1 - t) * (1 - t); }
 
 // ---------- drawing
 static void drawHearts() {
@@ -136,21 +173,50 @@ static void drawBar(bool all) {
   if (all || sec != lastSec) { snprintf(s, sizeof s, "TIME %d", sec); drawText(430, 6, s, 4, sec <= 5 && started ? RED : MUTED, BAR_BG, 180); lastSec = sec; }
   if (all || lives != lastLives) { drawHearts(); lastLives = lives; }
 }
+static bool animating(int i, uint32_t now) { const Anim &a = an[i]; return (a.hamAt && now - a.hamAt < 260) || (a.hitKind && now - a.hitAt < 600) || fx[i].until > now; }
 static void drawCell(int i, uint32_t now) {
-  const Mole &m = moles[i]; float h = heightOf(m, now);
+  const Mole &m = moles[i]; const Anim &a = an[i]; float h = heightOf(m, now);
   memcpy(cellBuf, cellBg, RW * RH * 2);
+  int moleTop = HOLEY + 6 - (int)(h * (SH - 6));
   if (h > 0) {
-    int which = m.hit ? (m.kind == K_BOMB ? 4 : m.kind == K_GOLD ? 1 : 3) : (m.kind == K_GOLD ? 1 : m.kind == K_BOMB ? 2 : 0);
-    const uint16_t *s = spr[which];
-    int ox = REGX + 30, top = HOLEY + 6 - (int)(h * (SH - 6));          // sprite slides up out of the hole
-    for (int y = 0; y < SH; y++) { int Y = top + y; if (Y < 0 || Y >= HOLEY) continue;
-      for (int x = 0; x < SW; x++) { uint16_t c = s[y * SW + x]; int X = ox - REGX + x; if (c != KEY && X >= 0 && X < RW) cellBuf[Y * RW + X] = c; } }
+    int which = m.hit ? (m.kind == K_GOLD ? 1 : 3) : (m.kind == K_GOLD ? 1 : m.kind == K_BOMB ? 2 : 0);
+    float sx = 1, sy = 1;
+    if (m.hit) { uint32_t t = now - m.hitAt; if (t < 140) { float k = sinf(t / 140.0f * PI); sx = 1 + 0.16f * k; sy = 1 - 0.24f * k; } }   // squash from the blow
+    blitSprite(spr[which], sx, sy, 80, moleTop + SH, HOLEY);
   }
-  if (fx[i].until > now) { int tw = textW(fx[i].text, 4); blitText(cellBuf, RW, RH, (RW - tw) / 2, 4, fx[i].text, 4, fx[i].color); }
-  int cx = (i % COLS) * CW, cy = BAR + (i / COLS) * CH;
-  lcd->drawBitmap(cx + REGX, cy, RW, RH, (const uint8_t *)cellBuf);
+  uint32_t ht = a.hitKind ? now - a.hitAt : 99999;
+  // dizzy stars around the head
+  if (m.on && m.hit && (m.kind == K_MOLE || m.kind == K_GOLD) && ht < DIZZY + SINK)
+    for (int k = 0; k < 3; k++) { float ang = ht / 110.0f + k * 2.094f; star(80 + 34 * cosf(ang), moleTop + 6 + 9 * sinf(ang), 7, k == 1 ? INK : YEL); }
+  // bomb explosion
+  if (a.hitKind == 3 && ht < 420) { float e = ease(ht / 320.0f); blitSprite(spr[4], 0.5f + 0.9f * e, 0.5f + 0.9f * e, 80, (int)(HOLEY - 10 + 64 * (0.5f + 0.9f * e) * 0.47f), RH); }
+  // particles: burst (hit / gold / bomb) or dust (miss)
+  if (a.hitKind && ht < 380) {
+    float e = ease(ht / 380.0f), cy = a.hamY;
+    int n = a.hitKind == 2 ? 14 : a.hitKind == 4 ? 6 : 10;
+    for (int k = 0; k < n; k++) {
+      float ang = k * 6.283f / n + (a.hitKind == 4 ? 3.1416f : 0.3f), r = (a.hitKind == 4 ? 10 + 26 * e : 16 + 52 * e);
+      float px = 80 + r * cosf(ang), py = cy + r * sinf(ang) * (a.hitKind == 4 ? 0.35f : 0.8f) - (a.hitKind == 4 ? 10 * e : 0);
+      float sz = (a.hitKind == 4 ? 9 : 6) * (1 - e) + 1.5f;
+      uint16_t c = a.hitKind == 1 ? (k & 1 ? INK : YEL) : a.hitKind == 2 ? (k & 1 ? C(0xfff4c4) : C(0xffc83d)) : a.hitKind == 3 ? (k & 1 ? C(0xff8a2a) : RED) : C(0xc9b79c);
+      if (a.hitKind == 2) star(px, py, sz + 2, c); else dot(px, py, sz, c);
+    }
+    if (a.hitKind == 1 && ht < 90) star(80, cy, 22 * (1 - ht / 90.0f) + 6, INK);   // impact flash
+  }
+  // hammer: swing in, hit, lift
+  if (a.hamAt && now - a.hamAt < 260) { uint32_t t = now - a.hamAt; int f = t < 45 ? 0 : t < 150 ? 1 : 2; blitHammer(f, 80 - (PVX - 66), a.hamY - PVY); }
+  // the score text floats up and fades out
+  if (fx[i].until > now) { float e = ease((now - fx[i].at) / 700.0f); int tw = textW(fx[i].text, 5), ty = 34 - (int)(30 * e);
+    blitText(cellBuf, RW, RH, (RW - tw) / 2 + 3, ty + 3, fx[i].text, 5, C(0x1a1208)); blitText(cellBuf, RW, RH, (RW - tw) / 2, ty, fx[i].text, 5, fx[i].color); }
+  int cx = (i % COLS) * CW, cy0 = BAR + (i / COLS) * CH;
+  lcd->drawBitmap(cx + REGX, cy0, RW, RH, (const uint8_t *)cellBuf);
 }
-static int sigOf(int i, uint32_t now) { const Mole &m = moles[i]; int hpx = (int)(heightOf(m, now) * 114); return (hpx << 8) | (m.on ? (m.hit ? 16 : 0) | m.kind : 0) | ((fx[i].until > now) ? 32 : 0); }
+static int sigOf(int i, uint32_t now) {
+  const Mole &m = moles[i]; int hpx = (int)(heightOf(m, now) * 114);
+  int s = (hpx << 8) | (m.on ? (m.hit ? 16 : 0) | m.kind : 0);
+  if (animating(i, now)) s ^= (int)(now / 8) << 16;          // effects: redraw every frame
+  return s;
+}
 static void panel(const char *a, const char *b, const char *c) {
   int x = 200, y = BAR + 120, w = 400, h = 200;
   fillRect(x, y, w, h, PANEL);
@@ -163,7 +229,7 @@ static void drawBoard() {
 
 // ---------- flow
 static void newGame() {
-  memset(moles, 0, sizeof moles); memset(fx, 0, sizeof fx);
+  memset(moles, 0, sizeof moles); memset(fx, 0, sizeof fx); memset(an, 0, sizeof an);
   score = 0; lives = 3; faster = 0; started = false; over = false;
   drawBar(true); drawBoard();
   panel("READY", "TAP TO START", "HIT THE MOLES");
@@ -177,14 +243,15 @@ static void tapAt(int x, int y, uint32_t now) {
   if (!started) { started = true; gameStart = now; nextPop = now + 300; drawBoard(); return; }
   if (y < BAR) return;
   int c = x / CW, r = (y - BAR) / CH; if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
-  int i = r * COLS + c; Mole &m = moles[i];
-  float h = heightOf(m, now);
+  int i = r * COLS + c; Mole &m = moles[i]; Anim &a = an[i];
+  float h = heightOf(m, now); int top = HOLEY + 6 - (int)(h * (SH - 6));
+  a.hamAt = now; a.hitAt = now;
   if (m.on && !m.hit && m.kind != K_PEEK && h > 0.35f) {
-    m.hit = true; m.hitAt = now;
-    if (m.kind == K_MOLE) { score += 1; effect(i, "+1", YEL, now); }
-    else if (m.kind == K_GOLD) { score += 5; effect(i, "+5", C(0xffe08a), now); }
-    else { lives = max(0, lives - 1); effect(i, "-1", RED, now); }
-  } else { score = max(0, score - 1); effect(i, "-1", RED, now); }
+    m.hit = true; m.hitAt = now; a.hamY = top + 34;
+    if (m.kind == K_MOLE) { score += 1; a.hitKind = 1; effect(i, "+1", YEL, now); }
+    else if (m.kind == K_GOLD) { score += 5; a.hitKind = 2; effect(i, "+5", C(0xffe08a), now); }
+    else { lives = max(0, lives - 1); a.hitKind = 3; effect(i, "-1", RED, now); }
+  } else { a.hamY = (m.on && h > 0.1f) ? top + 34 : HOLEY - 6; a.hitKind = 4; score = max(0, score - 1); effect(i, "-1", RED, now); }
 }
 
 static bool wasDown = false;
@@ -194,6 +261,15 @@ static void pollTouch(uint32_t now) {
   static int prevN = 0;
   if (n > prevN) for (int k = prevN; k < n; k++) tapAt(p[k].x, p[k].y, now);   // every new finger is a tap
   prevN = n; wasDown = down;
+}
+
+// ---------- render meter: how much of each second goes to drawing
+static uint32_t mFrames = 0, mCells = 0, mDrawUs = 0, mMaxUs = 0, mAt = 0, mMaxCells = 0;
+static void meter(uint32_t now) {
+  if (now - mAt < 1000) return;
+  if (mFrames) Serial.printf("{\"t\":\"render\",\"fps\":%u,\"cellsPerFrame\":%.1f,\"maxCells\":%u,\"drawMsAvg\":%.2f,\"drawMsMax\":%.2f,\"busyPct\":%.0f}\n",
+      (unsigned)mFrames, mCells / (float)mFrames, (unsigned)mMaxCells, mDrawUs / 1000.0f / mFrames, mMaxUs / 1000.0f, mDrawUs / 10.0f / (now - mAt));
+  mFrames = mCells = mDrawUs = mMaxUs = mMaxCells = 0; mAt = now;
 }
 
 void setup() {
@@ -209,6 +285,8 @@ void setup() {
   lcd = board->getLCD(); touch = board->getTouch(); lcd->attachRefreshFinishCallback(onRefresh);
   auto bl = board->getBacklight(); if (bl) bl->on();
   randomSeed(esp_random());
+  HPAL[1] = C(0xb07a40); HPAL[2] = C(0x8a5a2a); HPAL[3] = C(0xd64545); HPAL[4] = C(0x9e2f2f); HPAL[5] = C(0xff8a8a); HPAL[6] = C(0xd9d9e0);
+  for (int f = 0; f < 3; f++) { ham[f] = (uint8_t *)ps_malloc(HW * HHT); buildHammer(ham[f], HANG[f]); }
   buildCellBg(); for (int k = 0; k < 5; k++) buildSprite(spr[k], k);
   newGame();
 }
@@ -224,15 +302,18 @@ void loop() {
   if ((int)(el / 10000) > faster && faster < 2) faster = el / 10000;                       // every 10 s: faster
   if (now >= nextPop) { pop(now); int gap = max(300, 500 - 100 * faster); nextPop = now + gap + random(300); }
   for (int i = 0; i < COLS * ROWS; i++) { Mole &m = moles[i]; if (!m.on) continue;
-    bool gone = m.hit ? now - m.hitAt > 360 : now - m.t0 > 2u * m.riseMs + m.upMs;
+    bool gone = m.hit ? now - m.hitAt > DIZZY + SINK : now - m.t0 > 2u * m.riseMs + m.upMs;
     if (gone) { if (!m.hit && m.kind == K_MOLE) { lives = max(0, lives - 1); effect(i, "-1", RED, now); } m.on = false; } }
   if (lives == 0) { endGame("GAME OVER"); return; }
   if (el >= ROUND_MS) { endGame("TIME UP"); return; }
   // frame: redraw only holes whose picture changed, right after a refresh
-  if (now - lastFrame >= 25) {
-    lastFrame = now; bool any = false; int sig[COLS * ROWS];
-    for (int i = 0; i < COLS * ROWS; i++) { sig[i] = sigOf(i, now); if (sig[i] != lastSig[i]) any = true; }
-    if (any) { waitVsync(); for (int i = 0; i < COLS * ROWS; i++) if (sig[i] != lastSig[i]) { drawCell(i, now); lastSig[i] = sig[i]; } }
+  if (now - lastFrame >= 20) {
+    lastFrame = now; int sig[COLS * ROWS], n = 0;
+    for (int i = 0; i < COLS * ROWS; i++) { sig[i] = sigOf(i, now); if (sig[i] != lastSig[i]) n++; }
+    if (n) { waitVsync(); uint32_t t0 = micros(), t = millis();
+      for (int i = 0; i < COLS * ROWS; i++) if (sig[i] != lastSig[i]) { drawCell(i, t); lastSig[i] = sig[i]; }
+      uint32_t us = micros() - t0; mFrames++; mCells += n; mDrawUs += us; if (us > mMaxUs) mMaxUs = us; if ((uint32_t)n > mMaxCells) mMaxCells = n; }
     drawBar(false);
   }
+  meter(now);
 }
