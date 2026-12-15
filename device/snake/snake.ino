@@ -1,6 +1,6 @@
 // Kids Lab · Snake on the device (test build, the game is built in; no USB loading yet)
 // Board: Waveshare ESP32-S3-Touch-LCD-5, 800x480. Layout B from contracts/device-profile.json:
-//   top bar 40 px · board 12x10 tiles of 40 px at (0,60) · D-pad on the right (92 px buttons) · swipe on the board.
+//   top bar · board 12x10 tiles of 40 px, centered · control: swipe anywhere on the screen (no buttons; turns chain in one swipe).
 // Rules (the platform's full Snake): eat -> +1 point, grow, new food; head on body or obstacle -> game over;
 // walls off (the snake comes out the other side); speed 4 steps/s, +1 every 5 points, up to 8. Arena: jungle.
 // Drawing: each changed tile is composed in RAM and drawn once, right after a screen refresh (Day-1 finding).
@@ -16,8 +16,7 @@ struct Cell { int8_t x, y; };
 enum Dir { UP, DOWN, LEFT, RIGHT };
 enum Kind { EMPTY, OBS, FOOD, BODY, HEAD };
 
-static const int W = 800, H = 480, BAR = 40, T = 40, GW = 12, GH = 10, GX = 0, GY = 60;
-static const int PADX = 480, PADW = 320, BTN = 92, GAP = 8;
+static const int W = 800, H = 480, BAR = 40, T = 40, GW = 12, GH = 10, GX = 160, GY = 60;
 static Board *board = nullptr; static LCD *lcd = nullptr; static Touch *touch = nullptr;
 static uint16_t *buf = nullptr; static const int BUFPX = W * 40;
 static uint16_t tb[T * T];
@@ -26,7 +25,7 @@ IRAM_ATTR static bool onRefresh(void *) { vsyncs++; return false; }
 static void waitVsync() { uint32_t v = vsyncs, t = millis(); while (vsyncs == v && millis() - t < 40) {} }
 
 static inline uint16_t C(uint32_t hex) { uint8_t r = hex >> 16, g = hex >> 8, b = hex; return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3); }
-static uint16_t BG, BAR_BG, INK, MUTED, YEL, JA, JB, TRUNK, LEAF, LEAF2, SNAKE, SNAKE_D, HEADC, EYE, APPLE, APPLE_HI, STEM, PADC, PAD_ON, PANEL;
+static uint16_t BG, BAR_BG, INK, MUTED, YEL, JA, JB, TRUNK, LEAF, LEAF2, SNAKE, SNAKE_D, HEADC, EYE, APPLE, APPLE_HI, STEM, PANEL;
 
 // ---------- primitives
 static void fillRect(int x, int y, int w, int h, uint16_t c) {
@@ -86,39 +85,12 @@ static void drawTile(int x, int y) {
   lcd->drawBitmap(GX + x * T, GY + y * T, T, T, (const uint8_t *)tb);
 }
 
+static void scoreOnly() { char s[24]; snprintf(s, sizeof s, "SCORE %d", score); drawText(GX + 150, 16, s, 4, INK, BAR_BG, 190); snprintf(s, sizeof s, "SPEED %d", sps); drawText(GX + 480 - 160, 16, s, 4, MUTED, BAR_BG, 160); }
 static void drawBar() {
   char s[40];
   fillRect(0, 0, W, GY, BAR_BG);
-  drawText(16, 16, "SNAKE", 4, YEL, BAR_BG);
-  snprintf(s, sizeof s, "SCORE %d", score); drawText(200, 16, s, 4, INK, BAR_BG, 230);
-  snprintf(s, sizeof s, "SPEED %d", sps); drawText(560, 16, s, 4, MUTED, BAR_BG, 220);
-}
-static void scoreOnly() { char s[24]; snprintf(s, sizeof s, "SCORE %d", score); drawText(200, 16, s, 4, INK, BAR_BG, 230); snprintf(s, sizeof s, "SPEED %d", sps); drawText(560, 16, s, 4, MUTED, BAR_BG, 220); }
-
-// ---------- D-pad
-struct Btn { int x, y; Dir d; };
-static Btn btns[4];
-static int pressedBtn = -1;
-static void drawBtn(int i, bool on) {
-  Btn &b = btns[i]; uint16_t bg = on ? PAD_ON : PADC, fg = on ? BAR_BG : INK;
-  // compose the button with an arrow in the big buffer, then draw once
-  for (int j = 0; j < BTN; j++) for (int k = 0; k < BTN; k++) {
-    int dx = k < 16 ? 16 - k : (k >= BTN - 16 ? k - (BTN - 17) : 0), dy = j < 16 ? 16 - j : (j >= BTN - 16 ? j - (BTN - 17) : 0);
-    uint16_t c = (dx * dx + dy * dy <= 256) ? bg : BG;
-    // arrow: a triangle pointing in b.d
-    float u = k - BTN / 2.0f, v = j - BTN / 2.0f, a, s;
-    switch (b.d) { case UP: a = -v; s = u; break; case DOWN: a = v; s = u; break; case LEFT: a = -u; s = v; break; default: a = u; s = v; }
-    if (a < 20 && a > -14 && fabsf(s) < (20 - a) * 0.75f) c = fg;
-    buf[j * BTN + k] = c;
-  }
-  lcd->drawBitmap(b.x, b.y, BTN, BTN, (const uint8_t *)buf);
-}
-static void drawPad() {
-  fillRect(PADX, BAR + 20, PADW, H - BAR - 20, BG);
-  int cx = PADX + PADW / 2, cy = GY + GH * T / 2;
-  btns[0] = {cx - BTN / 2, cy - BTN - GAP - BTN / 2, UP}; btns[1] = {cx - BTN / 2, cy + BTN / 2 + GAP, DOWN};
-  btns[2] = {cx - BTN - GAP - BTN / 2, cy - BTN / 2, LEFT}; btns[3] = {cx + BTN / 2 + GAP, cy - BTN / 2, RIGHT};
-  for (int i = 0; i < 4; i++) drawBtn(i, false);
+  drawText(GX, 16, "SNAKE", 4, YEL, BAR_BG);
+  scoreOnly();
 }
 
 // ---------- game
@@ -127,10 +99,11 @@ static void placeFood() {
   if (!free) return; int k = random(free);
   for (int x = 0; x < GW; x++) for (int y = 0; y < GH; y++) if (grid[x][y] == EMPTY && k-- == 0) { food = {(int8_t)x, (int8_t)y}; grid[x][y] = FOOD; }
 }
-static void panel(const char *a, const char *b) {
+static void panel(const char *a, const char *b, const char *c = "") {
   fillRect(GX + 2 * T, GY + 3 * T, 8 * T, 4 * T, PANEL);
-  drawText(GX + 2 * T, GY + 3 * T + 36, a, 5, YEL, PANEL, 8 * T);
-  drawText(GX + 2 * T, GY + 3 * T + 100, b, 3, INK, PANEL, 8 * T);
+  drawText(GX + 2 * T, GY + 3 * T + 22, a, 5, YEL, PANEL, 8 * T);
+  drawText(GX + 2 * T, GY + 3 * T + 78, b, 3, INK, PANEL, 8 * T);
+  if (*c) drawText(GX + 2 * T, GY + 3 * T + 116, c, 3, MUTED, PANEL, 8 * T);
 }
 static void newGame() {
   memset(grid, 0, sizeof grid);
@@ -141,7 +114,7 @@ static void newGame() {
   placeFood();
   drawBar();
   for (int x = 0; x < GW; x++) for (int y = 0; y < GH; y++) drawTile(x, y);
-  panel("READY", "PRESS AN ARROW");
+  panel("READY", "SWIPE TO START");
 }
 static void redrawPanelArea() { for (int x = 2; x < 10; x++) for (int y = 3; y < 7; y++) drawTile(x, y); }
 
@@ -162,8 +135,8 @@ static void step() {
   bool tailMoves = !eats && grow == 0;
   if (k == OBS || (k == BODY && !(tailMoves && n.x == tail.x && n.y == tail.y))) {   // game over
     over = true;
-    char s[24]; snprintf(s, sizeof s, "SCORE %d  TAP TO PLAY", score);
-    waitVsync(); panel("GAME OVER", s); return;
+    char s[24]; snprintf(s, sizeof s, "SCORE %d", score);
+    waitVsync(); panel("GAME OVER", s, "TAP TO PLAY"); return;
   }
   waitVsync();
   if (tailMoves) { grid[tail.x][tail.y] = EMPTY; len--; drawTile(tail.x, tail.y); } else if (grow) grow--;
@@ -173,21 +146,19 @@ static void step() {
   if (eats) { score++; if (score % 5 == 0 && sps < 8) sps++; placeFood(); drawTile(food.x, food.y); scoreOnly(); }
 }
 
-// ---------- touch: D-pad press, swipe on the board, tap to restart
-static bool wasDown = false; static int sx, sy; static bool swiped = false;
+// ---------- touch: swipe anywhere, tap to restart
+static bool wasDown = false; static int sx, sy;
 static void pollTouch() {
   if (!touch->readRawData(-1, -1, 0)) return;
   TouchPoint p[1]; int n = touch->getPoints(p, 1); bool down = n > 0;
   if (down && !wasDown) {
-    sx = p[0].x; sy = p[0].y; swiped = false;
+    sx = p[0].x; sy = p[0].y;
     if (over) { newGame(); wasDown = down; return; }
-    for (int i = 0; i < 4; i++) if (sx >= btns[i].x - 6 && sx < btns[i].x + BTN + 6 && sy >= btns[i].y - 6 && sy < btns[i].y + BTN + 6) { pressedBtn = i; drawBtn(i, true); push(btns[i].d); }
   }
-  if (down && pressedBtn < 0 && !swiped && sx < PADX) {
+  if (down) {   // a swipe anywhere; after each turn the start point moves, so one long swipe can turn twice
     int dx = p[0].x - sx, dy = p[0].y - sy;
-    if (abs(dx) > 30 || abs(dy) > 30) { swiped = true; push(abs(dx) > abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP)); }
+    if (abs(dx) > 28 || abs(dy) > 28) { push(abs(dx) > abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP)); sx = p[0].x; sy = p[0].y; }
   }
-  if (!down && wasDown && pressedBtn >= 0) { drawBtn(pressedBtn, false); pressedBtn = -1; }
   wasDown = down;
 }
 
@@ -196,7 +167,7 @@ void setup() {
   BG = C(0x0f0c29); BAR_BG = C(0x1f1b45); INK = C(0xffffff); MUTED = C(0xb8b4e6); YEL = C(0xffd84d); PANEL = C(0x1f1b45);
   JA = C(0x1e4d2b); JB = C(0x235a33); TRUNK = C(0x6b3f1d); LEAF = C(0x2e8b3e); LEAF2 = C(0x3fae52);
   SNAKE = C(0x12b5cb); SNAKE_D = C(0x0e94a7); HEADC = C(0x3fd4e6); EYE = C(0x0f0c29);
-  APPLE = C(0xe5483f); APPLE_HI = C(0xff9a8f); STEM = C(0x6b3f1d); PADC = C(0x2b2660); PAD_ON = C(0xffd84d);
+  APPLE = C(0xe5483f); APPLE_HI = C(0xff9a8f); STEM = C(0x6b3f1d);
   buf = (uint16_t *)heap_caps_malloc(BUFPX * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   board = new Board();
   if (!board->begin()) { Serial.println("board failed"); return; }
@@ -204,7 +175,7 @@ void setup() {
   auto bl = board->getBacklight(); if (bl) bl->on();
   randomSeed(esp_random());
   fillRect(0, 0, W, H, BG);
-  drawPad(); newGame();
+  newGame();
 }
 
 static uint32_t lastStep = 0, lastTouch = 0;
