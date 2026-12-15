@@ -6,6 +6,7 @@
 
 // ---------- touch: taps (every new finger), swipes (the first finger), releases
 static int tPrev = 0, tsx = 0, tsy = 0, tlx = 0, tly = 0; static bool tScrolled = false, tLong = false; static uint32_t tDownAt = 0; static int tCard = -1;
+static Screen tScreen = SC_MENU;   // the screen the touch started on: a touch never acts on the screen it opened (⌂ used to land on "ניהול")
 static void onPress(int x, int y, bool first) {
   if (screen == SC_PLAY) {
     if (homeHit(x, y)) { openMenu(current ? current->id : nullptr); return; }
@@ -15,6 +16,7 @@ static void onPress(int x, int y, bool first) {
   else if (screen == SC_GOT) { tagId = gotId; openGame(gotId.c_str()); }
 }
 static void onMove(int x, int y) {
+  if (screen != tScreen) return;
   int dx = x - tsx, dy = y - tsy;
   if (screen == SC_PLAY && current && current->snake) {
     if (abs(dx) > 28 || abs(dy) > 28) { snakeSwipe(abs(dx) > abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP)); tsx = x; tsy = y; }
@@ -22,6 +24,7 @@ static void onMove(int x, int y) {
   else if (screen == SC_LIST && !tScrolled && abs(dy) > 50 && abs(dy) > abs(dx)) { tScrolled = true; listScroll(dy < 0 ? 1 : -1); }
 }
 static void onRelease() {
+  if (screen != tScreen) return;
   if (screen == SC_LIST && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 24 && abs(tly - tsy) < 24) { listTap(tsx, tsy); return; }
   if (screen == SC_MENU && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) {
     if (mHigh.length() && mAutoAt == 0) { /* the kid stopped the auto-open: a tap opens what they pick */ }
@@ -31,7 +34,7 @@ static void onRelease() {
 static void pollTouch() {
   if (!touch->readRawData(-1, -1, 0)) return;
   TouchPoint p[5]; int n = touch->getPoints(p, 5); if (n < 0) n = 0;
-  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU && screen != SC_LIST) break; }
+  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; tScreen = screen; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU && screen != SC_LIST) break; }
   else if (n > 0) { tlx = p[0].x; tly = p[0].y; onMove(p[0].x, p[0].y); }
   if (n == 0 && tPrev > 0) onRelease();
 
