@@ -30,6 +30,10 @@ static void storeInit() {
   loadOrder();
   loadItems();
 }
+static void deleteGame(const String &id) {
+  int k = orderIdx(id); if (k < 0) return; SD_MMC.remove(path(id)); for (int j = k; j < nOrder - 1; j++) order[j] = order[j + 1]; nOrder--; saveOrder(); loadItems();
+  if (tagId == id) tagId = "";
+}
 static Game *findItem(const char *id) { for (int i = 0; i < nItems; i++) if (!strcmp(items[i].id, id)) return &items[i]; return nullptr; }
 
 // ---------- menu
@@ -77,6 +81,7 @@ static void drawMenu() {
     lcd->drawBitmap(cx, CARDY + CARDH / 2 - 20, w, h, (const uint8_t *)buf); };
   if (mFirst + 3 < nItems) chev(4, true); if (mFirst > 0) chev(W - 28, false);
   if (!nItems) { drawH(H_EMPTY, W / 2, 180, INK, C(0x15123a)); drawH(H_EMPTY2, W / 2, 250, MUTED, C(0x15123a)); return; }
+  drawBits(W - 30 - H_HOLD.w, 444, H_HOLD.w, H_HOLD.h, H_HOLD.d, 1, C(0x8a86c0), C(0x15123a));   // how to delete
   // how many games, in a pill next to the title: "<n> משחקים" (or "משחק אחד"); the number on the right, as Hebrew reads
   { char s[8]; snprintf(s, sizeof s, "%d", nItems); const HImg &wd = nItems == 1 ? H_GAME1 : H_GAMES; bool num = nItems != 1;
     int nw = num ? textW(s, 3) : 0, pw = wd.w + (num ? nw + 12 : 0) + 34, ph = 38, bg0 = C(0x15123a);
@@ -97,6 +102,25 @@ static void openGame(const char *id) {
   current = g; screen = SC_PLAY; mHigh = "";
   if (g->snake) snakeOpen(g, g->seed); else whackOpen(g, g->seed);
 }
+// ---------- delete: a long press on a card asks first
+static int mConfirm = -1;   // the item being asked about, -1 = no question on the screen
+static const int DLX = 170, DLY = 110, DLW = 460, DLH = 260;
+static void drawConfirm() {
+  const Game &g = items[mConfirm];
+  fillRect(DLX - 4, DLY - 4, DLW + 8, DLH + 8, C(0x3a3478)); fillRect(DLX, DLY, DLW, DLH, PANEL);
+  drawH(H_DELQ, W / 2, DLY + 26, INK, PANEL);
+  if (g.title.d) { float sc = std::min(1.0f, std::min(400.0f / g.title.w, 44.0f / g.title.h)); drawBits(DLX + 30, DLY + 86, g.title.w, g.title.h, g.title.d, sc, YEL, PANEL, 400, 48); }
+  auto btn = [&](int x, uint16_t bg, const HImg &t) { int w = 180, h = 64; for (int i = 0; i < w * h; i++) buf[i] = PANEL; bRound(buf, w, h, 0, 0, w, h, 16, bg);
+    blitBits(buf, w, h, (w - t.w) / 2, (h - t.h) / 2, t.w, t.h, t.d, 1, INK); lcd->drawBitmap(x, DLY + DLH - 90, w, h, (const uint8_t *)buf); };
+  btn(DLX + 30, C(0x4a4470), H_CANCEL); btn(DLX + DLW - 210, C(0xd64545), H_DEL);   // Hebrew: the action on the right
+}
+static void menuAskDelete(int item) { if (item < 0 || item >= nItems) return; mConfirm = item; mAutoAt = 0; mHigh = ""; drawConfirm(); }
+static void confirmTap(int x, int y) {
+  int by = DLY + DLH - 90; bool inRow = y >= by && y < by + 64;
+  if (inRow && x >= DLX + DLW - 210 && x < DLX + DLW - 30) { String id = items[mConfirm].id; mConfirm = -1; deleteGame(id); mFirst = std::max(0, std::min(mFirst, std::max(0, nItems - 3))); drawMenu(); return; }
+  if ((inRow && x >= DLX + 30 && x < DLX + 210) || x < DLX || x > DLX + DLW || y < DLY || y > DLY + DLH) { mConfirm = -1; drawMenu(); }
+}
+static int cardAt(int x, int y) { if (y < CARDY || y > CARDY + CARDH) return -1; for (int s = 0; s < 3; s++) { int cx = cardX(s); if (x >= cx && x < cx + CARDW && mFirst + s < nItems) return mFirst + s; } return -1; }
 static void menuScroll(int d) { int nf = std::max(0, std::min(mFirst + d, std::max(0, nItems - 3))); if (nf != mFirst) { mFirst = nf; mAutoAt = 0; drawMenu(); } }
 static void menuTap(int x, int y) {
   if (y < CARDY || y > CARDY + CARDH) return;

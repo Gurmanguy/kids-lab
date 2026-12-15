@@ -5,13 +5,13 @@
 #include "proto.h"
 
 // ---------- touch: taps (every new finger), swipes (the first finger), releases
-static int tPrev = 0, tsx = 0, tsy = 0, tlx = 0, tly = 0; static bool tScrolled = false;
+static int tPrev = 0, tsx = 0, tsy = 0, tlx = 0, tly = 0; static bool tScrolled = false, tLong = false; static uint32_t tDownAt = 0; static int tCard = -1;
 static void onPress(int x, int y, bool first) {
   if (screen == SC_PLAY) {
     if (homeHit(x, y)) { openMenu(current ? current->id : nullptr); return; }
     if (current && current->snake) { if (first) snakeTap(); }
     else whackTap(x, y);
-  } else if (screen == SC_MENU) { if (mAutoAt) { mAutoAt = 0; } }
+  } else if (screen == SC_MENU) { if (mConfirm >= 0) { if (first) confirmTap(x, y); tLong = true; return; } if (mAutoAt) { mAutoAt = 0; } if (first) { tDownAt = millis(); tCard = cardAt(x, y); tLong = false; } }
   else if (screen == SC_GOT) { tagId = gotId; openGame(gotId.c_str()); }
 }
 static void onMove(int x, int y) {
@@ -21,7 +21,7 @@ static void onMove(int x, int y) {
   } else if (screen == SC_MENU && !tScrolled && abs(dx) > 50 && abs(dx) > abs(dy)) { tScrolled = true; menuScroll(dx > 0 ? 1 : -1); }
 }
 static void onRelease() {
-  if (screen == SC_MENU && !tScrolled && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) {
+  if (screen == SC_MENU && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) {
     if (mHigh.length() && mAutoAt == 0) { /* the kid stopped the auto-open: a tap opens what they pick */ }
     menuTap(tsx, tsy);
   }
@@ -32,6 +32,8 @@ static void pollTouch() {
   if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU) break; }
   else if (n > 0) { tlx = p[0].x; tly = p[0].y; onMove(p[0].x, p[0].y); }
   if (n == 0 && tPrev > 0) onRelease();
+  // a long press on a card (about 1 s, the finger still) asks to delete it
+  if (n > 0 && screen == SC_MENU && mConfirm < 0 && !tLong && !tScrolled && tCard >= 0 && millis() - tDownAt > 900 && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) { tLong = true; menuAskDelete(tCard); }
   tPrev = n;
 }
 

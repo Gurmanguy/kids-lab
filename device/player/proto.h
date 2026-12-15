@@ -59,7 +59,7 @@ static void handle(const char *ln, int n) {
     tagUpdated = updated;
     JsonDocument d; d["t"] = "saved"; d["id"] = rxId; d["updated"] = updated; d["games"] = nItems; reply(d);
     gotId = rxId; gotPendUpd = updated; gotPending = true; return; }   // the check screen comes when the bar has finished (recvTick)
-  if (!strcmp(t, "delete")) { const char *id = q["id"] | ""; int k = orderIdx(id); if (k >= 0) { SD_MMC.remove(path(id)); for (int j = k; j < nOrder - 1; j++) order[j] = order[j + 1]; nOrder--; saveOrder(); loadItems(); }
+  if (!strcmp(t, "delete")) { const char *id = q["id"] | ""; mConfirm = -1; deleteGame(id);
     JsonDocument d; d["t"] = "deleted"; d["id"] = id; reply(d); if (screen == SC_MENU) openMenu(nullptr); return; }
   if (!strcmp(t, "sim")) { cmdSim(q); return; }
   err("invalid");
