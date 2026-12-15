@@ -42,7 +42,9 @@ static uint16_t light(uint32_t hex, float k) { uint8_t r = (hex >> 16), g = (hex
 // ---------- the platform's own art (art.h, from device/tools/make_art.py): backgrounds, obstacles, foods. The snake is drawn as the platform draws it.
 static inline uint16_t blend565(uint16_t d, uint16_t s, uint8_t a) {
   if (a > 250) return s; if (a < 6) return d;
-  uint32_t rb = ((((s & 0xF81F) * a) + ((d & 0xF81F) * (255 - a))) >> 8) & 0xF81F, g = ((((s & 0x07E0) * a) + ((d & 0x07E0) * (255 - a))) >> 8) & 0x07E0; return rb | g;
+  // each channel apart (green moved to the high half), so no channel spills into its neighbor at soft edges
+  uint32_t a5 = (a + 4) >> 3, xs = (s | ((uint32_t)s << 16)) & 0x07E0F81Fu, xd = (d | ((uint32_t)d << 16)) & 0x07E0F81Fu;
+  uint32_t r = ((xs * a5 + xd * (32 - a5)) >> 5) & 0x07E0F81Fu; return (uint16_t)(r | (r >> 16));
 }
 // t = 40: full size; t = 10: the menu's mini picture (every 4th pixel)
 static void tileBg(uint16_t *b, int bw, int bh, int ox, int oy, int t, int x, int y, int arena) {
