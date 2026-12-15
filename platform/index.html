@@ -171,6 +171,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .so-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#12b5cb,#6a4cff)}
 .sendov.ok .so-ic{stroke:#2bc48a;animation:riPop .5s ease-out}
 .sendov.ok .so-t{color:#2bc48a}
+.sendov.bad .so-t{color:#ff8a8a}.sendov.bad .so-ic{stroke:#ff8a8a}.sendov .so-s{max-width:80%;text-align:center}
 .wside{display:none}
 .device[data-p=whack] .axx,.device[data-p=whack] .axy,.device[data-p=whack] .dpad{display:none}
 .device[data-p=snake] .dbody{grid-template-columns:100%;position:relative}
@@ -923,11 +924,28 @@ const ACT_N={score_add:1,score_sub:1,grow:1,shrink:1};
 function fnv(str){ let h=0x811c9dc5; for(const c of str){ h^=c.codePointAt(0); h=Math.imul(h,0x01000193)>>>0; } return h; }
 function snakeBuildGameFile(rs, design, seed){
   const title=((design.name||"").trim()||"הנחש שלי").slice(0,20);
-  return {formatVersion:1, template:"snake", templateVersion:1, id:"g-"+fnv(title+seed).toString(36).slice(0,8), title, seed:seed>>>0||1,
+  return {formatVersion:1, template:"snake", templateVersion:1, id:gameId("snake",title), title, seed:seed>>>0||1,
     design:{snakeColor:design.color, food:design.food, arena:design.arena, shape:"round", speed:3, startLength:3, walls:false,
             obstacles:(design.obs||ARENAS[design.arena].obs).map(o=>[...o])},
     rules:rs.map(r=>{ const o={when:FILE_ID[r.when]||r.when}; if(T[r.when].ns) o.n=r.n;
       o.do=r.do.map(a=>a==="message"?["message",(r.text||"כל הכבוד!").slice(0,40)]:ACT_N[a]?[a,ACT_N[a]]:[a]); return o; })};
+}
+// a game is known on the device by its project + name: sending it again updates the same card
+function gameId(proj, title){ return "g-"+fnv(proj+":"+title).toString(36).slice(0,8); }
+// the device has no Hebrew font: the name and the messages travel as small 1-bit images (rows MSB first, base64)
+function textImg(text, px){
+  if(typeof document==="undefined") return null;
+  const c=document.createElement("canvas"), x=c.getContext("2d"), font=`700 ${px}px Rubik, Arial, sans-serif`;
+  x.font=font; const w=Math.max(8,Math.min(760, Math.ceil(x.measureText(text).width)+4)), h=Math.ceil(px*1.3);
+  c.width=w; c.height=h; x.font=font; x.fillStyle="#fff"; x.textBaseline="middle"; x.direction="rtl"; x.textAlign="right"; x.fillText(text, w-2, h/2+1);
+  const d=x.getImageData(0,0,w,h).data, bpr=Math.ceil(w/8), out=new Uint8Array(bpr*h);
+  for(let y=0;y<h;y++) for(let i=0;i<w;i++) if(d[(y*w+i)*4+3]>110) out[y*bpr+(i>>3)]|=0x80>>(i&7);
+  let bin=""; for(const b of out) bin+=String.fromCharCode(b); return {w,h,d:btoa(bin)};
+}
+function withImages(f){
+  const msgs={}; for(const r of f.rules) for(const a of r.do) if(a[0]==="message" && !msgs[a[1]]) msgs[a[1]]=textImg(a[1],26);
+  const t=textImg(f.title,30); if(t) f.img={title:t, msg:msgs};
+  return f;
 }
 // the same checks the device makes (game-format.md §3); returns the problems in the kid's words
 function snakeCheckGameFile(f){
@@ -1233,8 +1251,10 @@ const WH_WHEN=Object.keys(WH_T), WH_DO=["mole_hide","mole_new","score_add","scor
 const WH_FILE_DO={score_add:["score_add",1],score_add5:["score_add",5],score_sub:["score_sub",1],life_sub:["life_sub",1],time_add:["time_add",5]};
 function whBuildGameFile(rs, design, seed){
   const title=((design.name||"").trim()||"החפרפרות שלי").slice(0,20);
-  return {formatVersion:1, template:"whack", templateVersion:1, id:"g-"+fnv(title+seed).toString(36).slice(0,8), title, seed:seed>>>0||1,
-    design:{arena:design.arena, character:design.char, level:TIER, holes:[WC,WRW], time:30, lives:3},
+  const lv=(typeof LV!=="undefined" && LV && LV.n && WH_LEVELS.includes(LV)) ? LV : WH_LEVELS[WH_LEVELS.length-1];
+  return {formatVersion:1, template:"whack", templateVersion:1, id:gameId("whack",title), title, seed:seed>>>0||1,
+    design:{arena:design.arena, character:design.char, level:TIER, holes:[WC,WRW], time:30, lives:3,
+            play:{time:!!lv.useTime, lives:!!lv.useLives, peekers:!!lv.peekers, specials:!!lv.specials, doublePeek:!!lv.doublePeek}},
     rules:rs.map(r=>{ const o={when:r.when}; if(WH_T[r.when].ns) o.n=r.n; o.do=r.do.map(a=>a==="message"?["message",(r.text||"כל הכבוד!").slice(0,40)]:WH_FILE_DO[a]?[...WH_FILE_DO[a]]:[a]); return o; })};
 }
 function whCheckGameFile(f){
@@ -1603,26 +1623,71 @@ $("#runBtn").onclick=()=>{
 };
 // send to the screen: build the file, check it like the device does, then show it arriving on the screen
 let connected=true, sending=false;
-const SEND_SAY={offline:"המסך לא מחובר. חבר את הכבל ונסה שוב.",empty:"יש כלל בלי פעולה. השלם אותו או מחק אותו, ואז שלח.",many:"יותר מדי כללים למסך: עד 24.",big:"המשחק גדול מדי למסך.",
+/* ---------- USB to the device (contracts/usb-protocol.md): one JSON line per message, one request at a time */
+const SER={port:null, buf:"", waiters:[], info:null, open:false};
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(const x of b) c=CRC_T[(c^x)&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+async function serOpen(ask){
+  if(!("serial" in navigator)) throw "noserial";
+  if(!SER.port){ const ps=await navigator.serial.getPorts(); SER.port=ps.find(p=>(p.getInfo().usbVendorId===0x303A))||ps[0]||null; }
+  if(!SER.port){ if(!ask) throw "offline"; SER.port=await navigator.serial.requestPort({filters:[{usbVendorId:0x303A}]}); }
+  if(!SER.open){ await SER.port.open({baudRate:115200, bufferSize:8192}); SER.open=true; serRead(); }
+}
+async function serRead(){
+  const dec=new TextDecoder(), rd=SER.port.readable.getReader();
+  try{ for(;;){ const {value,done}=await rd.read(); if(done) break; SER.buf+=dec.decode(value,{stream:true}); let k;
+    while((k=SER.buf.indexOf("\n"))>=0){ const line=SER.buf.slice(0,k).trim(); SER.buf=SER.buf.slice(k+1);
+      if(!line.startsWith("{")) continue; let m; try{ m=JSON.parse(line); }catch(e){ continue; }
+      if(m.t==="boot"||m.t==="log") continue; const w=SER.waiters.shift(); if(w) w(m); } } }
+  catch(e){} finally{ try{ rd.releaseLock(); }catch(e){} SER.open=false; serLost(); }
+}
+async function serWrite(str){ const w=SER.port.writable.getWriter(); try{ await w.write(new TextEncoder().encode(str)); } finally{ w.releaseLock(); } }
+function serReq(o, ms){ return new Promise((res,rej)=>{ const fn=m=>{ clearTimeout(to); res(m); }, to=setTimeout(()=>{ SER.waiters=SER.waiters.filter(f=>f!==fn); rej("timeout"); }, ms||2000);
+  SER.waiters.push(fn); serWrite(JSON.stringify(o)+"\n").catch(()=>{ clearTimeout(to); SER.waiters=SER.waiters.filter(f=>f!==fn); rej("offline"); }); }); }
+async function serHello(){ for(let i=0;i<14;i++){ try{ const m=await serReq({t:"hello"},500); if(m.t==="hello"){ SER.info=m; return m; } }catch(e){} } throw "nohello"; }   // opening the port may reboot the board: keep asking for ~7 s
+function serLost(){ SER.waiters=[]; if(!QA) setConn(false); }
+async function connectDevice(ask){ await serOpen(ask); const hi=await serHello(); setConn(true, hi.games); return hi; }
+if(typeof navigator!=="undefined" && navigator.serial){ navigator.serial.addEventListener("disconnect",()=>{ SER.open=false; serLost(); }); }
+async function sendReal(f, onProg){
+  const data=new TextEncoder().encode(JSON.stringify(f)), crc=crc32(data), CH=512, n=Math.ceil(data.length/CH);
+  let r=await serReq({t:"put", id:f.id, size:data.length, crc}, 3000); if(r.t!=="ready") throw (r.code||"busy");
+  for(let i=0;i<n;i++){ let bin=""; for(const b of data.subarray(i*CH,(i+1)*CH)) bin+=String.fromCharCode(b); const b64=btoa(bin); let ok=false;
+    for(let t=0;t<3&&!ok;t++){ try{ r=await serReq({t:"chunk", i, data:b64}, 2000); ok=r.t==="ack"&&r.i===i; if(r.t==="err") throw r.code; }catch(e){ if(e!=="timeout") throw e; } }
+    if(!ok) throw "timeout"; onProg((i+1)/n); }
+  r=await serReq({t:"done", id:f.id}, 6000); if(r.t!=="saved") throw (r.code||"invalid");
+  if(SER.info) SER.info.games=r.games??SER.info.games; return r;
+}
+const SEND_SAY={noserial:"הדפדפן הזה לא יודע לשלוח למסך. פתח את הפלטפורמה ב-Chrome או ב-Edge.",nohello:"המסך לא עונה. בדוק שהכבל מחובר ונסה שוב.",timeout:"השליחה נתקעה באמצע. בדוק את הכבל ונסה שוב.",crc:"השליחה השתבשה בדרך. נסה שוב.",full:"המסך מלא: יש עליו 50 משחקים.",busy:"המסך עסוק רגע. נסה שוב.",invalid:"המסך לא הצליח לקרוא את המשחק. נסה שוב.",version:"המסך צריך עדכון כדי להריץ את המשחק הזה.",offline:"המסך לא מחובר. חבר את הכבל ונסה שוב.",empty:"יש כלל בלי פעולה. השלם אותו או מחק אותו, ואז שלח.",many:"יותר מדי כללים למסך: עד 24.",big:"המשחק גדול מדי למסך.",
   ids:"יש במשחק משהו שהמסך עוד לא מכיר.",obstacles:"יש מכשול במקום אסור.",title:"תן למשחק שם (עד 20 אותיות).",version:"המשחק חדש מדי למסך.",id:"משהו בקובץ לא תקין."};
-function setConn(on){ connected=on; $("#conn").setAttribute("aria-pressed",on); $("#connTxt").textContent=on?"המסך מחובר":"המסך לא מחובר"; }
-$("#conn").onclick=()=>setConn(!connected);
+function setConn(on, games){ connected=on; $("#conn").setAttribute("aria-pressed",on); $("#connTxt").textContent=on?(games!=null?`המסך מחובר · ${games} משחקים`:"המסך מחובר"):"חבר את המסך"; }
+$("#conn").onclick=async()=>{ if(QA){ setConn(!connected); return; } try{ await connectDevice(true); say("המסך מחובר! עכשיו אפשר לשלוח אליו משחקים."); }catch(e){ if(e!=="offline"&&!(e&&e.name==="NotFoundError")) say(SEND_SAY[e]||SEND_SAY.nohello); } };
+if(!(typeof location!=="undefined" && location.hash==="#selftest")) setConn(false);
 function sendGame(instant){
   if(sending) return "busy";
   if(timer) stop();
-  if(!connected){ say(SEND_SAY.offline); const c=$("#conn"); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); return "offline"; }
+  if(!connected && (QA||instant)){ say(SEND_SAY.offline); const c=$("#conn"); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); return "offline"; }
   const f=buildGameFile(rules.filter(r=>!(LV.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)), D, seedOf(gameNo)), {bad,bytes}=checkGameFile(f);
   if(bad.length){ say(SEND_SAY[bad[0]]); return "invalid:"+bad[0]; }
   lastFile=f; ST.sent=(ST.sent||0)+1;
   const done=()=>{ sending=false; $("#sendOv").hidden=true; say(`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); };
   if(instant || QA){ done(); return "sent"; }
-  sending=true; const ov=$("#sendOv"), bar=$("#soBar"); ov.hidden=false; ov.className="sendov"; bar.style.width="0%";
+  sending=true; const ov=$("#sendOv"), bar=$("#soBar"); ov.hidden=false; ov.className="sendov"; bar.style.transition="width .15s linear"; bar.style.width="0%";
   $("#soT").textContent="מתחבר למסך…"; $("#soS").textContent="";
-  setTimeout(()=>{ $("#soT").textContent="שולח את המשחק"; $("#soS").textContent=`${bytes} בתים`; bar.style.transition="width 1.2s linear"; bar.style.width="100%"; },450);
-  setTimeout(()=>{ $("#soT").textContent="המסך בודק את המשחק…"; },1750);
-  setTimeout(()=>{ ov.classList.add("ok"); $("#soT").textContent="קיבלתי!"; $("#soS").textContent=f.title; },2150);
-  setTimeout(()=>{ bar.style.transition=""; done(); },3600);
-  return "sent";
+  (async()=>{
+    try{
+      if(!connected || !SER.open) await connectDevice(true);
+      withImages(f);
+      $("#soT").textContent="שולח את המשחק"; $("#soS").textContent=f.title;
+      const r=await sendReal(f, p=>{ bar.style.width=Math.round(p*100)+"%"; });
+      ov.classList.add("ok"); $("#soT").textContent= r.updated ? "עודכן על המסך!" : "קיבלתי!"; $("#soS").textContent=f.title; setConn(true, r.games);
+      setTimeout(()=>{ sending=false; $("#sendOv").hidden=true; say(r.updated?`״${f.title}״ עודכן על המסך! תן לחבר לשחק בו.`:`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); }, 1600);
+    }catch(e){
+      const code=(e&&e.name==="NotFoundError")?"offline":(typeof e==="string"?e:"nohello");
+      ov.classList.add("bad"); $("#soT").textContent="המשחק לא הגיע"; $("#soS").textContent=SEND_SAY[code]||SEND_SAY.nohello;
+      setTimeout(()=>{ sending=false; ov.hidden=true; ov.classList.remove("bad"); say((SEND_SAY[code]||SEND_SAY.nohello)+" אחר כך לחץ שוב על \"שלח למסך\"."); }, 2600);
+    }
+  })();
+  return "sending";
 }
 let lastFile=null;
 $("#sendBtn").onclick=()=>sendGame(false);
@@ -2140,6 +2205,13 @@ function selftest(){
     ok(introLog.join()===k && P.key===k && $("#menu").hidden && !$("#home").hidden && $("#lLead").textContent===PROJECTS[k].lead, `MN1 the ${k} card plays its intro and opens its landing`);
     ok(document.querySelector(`#mcards [data-game="${k}"] .mprog`).textContent.startsWith(projDone(k).size+"/"), `MN1 the ${k} card shows its progress`); }
   ok(P_ORDER.every(k=>typeof INTROS[k]==="function"), "MN2 every game has a 4-second intro");
+  // GF: the game file the device gets (go-live plan A3-A5)
+  for(const pk of P_ORDER){ useProject(pk); const lv=LEVELS[LEVELS.length-2]; openLevel(lv,false,true); D.name="בדיקה";
+    const f1=buildGameFile(withIds(lv.solution()),D,11), f2=buildGameFile(withIds(lv.solution()),D,22); D.name="בדיקה אחרת"; const f3=buildGameFile(withIds(lv.solution()),D,11);
+    ok(f1.id===f2.id && f1.id!==f3.id, `{${pk}} GF1 the same game sent again keeps its id (the device updates its card); a new name gets a new one`);
+    const fi=withImages(buildGameFile(withIds(lv.solution()),D,11)), t=fi.img&&fi.img.title, bytes=t?atob(t.d).length:0;
+    ok(t && t.w>8 && t.h>8 && bytes===Math.ceil(t.w/8)*t.h && checkGameFile(fi).bad.length===0, `{${pk}} GF3 the name travels as a 1-bit image the device can draw, and the file still passes the device's checks`);
+    if(pk==="whack") ok(JSON.stringify(f1.design.play)===JSON.stringify({time:!!lv.useTime,lives:!!lv.useLives,peekers:!!lv.peekers,specials:!!lv.specials,doublePeek:!!lv.doublePeek}), "{whack} GF2 the file carries the mission's play settings (time, lives, peekers, gold and bombs, double peekers)"); }
   for(const k of P_ORDER){ for(const [w,h] of [[1366,900],[800,600]]){ try{ const c=document.createElement("canvas"); c.width=w; c.height=h; const st=introSim(k,c.getContext("2d"),w,h,3990);
     ok(st.score>=4, `MN3 the ${k} intro plays 4 s at ${w}x${h} without errors, and the action scores (${st.score})`); }catch(e){ ok(false, `MN3 the ${k} intro crashed at ${w}x${h}: ${e.message}`); } } }
   { const o=P_ORDER.find(k=>k!==P.key); $("#homeGo").click(); introLog=[]; document.querySelector(`.rbtn[data-proj="${o}"]`).click(); ok(P.key===o && introLog.join()===o && !$("#home").hidden && $("#lLead").textContent===PROJECTS[o].lead, "P5 the rail's other-game button plays its intro and opens its landing");
@@ -2436,6 +2508,27 @@ function projectQA(ok){
   const im=location.hash.match(/^#intro=(\w+)(?:@(\d+))?$/); if(im && PROJECTS[im[1]]){ showMenu();
     if(im[2]){ const cv=$("#introCv"); $("#intro").hidden=false; cv.width=innerWidth; cv.height=innerHeight; introSim(im[1], cv.getContext("2d"), innerWidth, innerHeight, +im[2]); }
     else goGame(im[1]); } }   /* #intro=snake plays that game's intro */
+/* ---------- parity (go-live plan A2): every mission's solution, the taps it got and its state fingerprints; the device must match */
+function stateKey(S){ return P.key==="snake"
+  ? `${S.snake.map(c=>c[0]+","+c[1]).join(";")}|${S.food[0]},${S.food[1]}|${S.score}|${S.speed}|${S.grow}|${S.dir}|${S.next}|${S.over?1:0}${S.won?1:0}|${S.steps}`
+  : `${S.score}|${S.lives}|${S.elapsed}|${S.bonus}|${S.upSteps}|${S.gap}|${S.nextPop}|${S.over?1:0}${S.won?1:0}|${S.moles.map(m=>`${m.hole}${m.kind[0]}${m.si}.${m.sl}.${m.upAge}`).join(";")}`; }
+function parityCases(){
+  const out={cases:[], samples:[]}, EV=25;
+  for(const pk of P_ORDER){ useProject(pk); resetSession();
+    for(const lv of LEVELS){ if(lv.mode==="design"||!lv.solution) continue;
+      LV=lv; D=P.design0(); if(lv.solDesign) Object.assign(D, lv.solDesign);
+      const rs=withIds(lv.solution()).filter(r=>!(lv.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned));
+      const seed=1000+lv.n, f=buildGameFile(rs, D, seed), run=(lv.qa&&lv.qa.runs&&lv.qa.runs[0])||{policy:pk==="snake"?"careful":"tapper"};
+      const S0=newState(D.arena, seed), N=pk==="snake"?300:400, hashes=[]; let inputs="";
+      S=S0; for(let i=1;i<=N;i++){ let inp=null; if(!S0.over&&!S0.won){ try{ inp=policyInput(run.policy,S0,i,run.script); }catch(e){ inp=null; } }
+        if(pk==="snake") inputs+= inp?inp[0]:"."; else inputs+= inp!=null?String.fromCharCode(97+inp):".";
+        engineStep(S0, rs, lv, inp); if(i%EV===0) hashes.push(fnv(stateKey(S0))); }
+      out.cases.push({pk, n:lv.n, file:f, inputs, every:EV, hashes, score:S0.score, over:S0.over, won:S0.won, key:stateKey(S0)}); }
+    const last=LEVELS[LEVELS.length-1]; LV=last; D=P.design0(); if(last.solDesign) Object.assign(D,last.solDesign); D.name= pk==="snake"?"הנחש של ביטי":"החפרפרות של ביטי";
+    out.samples.push(withImages(buildGameFile(withIds(last.solution()).filter(r=>!(last.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)), D, 77+last.n))); }
+  return out;
+}
+if(location.hash==="#parity") setTimeout(()=>{ const pre=document.createElement("pre"); pre.id="parityOut"; try{ pre.textContent=JSON.stringify(parityCases()); }catch(e){ pre.textContent="PARITY CRASH "+e.stack; } document.body.appendChild(pre); }, 50);
 if(location.hash==="#selftest") setTimeout(()=>{ try{ selftest(); }catch(e){ const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent="QA CRASH "+e.stack; document.body.appendChild(pre); } }, 50);
 </script>
 </body>

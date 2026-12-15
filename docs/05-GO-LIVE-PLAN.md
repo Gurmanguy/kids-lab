@@ -7,11 +7,11 @@
 |---|---|
 | Platform: missions, rules, game memory, QA (2201 checks) | ✓ done |
 | Platform: builds and validates the game file (`buildGameFile`, `checkGameFile`) | ✓ done |
-| Platform: "שלח למסך" | ✗ simulated, no real USB |
+| Platform: "שלח למסך" | ✓ real USB (Web Serial), A4 |
 | Device: screen, touch, SD card, USB (Day 1, Gate D) | ✓ done |
 | Device: Snake and Whack test builds (game built in) | ✓ done, smooth |
-| Device: runs a game **file** (the kid's rules) | ✗ missing |
-| Device: receives a game over USB | ✗ missing |
+| Device: runs a game **file** (the kid's rules) | ✓ player-1, A1; same as the platform in every mission (A2) |
+| Device: receives a game over USB | ✓ A3: 300 sends, 0 failures |
 
 The missing link is one chain: **file → USB → SD → the device runs the kid's rules.**
 
@@ -72,3 +72,7 @@ Every step ends with a check that must pass. Nothing moves on with a failing che
 - The device never writes to internal flash during use (screen flicker); games go to the SD card.
 - The screen starts before any game memory is taken.
 - Each tile or hole is drawn once, right after a screen refresh.
+
+## Status (player-1)
+A0–A7 built and tested: platform QA 2206/2206; device parity 15/15 missions (every fingerprint matches); USB 300 sends, 0 failures.
+Still needs a person: the full send from Chrome to the screen, the menu and loading screens on the device (A4, A6, A7 by eye), then A8.

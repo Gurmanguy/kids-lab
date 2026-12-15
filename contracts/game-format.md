@@ -74,3 +74,8 @@ In this example the kid **added walls** (`walls: true`) and the rule that ends t
   ]
 }
 ```
+
+## Additions for the device player (player-1)
+- **`id`** is `"g-"` + FNV-1a (base 36, 8 characters) of `"<project>:<title>"`. Sending the same game again keeps the id, so the device replaces its card (the card shows "עודכן"); a new name makes a new card.
+- **`img`** (optional): the device has no Hebrew font, so the platform draws the texts: `img.title` and `img.msg["<message text>"]`, each `{w, h, d}`: a 1-bit image, rows top to bottom, each row padded to whole bytes, most significant bit = leftmost pixel, `d` in base64. Title 30 px, messages 26 px, at most 760 px wide.
+- **Whack-a-Mole `design.play`**: `{time, lives, peekers, specials, doublePeek}`, the mission's settings: is there a clock, are there lives, peekers, gold and bombs, double peekers.

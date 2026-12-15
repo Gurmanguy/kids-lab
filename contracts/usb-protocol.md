@@ -11,11 +11,12 @@ Kept simple on purpose: one line of JSON per message, one request at a time.
 ## 2. Messages
 | Request (platform → device) | Reply (device → platform) |
 |---|---|
-| `{"t":"hello"}` | `{"t":"hello","device":"waveshare-s3-lcd5-800x480","profile":1,"formats":[1],"templates":{"snake":1},"games":3,"free":47}` |
+| `{"t":"hello"}` | `{"t":"hello","device":"waveshare-s3-lcd5-800x480","profile":1,"fw":"player-1","formats":[1],"templates":{"snake":1,"whack":1},"games":3,"free":47,"sd":true}` |
 | `{"t":"list"}` | `{"t":"list","games":[{"id":"g-demo01","title":"הנחש המהיר","template":"snake"}]}` |
 | `{"t":"put","id":"g-demo01","size":812,"crc":3735928559}` | `{"t":"ready"}` or `{"t":"err","code":"full"}` |
 | `{"t":"chunk","i":0,"data":"<base64, up to 512 bytes of the file>"}` | `{"t":"ack","i":0}` |
-| `{"t":"done","id":"g-demo01"}` | `{"t":"saved","id":"g-demo01"}` or `{"t":"err","code":"crc"/"invalid"/"version"}` |
+| `{"t":"done","id":"g-demo01"}` | `{"t":"saved","id":"g-demo01","updated":false,"games":3}` (`updated`: a game with this id was replaced) or `{"t":"err","code":"crc"/"invalid"/"version"}` |
+| `{"t":"sim","id":"g-demo01","inputs":"..r.u","every":25}` (tests only) | `{"t":"simr","hashes":[...],"score":5,"key":"..."}`: runs the stored game with one input per step (Snake `u d l r .`, Whack `a`–`l` = hole 0–11 or `.`) and returns the FNV-1a of the state key every `every` steps (the parity test) |
 | `{"t":"delete","id":"g-demo01"}` | `{"t":"deleted","id":"g-demo01"}` |
 
 - `crc` is CRC-32 (the same as zip) of the whole file.
@@ -31,3 +32,9 @@ Kept simple on purpose: one line of JSON per message, one request at a time.
 - ✓ Native USB (Serial/JTAG, VID 303A PID 1001). Opening the port can reboot the board: wait ~2 s, then send `hello` (retry until it answers).
 - ✓ 16 KB takes about 0.2 s (Day 1).
 - Browsers without Web Serial (Safari, Firefox): a download + USB-drive fallback is **on hold until the screen arrives** (decided).
+
+## 5. Implemented (player-1)
+- Device: `device/player/proto.h`. Platform: `serOpen`, `serHello`, `sendReal` in `platform/index.html` (Chrome and Edge, Web Serial).
+- The board may reboot when the port opens: the platform sends `hello` every 0.5 s for up to 7 s.
+- A chunk retry (the same `i` again) is acknowledged again. No chunk for 6 s cancels the receive ("המשחק לא הגיע").
+- Tested: `tools/device_test.py` sends every mission of both projects 20 times in a row.

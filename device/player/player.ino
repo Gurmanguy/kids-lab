@@ -1,0 +1,68 @@
+// Kids Lab · device player (go-live plan A1, A3, A5, A6, A7)
+// Runs the game files the platform builds (Snake, Whack-a-Mole) with the kid's own rules, stores them on the SD card,
+// shows them in "המשחקים שלי", and receives new ones over USB (contracts/usb-protocol.md).
+// Board: Waveshare ESP32-S3-Touch-LCD-5 · build: see device/README.md
+#include "proto.h"
+
+// ---------- touch: taps (every new finger), swipes (the first finger), releases
+static int tPrev = 0, tsx = 0, tsy = 0, tlx = 0, tly = 0; static bool tScrolled = false;
+static void onPress(int x, int y, bool first) {
+  if (screen == SC_PLAY) {
+    if (homeHit(x, y)) { openMenu(current ? current->id : nullptr); return; }
+    if (current && current->snake) { if (first) snakeTap(); }
+    else whackTap(x, y);
+  } else if (screen == SC_MENU) { if (mAutoAt) { mAutoAt = 0; } }
+  else if (screen == SC_GOT) { tagId = gotId; openGame(gotId.c_str()); }
+}
+static void onMove(int x, int y) {
+  int dx = x - tsx, dy = y - tsy;
+  if (screen == SC_PLAY && current && current->snake) {
+    if (abs(dx) > 28 || abs(dy) > 28) { snakeSwipe(abs(dx) > abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP)); tsx = x; tsy = y; }
+  } else if (screen == SC_MENU && !tScrolled && abs(dx) > 50 && abs(dx) > abs(dy)) { tScrolled = true; menuScroll(dx > 0 ? 1 : -1); }
+}
+static void onRelease() {
+  if (screen == SC_MENU && !tScrolled && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) {
+    if (mHigh.length() && mAutoAt == 0) { /* the kid stopped the auto-open: a tap opens what they pick */ }
+    menuTap(tsx, tsy);
+  }
+}
+static void pollTouch() {
+  if (!touch->readRawData(-1, -1, 0)) return;
+  TouchPoint p[5]; int n = touch->getPoints(p, 5); if (n < 0) n = 0;
+  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU) break; }
+  else if (n > 0) { tlx = p[0].x; tly = p[0].y; onMove(p[0].x, p[0].y); }
+  if (n == 0 && tPrev > 0) onRelease();
+  tPrev = n;
+}
+
+void setup() {
+  Serial.setRxBufferSize(16384);
+  Serial.begin(115200);
+  board = new Board();                       // the screen first: its driver needs internal RAM
+  if (!board->begin()) { Serial.println("{\"t\":\"log\",\"m\":\"board failed\"}"); return; }
+  lcd = board->getLCD(); touch = board->getTouch(); lcd->attachRefreshFinishCallback(onRefresh);
+  auto grab = [](size_t n) { void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); return (uint16_t *)(p ? p : ps_malloc(n)); };
+  buf = grab(BUFPX * 2); scratch = grab(SCRPX * 2);
+  INK = C(0xffffff); MUTED = C(0xb8b4e6); YEL = C(0xffd84d); RED = C(0xff5a5a); GRN = C(0x2bc48a); NAVY = C(0x1f1b45); PANEL = C(0x1f1b45); PANEL2 = C(0x2a2560);
+  crcInit();
+  items = (Game *)ps_malloc(sizeof(Game) * MAXG); memset(items, 0, sizeof(Game) * MAXG);
+  fileBuf = (char *)ps_malloc(FILEMAX + 8); rx = (uint8_t *)ps_malloc(FILEMAX + 1024);
+  auto bl = board->getBacklight(); if (bl) bl->on();
+  fillRect(0, 0, W, H, NAVY); drawBiti(W / 2, 200);
+  storeInit();
+  openMenu(nullptr);
+  Serial.printf("{\"t\":\"boot\",\"fw\":\"%s\",\"games\":%d,\"sd\":%s,\"freeInternal\":%u}\n", FW, nItems, sdOk ? "true" : "false", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+}
+
+static uint32_t lastTouch = 0;
+void loop() {
+  if (!lcd) { delay(1000); return; }
+  pollSerial();
+  uint32_t now = millis();
+  if (now - lastTouch >= 8) { lastTouch = now; if (screen != SC_RECV) pollTouch(); }
+  switch (screen) {
+    case SC_PLAY: if (current && current->snake) snakeTick(); else whackTick(); break;
+    case SC_MENU: menuTick(); break;
+    default: screensTick(); break;
+  }
+}

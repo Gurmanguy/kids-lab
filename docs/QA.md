@@ -88,6 +88,9 @@ Rules for the flow:
 | MN1 Games menu | The page opens on a menu with a card per game (art, progress); a card plays the game's intro and opens its landing; the landing's "כל המשחקים" goes back; the rail's other-game button also plays the intro |
 | MN2 Every game has an intro | Each game in the platform has a 4-second intro (a click, Esc or reduced motion skips it) |
 | MN3 Intros run | Each intro runs its full 4 s frame by frame at 1366×900 and 800×600 without errors, and its action really scores |
+| GF1 Same game, same card | Sending a game again keeps its id (the device replaces its card); a new name makes a new id |
+| GF2 Whack settings travel | The Whack-a-Mole file carries the mission's play settings (time, lives, peekers, gold and bombs, double peekers) |
+| GF3 Hebrew as images | The game's name travels as a 1-bit image of the right size, and the file still passes the device's checks |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
 | FA1 Fair speed | At every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react |
 | IC1 Icons | Every trigger, action and phase has its icon |
@@ -118,3 +121,9 @@ See `projects/snake/QA-log.md` for the latest run and the issues it found.
 
 ## 8. Code freeze
 A freeze is a git tag on a version where the full QA passes. **Run the QA right before every commit and every tag;** a page that doesn't load (no report) counts as a failure. After a freeze, only bug fixes go in (each following §7) until we decide to open new work. Every freeze is listed in the project's QA log with its check count.
+
+## Device tests (with the screen connected)
+Run after any change to an engine, the game file or the USB protocol, on top of the platform QA:
+1. `bash kids-lab/tools/parity_dump.sh parity.json`: the platform runs every mission's solution and records the taps and a state fingerprint every 25 steps.
+2. `python kids-lab/tools/device_test.py parity.json COM3 1`: **D-PAR** each mission is sent over USB and run on the device with the same taps; every fingerprint must match.
+3. `python kids-lab/tools/device_test.py parity.json COM3 20`: **D-USB** every mission is sent 20 times in a row with no failure.
