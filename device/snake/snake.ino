@@ -1,6 +1,6 @@
 // Kids Lab · Snake on the device (test build, the game is built in; no USB loading yet)
 // Board: Waveshare ESP32-S3-Touch-LCD-5, 800x480. Layout B from contracts/device-profile.json:
-//   top bar · board 12x10 tiles of 40 px, centered · control: swipe anywhere on the screen (no buttons; turns chain in one swipe).
+//   top bar 40 px · board 20x11 tiles of 40 px, the whole screen · control: swipe anywhere on the screen (no buttons; turns chain in one swipe).
 // Rules (the platform's full Snake): eat -> +1 point, grow, new food; head on body or obstacle -> game over;
 // walls off (the snake comes out the other side); speed 4 steps/s, +1 every 5 points, up to 8. Arena: jungle.
 // Drawing: each changed tile is composed in RAM and drawn once, right after a screen refresh (Day-1 finding).
@@ -16,7 +16,7 @@ struct Cell { int8_t x, y; };
 enum Dir { UP, DOWN, LEFT, RIGHT };
 enum Kind { EMPTY, OBS, FOOD, BODY, HEAD };
 
-static const int W = 800, H = 480, BAR = 40, T = 40, GW = 12, GH = 10, GX = 160, GY = 60;
+static const int W = 800, H = 480, BAR = 40, T = 40, GW = 20, GH = 11, GX = 0, GY = 40, PX = (GW / 2 - 4), PY = (GH / 2 - 2);   // full screen: 20x11 tiles under a 40 px bar
 static Board *board = nullptr; static LCD *lcd = nullptr; static Touch *touch = nullptr;
 static uint16_t *buf = nullptr; static const int BUFPX = W * 40;
 static uint16_t tb[T * T];
@@ -61,7 +61,7 @@ static Cell body[GW * GH]; static int len = 0, headI = 0;   // ring buffer, body
 static Dir dir = RIGHT, q[2]; static int qn = 0;
 static Cell food; static int score = 0, sps = 4, grow = 0;
 static bool started = false, over = false;
-static const Cell OBSTACLES[] = {{3, 2}, {4, 2}, {9, 4}, {10, 4}, {1, 8}, {2, 8}, {7, 8}, {10, 9}};   // jungle (platform ARENAS.jungle)
+static const Cell OBSTACLES[] = {{3, 2}, {4, 2}, {9, 3}, {10, 3}, {1, 8}, {2, 8}, {7, 8}, {10, 9}, {14, 2}, {15, 2}, {17, 7}, {18, 7}, {13, 9}, {6, 3}};   // jungle, stretched to 20x11 (row 5 stays clear)
 
 static Cell seg(int i) { return body[(headI - i + GW * GH) % (GW * GH)]; }   // i = 0 head ... len-1 tail
 static Dir segDir(int i) { Cell a = seg(i), b = seg(i - 1); int dx = b.x - a.x, dy = b.y - a.y; if (dx > 1) dx = -1; if (dx < -1) dx = 1; if (dy > 1) dy = -1; if (dy < -1) dy = 1; return dx > 0 ? RIGHT : dx < 0 ? LEFT : dy > 0 ? DOWN : UP; }
@@ -85,11 +85,11 @@ static void drawTile(int x, int y) {
   lcd->drawBitmap(GX + x * T, GY + y * T, T, T, (const uint8_t *)tb);
 }
 
-static void scoreOnly() { char s[24]; snprintf(s, sizeof s, "SCORE %d", score); drawText(GX + 150, 16, s, 4, INK, BAR_BG, 190); snprintf(s, sizeof s, "SPEED %d", sps); drawText(GX + 480 - 160, 16, s, 4, MUTED, BAR_BG, 160); }
+static void scoreOnly() { char s[24]; snprintf(s, sizeof s, "SCORE %d", score); drawText(300, 6, s, 4, INK, BAR_BG, 200); snprintf(s, sizeof s, "SPEED %d", sps); drawText(620, 6, s, 4, MUTED, BAR_BG, 170); }
 static void drawBar() {
   char s[40];
   fillRect(0, 0, W, GY, BAR_BG);
-  drawText(GX, 16, "SNAKE", 4, YEL, BAR_BG);
+  drawText(14, 6, "SNAKE", 4, YEL, BAR_BG);
   scoreOnly();
 }
 
@@ -100,10 +100,10 @@ static void placeFood() {
   for (int x = 0; x < GW; x++) for (int y = 0; y < GH; y++) if (grid[x][y] == EMPTY && k-- == 0) { food = {(int8_t)x, (int8_t)y}; grid[x][y] = FOOD; }
 }
 static void panel(const char *a, const char *b, const char *c = "") {
-  fillRect(GX + 2 * T, GY + 3 * T, 8 * T, 4 * T, PANEL);
-  drawText(GX + 2 * T, GY + 3 * T + 22, a, 5, YEL, PANEL, 8 * T);
-  drawText(GX + 2 * T, GY + 3 * T + 78, b, 3, INK, PANEL, 8 * T);
-  if (*c) drawText(GX + 2 * T, GY + 3 * T + 116, c, 3, MUTED, PANEL, 8 * T);
+  fillRect(GX + PX * T, GY + PY * T, 8 * T, 4 * T, PANEL);
+  drawText(GX + PX * T, GY + PY * T + 22, a, 5, YEL, PANEL, 8 * T);
+  drawText(GX + PX * T, GY + PY * T + 78, b, 3, INK, PANEL, 8 * T);
+  if (*c) drawText(GX + PX * T, GY + PY * T + 116, c, 3, MUTED, PANEL, 8 * T);
 }
 static void newGame() {
   memset(grid, 0, sizeof grid);
@@ -116,7 +116,7 @@ static void newGame() {
   for (int x = 0; x < GW; x++) for (int y = 0; y < GH; y++) drawTile(x, y);
   panel("READY", "SWIPE TO START");
 }
-static void redrawPanelArea() { for (int x = 2; x < 10; x++) for (int y = 3; y < 7; y++) drawTile(x, y); }
+static void redrawPanelArea() { for (int x = PX; x < PX + 8; x++) for (int y = PY; y < PY + 4; y++) drawTile(x, y); }
 
 static void push(Dir d) {
   if (over) return;
