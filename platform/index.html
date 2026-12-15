@@ -1764,14 +1764,14 @@ function moleHeight(m, f){
   const n=seg.n, done=n-m.sl+f, remain=m.sl-f, ramp=seg.s==="peek"?Math.min(1.5,n/2):1.5, top=seg.s==="peek"?0.45:1;
   let e=Math.max(0,Math.min(1, done/ramp, remain/ramp+0.15)); e=1-Math.pow(1-e,3); return top*e;
 }
-const holeClips=()=>`<defs>${[...Array(WC*WRW).keys()].map(i=>{ const [cx,cy]=holeXY(i); return `<clipPath id="hc${i}"><rect x="${cx-14}" y="${cy-34}" width="28" height="34"/><ellipse cx="${cx}" cy="${cy}" rx="10" ry="3.9"/></clipPath>`; }).join("")}</defs>`;
-function molesSVG(st, ch, f, now){
+const holeClips=(pf="hc")=>`<defs>${[...Array(WC*WRW).keys()].map(i=>{ const [cx,cy]=holeXY(i); return `<clipPath id="${pf}${i}"><rect x="${cx-14}" y="${cy-34}" width="28" height="34"/><ellipse cx="${cx}" cy="${cy}" rx="10" ry="3.9"/></clipPath>`; }).join("")}</defs>`;
+function molesSVG(st, ch, f, now, pf="hc"){   // pf: this picture's own clip ids (each svg on the page has its own)
   let s=""; for(const m of st.moles){ const [cx,cy]=holeXY(m.hole), h=moleHeight(m,f); if(h<=0.02) continue;
     const look = m.kind==="peek"||segNow(m).s==="peek" ? Math.sin(now/220+m.id)*0.7 : 0;
-    s+=`<g clip-path="url(#hc${m.hole})"><g transform="translate(0 ${((1-h)*19).toFixed(2)})">${charSVG(ch, m.kind==="peek"?"mole":m.kind, cx, cy, {now, id:m.id, look})}</g></g>`; }
+    s+=`<g clip-path="url(#${pf}${m.hole})"><g transform="translate(0 ${((1-h)*19).toFixed(2)})">${charSVG(ch, m.kind==="peek"?"mole":m.kind, cx, cy, {now, id:m.id, look})}</g></g>`; }
   return s;
 }
-function whBoardSVG(st, arena, ch){ return holeClips()+whArenaSVG(arena)+molesSVG(st, ch, 0, performance.now()); }
+function whBoardSVG(st, arena, ch, pf){ return holeClips(pf)+whArenaSVG(arena)+molesSVG(st, ch, 0, performance.now(), pf); }
 // short animations, in real time (ms): hammer, hit (squash, stars, points), miss (dust), early tap, bomb (flash + shake)
 let ANIM=[], lastStepAt=0, whRAF=0;
 function whOnStep(ev){
@@ -1835,7 +1835,7 @@ function whRenderMem(first, prev={}){
 function whRenderDesign(){
   $("#designArea").innerHTML=`<div class="dcard">
     <label class="label" for="dname">שם המשחק</label><input id="dname" maxlength="20" value="${esc(D.name)}">
-    <span class="label">הזירה</span><div class="arenas">${Object.entries(WH_ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 120 90" aria-hidden="true">${whBoardSVG({moles:[{hole:1,kind:"mole"},{hole:6,kind:"mole"},{hole:8,kind:"mole"}],fx:[]},k,D.char)}</svg><span>${a.he}</span></button>`).join("")}</div>
+    <span class="label">הזירה</span><div class="arenas">${Object.entries(WH_ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 120 90" aria-hidden="true">${whBoardSVG({moles:[{hole:1,kind:"mole"},{hole:6,kind:"mole"},{hole:8,kind:"mole"}],fx:[]},k,D.char,"hca"+k)}</svg><span>${a.he}</span></button>`).join("")}</div>
     <span class="label">הדמות</span><div class="chips">${Object.entries(CHARS).map(([k,c])=>`<button class="chip charchip" type="button" data-char="${k}" aria-pressed="${D.char===k}" aria-label="${c.he}"><svg viewBox="0 0 30 24" width="44" height="36" aria-hidden="true">${charSVG(k,"mole",15,22)}</svg><small>${c.he}</small></button>`).join("")}</div>
     ${LV.demo?'<span class="label" style="color:var(--accent)">המשחק המוכן רץ כבר: לחץ ״הרץ״ וגע בחפרפרות על המסך</span>':""}
   </div>`;
@@ -1850,8 +1850,8 @@ function tapHole(i, force){
 }
 function whStartDemo(){
   clearInterval(demoT); let g=whNewState(null,7), last=performance.now(); const rs=withIds(WH_DEMO()), lv={...WH_LEVELS[0], peekers:true}; $("#ldemo").setAttribute("viewBox","0 0 120 90");
-  $("#ldemo").innerHTML=holeClips()+whArenaSVG(D.arena)+`<g id="ldfg"></g>`;
-  const draw=()=>{ const now=performance.now(); const el=$("#ldfg"); if(el) el.innerHTML=molesSVG(g, D.char, Math.min(1,(now-last)/100), now); };
+  $("#ldemo").innerHTML=holeClips("hcl")+whArenaSVG(D.arena)+`<g id="ldfg"></g>`;
+  const draw=()=>{ const now=performance.now(); const el=$("#ldfg"); if(el) el.innerHTML=molesSVG(g, D.char, Math.min(1,(now-last)/100), now, "hcl"); };
   draw(); if(matchMedia("(prefers-reduced-motion: reduce)").matches || QA) return;
   demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } const inp=whPolicyInput("tapper",g,g.steps); whEngineStep(g,rs,lv,inp); last=performance.now(); if(g.over||g.won) g=whNewState(null,g.seed+1); },100);
   const loop=()=>{ if($("#home").hidden||P.key!=="whack") return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
@@ -2226,6 +2226,11 @@ function selftest(){
     ok(introLog.join()===k && P.key===k && $("#menu").hidden && !$("#home").hidden && $("#lLead").textContent===PROJECTS[k].lead, `MN1 the ${k} card plays its intro and opens its landing`);
     ok(document.querySelector(`#mcards [data-game="${k}"] .mprog`).textContent.startsWith(projDone(k).size+"/"), `MN1 the ${k} card shows its progress`); }
   ok(P_ORDER.every(k=>typeof INTROS[k]==="function"), "MN2 every game has a 4-second intro");
+  // ID1 every id on the page is unique, after the design mission, a game mission and the landing (a clip or gradient id used twice silently draws the wrong shape)
+  { const dups=()=>{ const ids=[...document.querySelectorAll("[id]")].map(e=>e.id); return [...new Set(ids.filter((v,i)=>ids.indexOf(v)!==i))]; };
+    for(const pk of P_ORDER){ useProject(pk); openLevel(LEVELS[0],false,true); openLevel(LEVELS[2],false,true); let d=dups();
+      ok(d.length===0, `{${pk}} ID1 no id is used twice after the design mission and a game mission`+(d.length?" ("+d.slice(0,8).join(",")+")":""));
+      $("#btnHome").click(); d=dups(); ok(d.length===0, `{${pk}} ID1 no id is used twice on the landing`+(d.length?" ("+d.slice(0,8).join(",")+")":"")); $("#homeGo").click(); } }
   { useProject("snake"); for(const lv of LEVELS){ openLevel(lv,false,true); const want = lv.mode!=="design" && lv.mode!=="auto";
       ok($("#ctlHint").hidden===!want, `{snake} CH1 mission ${lv.n}: the "how to steer" hint ${want?"shows":"is hidden"}`); }
     useProject("whack"); openLevel(LEVELS[2],false,true); ok($("#ctlHint").hidden, "{whack} CH1 no steering hint in Whack-a-Mole"); }
