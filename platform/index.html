@@ -191,6 +191,12 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .device[data-p=snake] .dp{display:none}
 .device[data-p=snake] .auto{background:rgba(31,27,69,.8);padding:.3cqw 1.6cqw;border-radius:999px}
 .device[data-p=snake] .bwrap svg{touch-action:none}
+.device[data-p=fly] .dbody{grid-template-columns:100%;position:relative}
+.device[data-p=fly]{aspect-ratio:auto}
+.device[data-p=fly] .dtop,.device[data-p=fly] .axx,.device[data-p=fly] .axy,.device[data-p=fly] .dp{display:none}
+.device[data-p=fly] .dscreen{grid-template-columns:0 minmax(0,1fr);column-gap:0;padding:1cqw 1.4cqw 1.4cqw 1.4cqw}
+.device[data-p=fly] .dpad{position:absolute;inset:auto 0 1cqw 0;display:flex;justify-content:center;pointer-events:none}
+.device[data-p=fly] .bwrap svg{cursor:pointer;border-radius:1.4cqw;touch-action:none;user-select:none;-webkit-user-select:none}
 .device[data-p=whack] .dbody{grid-template-columns:64% 36%}
 .device[data-p=whack] .dscreen{grid-template-columns:0 minmax(0,1fr);column-gap:0;padding:1cqw 0 1cqw 1.8cqw}
 .device[data-p=whack] .bwrap svg{cursor:pointer;border-radius:1.4cqw;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -355,6 +361,10 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
 .mdot{animation:mdot 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes mdot{50%{transform:scale(1.35)}}
 .mmole{animation:mbob 1.8s ease-in-out infinite}
+.mbird{animation:mbird 1.4s ease-in-out infinite}
+@keyframes mbird{0%,100%{transform:translateY(6px)}50%{transform:translateY(-8px)}}
+.mpipe{animation:mpipe 3s linear infinite}
+@keyframes mpipe{from{transform:translateX(40px)}to{transform:translateX(-80px)}}
 @keyframes mbob{0%,100%{transform:translateY(22px)}35%,60%{transform:translateY(0)}}
 .lmenu{position:absolute;top:18px;inset-inline-start:18px}
 .intro{position:fixed;inset:0;z-index:95;background:#0f0c29;cursor:pointer;transition:opacity .45s}
@@ -381,6 +391,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
   <div class="rbtns">
     <button class="rbtn" id="btnSnake" data-proj="snake" type="button" aria-pressed="true"><span class="ci" style="background:#b05a00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c0-3 2-4 4-4h6a3 3 0 0 0 0-6H9"/><rect x="4" y="4" width="6" height="6" rx="2.5" fill="currentColor" stroke="none"/><circle cx="8" cy="6.5" r=".9" fill="#b05a00" stroke="none"/></svg></span><span class="hide">משחק הסנייק</span><span class="cp hide">0/9</span></button>
     <button class="rbtn" id="btnWhack" data-proj="whack" type="button" aria-pressed="false"><span class="ci" style="background:#8b5a2b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21a7 7 0 0 1 14 0z"/><circle cx="9.5" cy="16" r=".9" fill="currentColor"/><circle cx="14.5" cy="16" r=".9" fill="currentColor"/><path d="M12 3v3M7 5l1.6 2.2M17 5l-1.6 2.2"/></svg></span><span class="hide">תפוס את החפרפרת</span><span class="cp hide">0/8</span></button>
+    <button class="rbtn" id="btnFly" data-proj="fly" type="button" aria-pressed="false"><span class="ci" style="background:#1f8fd6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13c3-1 5-4 6-8 1 3 3 5 6 5-2 1-3 3-3 6"/><path d="M14 15c2-1 4-1 7 0-2 1-3 3-3 5"/></svg></span><span class="hide">הציפור הקופצת</span><span class="cp hide">0/9</span></button>
     <button class="rbtn" id="btnTheme" type="button" aria-pressed="false" title="מצב כהה"><span class="ci" style="background:var(--ws);color:var(--ink);border:1px solid var(--line)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="hide">מצב כהה</span></button>
     <button class="rbtn" id="btnHome" type="button"><span class="ci" style="background:var(--ws);color:var(--ink);border:1px solid var(--line)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="hide">מסך הפתיחה</span></button>
   </div>
@@ -465,7 +476,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
           <div class="wside" id="wside"></div>
         </div>
       </div>
-      <div class="ctlhint" id="ctlHint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 15h8"/></svg>שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח</div>
+      <div class="ctlhint" id="ctlHint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 15h8"/></svg><span id="ctlTxt">שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח</span></div>
       <div class="sendbar">
         <button type="button" class="conn" id="conn" aria-pressed="true" title="לחיצה: מדמה חיבור או ניתוק של הכבל"><i></i><span id="connTxt">המסך מחובר</span></button>
         <button type="button" class="sendbtn" id="sendBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>שלח למסך</button>
@@ -576,6 +587,14 @@ const G = {
   "score-at":'<path d="M12 3l2.2 4.8 5.1.6-3.8 3.5 1 5.1-4.5-2.6-4.5 2.6 1-5.1-3.8-3.5 5.1-.6z"/><path d="M5 21h14"/>',
   "length-at":'<path d="M3 15L15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/>',
   "spark":'<path d="M12 3l2 6.5L20.5 12 14 14l-2 7-2-7-6.5-2L10 9.5z"/>',
+  "fly-tap":'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 14a1.5 1.5 0 0 1 2.4-1.8L9 15"/><path d="M6 4l-1.5-1.5M15 4l1.5-1.5M10.5 1.5v0"/>',
+  "gravity":'<circle cx="12" cy="6" r="3"/><path d="M12 11v9M8.5 16.5L12 20l3.5-3.5"/>',
+  "flap":'<path d="M3 13c3-1 5-4 6-8 1 3 3 5 6 5-2 1-3 3-3 6"/><path d="M14 15c2-1 4-1 7 0-2 1-3 3-3 5"/><circle cx="9" cy="14" r="1" fill="#fff" stroke="none"/>',
+  "pipe-pass":'<rect x="4" y="2" width="6" height="7"/><rect x="4" y="15" width="6" height="7"/><path d="M13 12h8M18 9l3 3-3 3"/>',
+  "pipe-hit":'<rect x="13" y="2" width="7" height="8"/><rect x="13" y="15" width="7" height="7"/><circle cx="8" cy="9" r="3.5"/><path d="M11.5 6.5l1.5-1.5M11.5 11l1.5 1.5"/>',
+  "ground-hit":'<circle cx="12" cy="8" r="4"/><path d="M2 19h20M5 22l2-3M11 22l2-3M17 22l2-3"/>',
+  "coin":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 9.5v5"/>',
+  "narrow":'<rect x="8" y="2" width="8" height="6"/><rect x="8" y="16" width="8" height="6"/><path d="M12 8.5v2M10 9l2 2 2-2M12 15.5v-2M10 15l2-2 2 2"/>',
   "brush":'<path d="M19 3l-9 9M14 8l2 2"/><path d="M9 13c-3 0-4 2-4 4s-1 3-2 3c2 1 6 1 7-2 .6-1.8 0-3-1-5z"/>'
 };
 const CAT = {keys:"#0b6e7c",move:"#1666b0",condition:"#157a55",score:"#a34f00",list:"#c2410c",game:"#8a4fd6",end:"#c0392b",win:"#157a55",time:"#0b6e7c",order:"#5b3fe6",loop:"#b05a00",brain:"#c0392b",ai:"#b4245b",design:"#0b7a7a"};
@@ -1283,6 +1302,278 @@ function whPolicyInput(p, S, i){
   return null;
 }
 
+
+/* =====================================================================
+   THE JUMPING BIRD (הציפור הקופצת): rule menu, engine, missions. A step is 0.05 s.
+   Positions are in tenths of a board unit (the board is 200 x 110 units, the screen 800 x 440 px).
+   The kid builds the physics: gravity and the jump change the variable "speed"; the game moves the bird by it.
+   ===================================================================== */
+const FLY_PH = [
+  {id:"tap", he:"כשנוגעים במסך", icon:"fly-tap", cat:"keys"},
+  {id:"every", he:"בכל צעד", icon:"every-step", cat:"loop"},
+  {id:"move", he:"הציפור זזה לפי המהירות", fixed:true, icon:"flap", label:"הציפור זזה לפי המהירות"},
+  {id:"pipes", he:"העמודים", icon:"pipe-pass", cat:"game", note:"זזים לבד"},
+  {id:"touch", he:"כשנוגעים", icon:"pipe-hit", cat:"condition"},
+  {id:"time", he:"הזמן", icon:"every-n", cat:"time"},
+  {id:"check", he:"בדיקות", icon:"score-at", cat:"score"}
+];
+const FLY_T = {
+  tap:{he:"נוגעים במסך",icon:"fly-tap",cat:"keys",ph:"tap",code:"tapped()"},
+  every_step:{he:"בכל צעד",icon:"every-step",cat:"loop",ph:"every",code:"true"},
+  pass_pipe:{he:"עוברים עמוד",icon:"pipe-pass",cat:"game",ph:"pipes",code:"passed(pipe)"},
+  hit_pipe:{he:"נוגעים בעמוד",icon:"pipe-hit",cat:"condition",ph:"touch",code:"touching(pipe)"},
+  hit_ground:{he:"נוגעים ברצפה",icon:"ground-hit",cat:"condition",ph:"touch",code:"touching(ground)"},
+  hit_coin:{he:"נוגעים במטבע",icon:"coin",cat:"score",ph:"touch",code:"touching(coin)"},
+  every_n:{he:"כל ",he2:" שניות",icon:"every-n",cat:"time",ph:"time",code:"every(N seconds)",ns:[5,10],n:10},
+  score_at:{he:"נקודות מגיעות ל-",icon:"score-at",cat:"score",ph:"check",code:"score == N",ns:[10,20,30],n:20},
+  lives_at:{he:"הלבבות נגמרים",icon:"lives-at",cat:"end",ph:"check",code:"lives == 0"}
+};
+const FLY_A = {
+  gravity:{he:"כוח משיכה",icon:"gravity",cat:"move",code:"speed -= 2"},
+  flap:{he:"קפיצה",icon:"flap",cat:"move",code:"speed = 22"},
+  score_add:{he:"נקודות ‎+1",icon:"score-add",cat:"score",code:"score += 1"},
+  score_add5:{he:"נקודות ‎+5",icon:"score-add",cat:"score",code:"score += 5"},
+  life_sub:{he:"לב ‎-1",icon:"life-sub",cat:"end",code:"lives -= 1"},
+  faster:{he:"עמודים מהירים יותר",icon:"speed-up",cat:"time",code:"pace += 2"},
+  narrow:{he:"רווח קטן יותר",icon:"narrow",cat:"game",code:"gap -= 2"},
+  message:{he:"הודעה",icon:"message",cat:"order",code:"say(MSG)"},
+  game_over:{he:"סוף המשחק",icon:"game-over",cat:"end",code:"gameOver()"},
+  win:{he:"ניצחון",icon:"win",cat:"win",code:"win()"}
+};
+const FW_=2000, FGROUND=1000, FBX=500, FBR=40, FPW=180, FSPACE=760, FJUMP=22, FGRAV=2, FMAXV=30, FGAP=420, FPACE=16, FMAXPACE=20, FMINGAP=360;
+function flyNewState(arena, seed){
+  return {y:550, vy:0, py:550, pipes:[], score:0, lives:3, speed:FPACE, gap:FGAP, steps:0, over:false, won:false, ground:false, air:0,
+    rng:xorshift(seed||2026), seed:seed||2026, lastGy:550, nextPipe:300, idSeq:1, queue:[], ctx:null};
+}
+// a new pipe: its gap is never more than 26 units from the last one, so every gap can be reached in time
+function flySpawn(S, lvl){
+  const lo=Math.max(150+S.gap/2, S.lastGy-260), hi=Math.min(FGROUND-60-S.gap/2, S.lastGy+260);
+  const gy=lo+S.rng()%Math.max(1,hi-lo+1); S.lastGy=gy;
+  const p={id:S.idSeq++, x:FW_+10, gy, gap:S.gap, passed:false, hit:false, coin:null};
+  if(lvl&&lvl.coins && S.rng()%10<4) p.coin={y:gy, taken:false};
+  S.pipes.push(p); return p;
+}
+const flyHitsPipe=(S,p)=> FBX+FBR>p.x && FBX-FBR<p.x+FPW && (S.y-FBR<p.gy-p.gap/2 || S.y+FBR>p.gy+p.gap/2);
+const flyHitsCoin=(S,p)=>{ if(!p.coin||p.coin.taken) return false; const dx=p.x+FPW/2-FBX, dy=p.coin.y-S.y; return dx*dx+dy*dy<=(FBR+45)*(FBR+45); };
+function flyEngineStep(S, rules, lvl, input){
+  const ev={fired:[], input, over:false, win:false, msg:null};
+  if(S.over||S.won) return ev;
+  const score0=S.score, lives0=S.lives, end=()=>S.over||S.won;
+  if(input==="tap"){ ev.tap=true; fire(S,rules,"tap",r=>r.when==="tap",ev,lvl); if(end()) return ev; }       // 1 tap
+  fire(S,rules,"every",r=>r.when==="every_step",ev,lvl); if(end()) return ev;                                  // 2 every step
+  S.py=S.y; S.y+=S.vy; S.steps++;                                                                                 // 3 the bird moves by its speed (built in)
+  if(S.y<FBR){ S.y=FBR; S.vy=0; }
+  const was=S.ground; S.ground=false;
+  if(S.y>=FGROUND-FBR){ S.y=FGROUND-FBR; S.vy=0; S.ground=true; }
+  S.air = S.ground ? 0 : S.air+1;
+  if(lvl&&lvl.pipes){                                                                                             // 4 pipes (built in) + their rule
+    for(const p of S.pipes) p.x-=S.speed;
+    S.pipes=S.pipes.filter(p=>p.x+FPW>-40);
+    S.nextPipe-=S.speed; if(S.nextPipe<=0){ flySpawn(S,lvl); S.nextPipe+=FSPACE; }
+    for(const p of S.pipes) if(!p.passed && p.x+FPW<FBX-FBR){ p.passed=true; ev.passed=(ev.passed||0)+1; S.ctx=p; fire(S,rules,"pipes",r=>r.when==="pass_pipe",ev,lvl); if(end()) return ev; }
+    for(const p of S.pipes) if(!p.hit && flyHitsPipe(S,p)){ p.hit=true; ev.hitPipe=true; S.ctx=p; const f0=ev.fired.length;   // 5 touch: each pipe once
+      fire(S,rules,"touch",r=>r.when==="hit_pipe",ev,lvl); ev.pipeHandled=ev.fired.length>f0; if(end()) return ev; }
+    for(const p of S.pipes) if(flyHitsCoin(S,p)){ p.coin.taken=true; ev.coin=true; S.ctx=p; fire(S,rules,"touch",r=>r.when==="hit_coin",ev,lvl); if(end()) return ev; }
+  }
+  if(S.ground && !was){ ev.landed=true; fire(S,rules,"touch",r=>r.when==="hit_ground",ev,lvl); if(end()) return ev; }
+  fire(S,rules,"time",r=>r.when==="every_n" && S.steps%(r.n*20)===0,ev,lvl); if(end()) return ev;               // 6 time
+  fire(S,rules,"check",r=> r.when==="score_at" ? (score0<r.n && S.score>=r.n) : r.when==="lives_at" ? (lives0>0 && S.lives===0) : false, ev, lvl);   // 7 checks
+  ev.scoreGain=S.score-score0;
+  return ev;
+}
+function flyDoAct(S, a, ev, lvl, r){
+  switch(a){
+    case "gravity": S.vy=Math.min(FMAXV,S.vy+FGRAV); break;
+    case "flap": S.vy=-FJUMP; ev.flap=true; break;
+    case "score_add": S.score=Math.min(999,S.score+1); break;
+    case "score_add5": S.score=Math.min(999,S.score+5); ev.plus5=true; break;
+    case "life_sub": S.lives=Math.max(0,S.lives-1); ev.lifeLost=true; break;
+    case "faster": S.speed=Math.min(FMAXPACE,S.speed+2); ev.faster=true; break;
+    case "narrow": S.gap=Math.max(FMINGAP,S.gap-20); ev.narrow=true; break;
+    case "message": ev.msg=(r&&r.text)||(lvl&&lvl.msg)||"כל הכבוד!"; break;
+    case "game_over": S.over=true; ev.over=true; break;
+    case "win": S.won=true; ev.win=true; break;
+  }
+}
+function flyNewStats(){ return {tested:{}, picked:{name:false,arena:false,char:false}, fell:0, landed:0, flaps:0, maxAir:0, maxScore:0, passed:0, coins:0, coin5:0,
+  pipeHits:0, overPipe:0, throughPipe:0, overGround:0, lostLives:0, wins:0, fasters:0, fastScore:0, msgs:0, sent:0, ownFired:0, presses:0, speedAt:[], dirs:new Set()}; }
+function flyAddStats(ST, S, ev, mode){
+  if(ev.input) ST.presses++;
+  if(S.vy>0) ST.fell=1;
+  if(ev.landed) ST.landed++;
+  if(ev.flap) ST.flaps++;
+  ST.maxAir=Math.max(ST.maxAir,S.air);
+  if(ev.passed) ST.passed+=ev.passed;
+  if(ev.coin){ ST.coins++; if(ev.plus5) ST.coin5++; }
+  if(ev.hitPipe){ ST.pipeHits++; if(ev.over) ST.overPipe++; else if(!ev.lifeLost) ST.throughPipe++; }
+  if(ev.landed && ev.over) ST.overGround++;
+  if(ev.lifeLost) ST.lostLives++;
+  if(ev.win){ ST.wins++; ST.winAt=S.score; }
+  if(ev.faster) ST.fasters++;
+  if(S.speed>FPACE) ST.fastScore=Math.max(ST.fastScore,S.score);
+  if(ev.msg) ST.msgs++; if(ev.ownFired) ST.ownFired++;
+  ST.maxScore=Math.max(ST.maxScore,S.score);
+}
+const FLY_STAGES=[{name:"מעצבים",col:"#0b7a7a"},{name:"פיזיקה",col:"#b05a00"},{name:"משחק אמיתי",col:"#1666b0"},{name:"הרמה שלי",col:"#b4245b"}];
+const FLY_SOL={
+  1:()=>[],
+  2:()=>[R("every_step","gravity")],
+  3:()=>[...FLY_SOL[2](),R("tap","flap")],
+  4:()=>[...FLY_SOL[3](),R("pass_pipe","score_add")],
+  5:()=>[...FLY_SOL[4](),R("hit_pipe","game_over"),R("hit_ground","game_over")],
+  6:()=>[...FLY_SOL[5](),R("hit_coin","score_add5")],
+  7:()=>[...FLY_SOL[4](),R("hit_pipe","life_sub"),R("hit_ground","game_over"),R("hit_coin","score_add5"),R("lives_at","game_over")],
+  8:()=>[...FLY_SOL[7](),Rn("every_n",10,"faster")],
+  9:()=>[...FLY_SOL[8](),Rn("score_at",20,"win")]
+};
+// a pipe right on the bird, or the bird just over the ground: the scenes of the ▶ tests
+const flyPipeScene=(lives)=>{ const S0=newState(null,seedOf(1)); S0.nextPipe=99999; S0.lives=lives||3; S0.pipes=[{id:9,x:FBX-60,gy:200,gap:FGAP,passed:false,hit:false,coin:null}]; return S0; };
+const flyGroundScene=()=>{ const S0=newState(null,seedOf(1)); S0.nextPipe=99999; S0.y=FGROUND-FBR-6; S0.vy=12; return S0; };
+const FLY_LEVELS=[
+ { n:1, st:0, title:"המשחק שלי", mode:"design",
+   concept:"לפני שמתכנתים, מחליטים איך המשחק ייראה. ההחלטות נשמרות בהגדרות, והמסך מצייר לפיהן.",
+   intro:"לפני שבונים, מעצבים. תן שם למשחק, ובחר עולם ודמות.",
+   hint:"כתוב שם בתיבה, ולחץ על עולם ועל דמות. רואים אותם מיד על המסך.",
+   win:"עיצבת משחק משלך! עכשיו נבנה אותו, צעד אחרי צעד.",
+   phases:[], palette:{when:[],do:[]}, solDesign:{name:"הציפור של נועה",arena:"sunset",char:"bee"},
+   goals:[{t:"נתת שם למשחק",test:(ST,D)=>ST.picked.name&&!!D.name.trim()},{t:"בחרת עולם",test:ST=>ST.picked.arena},{t:"בחרת דמות",test:ST=>ST.picked.char}],
+   qa:{runs:[{policy:"none",steps:5}]} },
+
+ { n:2, st:1, title:"כוח משיכה", mode:"manual",
+   concept:"״מהירות״ הוא משתנה: כמה הציפור זזה בכל צעד. כוח משיכה משנה אותו בכל צעד, ולכן נופלים מהר יותר ויותר.",
+   intro:"הציפור מרחפת באוויר כמו קסם. בנה כוח משיכה שימשוך אותה למטה.",
+   predict:{q:"מה יקרה לציפור כשתלחץ ״הרץ״?",opts:[{t:"היא תיפול",id:"fall"},{t:"היא תישאר באוויר",id:"stay"}],right:"stay",
+            check:ST=>ST.fell?"fall":"stay", policy:"none", steps:40},
+   hint:"גרור ״בכל צעד״ ל״בכל צעד״, ולתוכו ״כוח משיכה״. ואז הרץ, ותסתכל על ״מהירות״ בזיכרון.",
+   win:"הציפור נופלת! כוח משיכה הוא כלל שרץ בכל צעד.",
+   phases:["every","move"], palette:{when:["every_step"],do:["gravity"]}, newIds:["every_step","gravity"],
+   goals:[{t:"הציפור נופלת",test:ST=>ST.fell>=1},{t:"הציפור נחתה על הרצפה",test:ST=>ST.landed>=1}],
+   nudges:[{when:(ev,S)=>S.steps===40&&S.vy===0&&!S.ground,t:"הציפור תקועה באוויר. מה מושך דברים למטה?"}],
+   qa:{runs:[{policy:"none",steps:200}]} },
+
+ { n:3, st:1, title:"קפיצה", mode:"manual",
+   concept:"נגיעה היא אירוע. ״קפיצה״ שמה במהירות מספר למעלה, וכוח המשיכה מוריד אותו לאט לאט.",
+   intro:"הציפור נופלת ולא יכולה לעוף. בנה כלל: כשנוגעים במסך, הציפור קופצת.",
+   predict:{q:"מה יקרה כשתיגע בלוח?",opts:[{t:"הציפור תקפוץ",id:"jump"},{t:"לא יקרה כלום",id:"none"}],right:"none",
+            check:ST=>ST.flaps?"jump":"none", policy:"flyer", steps:60},
+   hint:"גרור ״נוגעים במסך״ ל״כשנוגעים במסך״, ולתוכו ״קפיצה״. ואז הרץ, וגע בלוח או לחץ רווח.",
+   win:"אתה עף! קפיצה מעלה, וכוח משיכה מוריד.",
+   phases:["tap","every","move"], palette:{when:["tap"],do:["flap"]}, newIds:["tap","flap"],
+   goals:[{t:"הציפור קפצה",test:ST=>ST.flaps>=1},{t:"5 שניות באוויר בלי לנחות",test:ST=>ST.maxAir>=100}],
+   nudges:[{when:(ev)=>ev.tap&&!ev.flap,t:"נגעת ולא קרה כלום. אין עדיין כלל לנגיעה."},
+           {when:(ev)=>ev.landed,t:"הציפור נחתה. גע שוב ושוב כדי להישאר באוויר!"}],
+   qa:{runs:[{policy:"flyer",steps:300}]} },
+
+ { n:4, st:2, title:"עמודים", mode:"manual", pipes:true,
+   concept:"המשתנה ״נקודות״ זוכר כמה עמודים עברת. כל מעבר הוא אירוע, וכלל מוסיף נקודה.",
+   intro:"עמודים מגיעים, אבל אין ניקוד. הוסף נקודה על כל עמוד שעוברים.",
+   predict:{q:"מה יקרה כשתעבור עמוד?",opts:[{t:"נקבל נקודה",id:"point"},{t:"לא יקרה כלום",id:"none"}],right:"none",
+            check:ST=>ST.maxScore>0?"point":"none", policy:"flyer", steps:300},
+   hint:"גרור ״עוברים עמוד״ ל״העמודים״, ולתוכו ״נקודות +1״.",
+   win:"יש ניקוד! כל עמוד שעוברים שווה נקודה.",
+   phases:["tap","every","move","pipes"], palette:{when:["pass_pipe"],do:["score_add"]}, newIds:["pass_pipe","score_add"],
+   goals:[{t:"עברת עמוד וקיבלת נקודה",test:ST=>ST.maxScore>=1},{t:"5 נקודות",test:ST=>ST.maxScore>=5}],
+   nudges:[{when:(ev)=>ev.passed&&!ev.scoreGain,t:"עברת עמוד והנקודות לא עלו. מה חסר?"},
+           {when:(ev)=>ev.hitPipe,t:"עברת דרך העמוד! עוד אין כלל למה שקורה כשנוגעים בו."}],
+   qa:{runs:[{policy:"flyer",steps:500}]} },
+
+ { n:5, st:2, title:"בום!", mode:"manual", pipes:true,
+   concept:"תנאי: אם הציפור נוגעת בעמוד או ברצפה, המשחק נגמר. ככה המשחק נהיה אתגר.",
+   intro:"הציפור עוברת דרך עמודים ונוחתת בשלום. תן להתנגשות מחיר.",
+   predict:{q:"מה יקרה כשהציפור תיגע בעמוד?",opts:[{t:"המשחק ייגמר",id:"over"},{t:"היא תעבור דרכו",id:"through"}],right:"through",
+            check:ST=>ST.overPipe?"over":"through", policy:"flat", steps:300},
+   hint:"״נוגעים בעמוד״ ו״נוגעים ברצפה״ ל״כשנוגעים״, ולכל אחד ״סוף המשחק״. ואז ״▶ בדוק״.",
+   win:"עכשיו זה משחק אמיתי: עמוד או רצפה, והמשחק נגמר!",
+   phases:["tap","every","move","pipes","touch"], palette:{when:["hit_pipe","hit_ground"],do:["game_over"]}, newIds:["hit_pipe","hit_ground","game_over"],
+   goals:[{t:"בדקת: עמוד עוצר את המשחק",testId:"pipe",test:ST=>!!ST.tested.pipe},{t:"בדקת: רצפה עוצרת את המשחק",testId:"ground",test:ST=>!!ST.tested.ground},{t:"10 נקודות",test:ST=>ST.maxScore>=10}],
+   tests:[{id:"pipe", ok:"הבדיקה עברה! הציפור נגעה בעמוד, והמשחק נגמר.", bad:"הבדיקה נכשלה: הציפור נגעה בעמוד והמשחק המשיך.",
+           setup:()=>flyPipeScene(), inputs:[null], expect:(S0)=>S0.over},
+          {id:"ground", ok:"הבדיקה עברה! הציפור נגעה ברצפה, והמשחק נגמר.", bad:"הבדיקה נכשלה: הציפור נחתה והמשחק המשיך.",
+           setup:()=>flyGroundScene(), inputs:[null], expect:(S0)=>S0.over}],
+   nudges:[{when:(ev)=>ev.hitPipe&&!ev.pipeHandled,t:"הציפור עברה דרך העמוד. איזה כלל חסר?"},
+           {when:(ev)=>ev.landed&&!ev.over,t:"הציפור נחתה ולא קרה כלום. מה צריך לקרות?"}],
+   qa:{runs:[{policy:"flyer",steps:900}]} },
+
+ { n:6, st:2, title:"מטבעות", mode:"manual", pipes:true, coins:true,
+   concept:"לכל דבר במשחק יש אירוע משלו. מטבע הוא אירוע אחר מעמוד, ולכן יש לו כלל משלו.",
+   intro:"מטבעות זהב מופיעים בתוך העמודים, אבל לא שווים כלום. תן להם ערך.",
+   predict:{q:"מה יקרה כשתיגע במטבע?",opts:[{t:"5 נקודות",id:"five"},{t:"לא יקרה כלום",id:"none"}],right:"none",
+            check:ST=>ST.coin5?"five":"none", policy:"flyer", steps:600},
+   hint:"גרור ״נוגעים במטבע״ ל״כשנוגעים״, ולתוכו ״נקודות +5״.",
+   win:"מטבע שווה 5 נקודות! לכל דבר במשחק יש כלל משלו.",
+   phases:["tap","every","move","pipes","touch"], palette:{when:["hit_coin"],do:["score_add5"]}, newIds:["hit_coin","score_add5"],
+   goals:[{t:"אספת מטבע: 5 נקודות",test:ST=>ST.coin5>=1},{t:"20 נקודות",test:ST=>ST.maxScore>=20}],
+   nudges:[{when:(ev)=>ev.coin&&!ev.plus5,t:"אספת מטבע ולא קיבלת כלום. איזה כלל חסר?"}],
+   qa:{runs:[{policy:"flyer",steps:1600}]} },
+
+ { n:7, st:2, title:"לבבות", mode:"manual", pipes:true, coins:true, useLives:true,
+   concept:"״לבבות״ הוא עוד משתנה. כל עמוד מוריד ממנו אחד, ורק כשהוא מגיע לאפס המשחק נגמר.",
+   intro:"משחק שנגמר מנגיעה אחת זה קשה. תן לציפור לבבות במקום סוף מיידי.",
+   predict:{q:"מה יקרה כשהציפור תיגע בעמוד?",opts:[{t:"נאבד לב",id:"life"},{t:"המשחק ייגמר",id:"over"}],right:"over",
+            check:ST=>ST.overPipe?"over":"life", policy:"flat", steps:300},
+   hint:"בכלל של העמוד: הוצא את ״סוף המשחק״ ושים ״לב -1״. ו״הלבבות נגמרים״ עם ״סוף המשחק״.",
+   win:"עכשיו לכל טעות יש מחיר קטן, והמשחק ממשיך!",
+   phases:["touch","check"], palette:{when:["lives_at"],do:["life_sub"]}, newIds:["lives_at","life_sub"],
+   goals:[{t:"בדקת: עמוד מוריד לב",testId:"life",test:ST=>!!ST.tested.life},{t:"בדקת: בלי לבבות, סוף",testId:"lives",test:ST=>!!ST.tested.lives},{t:"15 נקודות",test:ST=>ST.maxScore>=15}],
+   tests:[{id:"life", ok:"הבדיקה עברה! הציפור נגעה בעמוד, ירד לב והמשחק ממשיך.", bad:"הבדיקה נכשלה: נגיעה בעמוד לא הורידה רק לב.",
+           setup:()=>flyPipeScene(3), inputs:[null], expect:(S0)=>S0.lives===2&&!S0.over},
+          {id:"lives", ok:"הבדיקה עברה! הלב האחרון ירד, והמשחק נגמר.", bad:"הבדיקה נכשלה: הלבבות לא נגמרו כמו שצריך.",
+           setup:()=>flyPipeScene(1), inputs:[null], expect:(S0)=>S0.over&&S0.lives===0}],
+   nudges:[{when:(ev,S)=>ev.lifeLost&&S.lives===0&&!ev.over,t:"הלבבות נגמרו והמשחק ממשיך. איזה כלל חסר?"}],
+   qa:{runs:[{policy:"flyer",steps:1200}]} },
+
+ { n:8, st:3, title:"יותר מהר", mode:"manual", pipes:true, coins:true, useLives:true,
+   concept:"לולאה של זמן: כל כמה שניות קורה אותו דבר שוב. כך המשחק נהיה קשה לאט לאט.",
+   intro:"קל מדי! תן לעמודים להאיץ כל 10 שניות.",
+   predict:{q:"מה יקרה אחרי 10 שניות?",opts:[{t:"העמודים יאיצו",id:"fast"},{t:"לא יקרה כלום",id:"none"}],right:"none",
+            check:ST=>ST.fasters?"fast":"none", policy:"flyer", steps:250},
+   hint:"גרור ״כל 10 שניות״ ל״הזמן״, ולתוכו ״עמודים מהירים יותר״.",
+   win:"15 נקודות במשחק שמאיץ לבד! לולאת זמן עושה אותו מאתגר.",
+   phases:["time"], palette:{when:["every_n"],do:["faster"]}, newIds:["every_n","faster"],
+   goals:[{t:"העמודים מהירים יותר",test:ST=>ST.fasters>=1},{t:"15 נקודות במשחק שמאיץ",test:ST=>ST.fastScore>=15}],
+   qa:{runs:[{policy:"flyer",steps:1500}]} },
+
+ { n:9, st:3, title:"הרמה שלי", mode:"manual", pipes:true, coins:true, useLives:true, msg:"עוף עוף!",
+   concept:"עכשיו אתה המעצב: אתה מחליט על הקצב, על הרווח ועל המטרה. ככה בונים משחק משלך.",
+   intro:"זו הרמה שלך! הוסף כלל משלך, למשל ניצחון, שחק, ושלח את המשחק למסך בשביל חבר.",
+   hint:"למשל: ״נקודות מגיעות ל-20״ עם ״ניצחון״, או רווח קטן יותר. אחר כך לחץ ״שלח למסך״.",
+   win:"בנית רמה משלך ושלחת אותה! עכשיו חבר יכול לשחק.",
+   phases:["time","check"], palette:{when:["score_at","every_n"],do:["win","narrow","faster","message"]}, newIds:["score_at","win","narrow"],
+   goals:[{t:"כלל חדש שלך פעל במשחק",test:ST=>ST.ownFired>=1},{t:"ניצחת ברמה שלך",test:ST=>ST.wins>=1},{t:"שלחת את המשחק למסך",send:true,test:ST=>ST.sent>=1}],
+   nudges:[{when:(ev,S,ST)=>(ev.win||ev.over)&&!ST.ownFired,t:"המשחק נגמר לפני שהכלל החדש שלך הספיק לפעול. נסה מספר אחר."}],
+   qa:{runs:Array(2).fill({policy:"flyer",steps:2000}), send:true} }
+];
+FLY_LEVELS.forEach(l=>{ l.solution=FLY_SOL[l.n]; l.starter=()=>(l.n>1?FLY_SOL[l.n-1]():[]); });
+
+// the game file (contracts/fly-rules.md)
+const FLY_WHEN=Object.keys(FLY_T), FLY_DO=["gravity","flap","score_add","life_sub","faster","narrow","message","game_over","win"];
+const FLY_FILE_DO={score_add:["score_add",1],score_add5:["score_add",5],life_sub:["life_sub",1]};
+function flyBuildGameFile(rs, design, seed){
+  const title=((design.name||"").trim()||"הציפור שלי").slice(0,20);
+  const lv=(typeof LV!=="undefined" && LV && LV.n && FLY_LEVELS.includes(LV)) ? LV : FLY_LEVELS[FLY_LEVELS.length-1];
+  return {formatVersion:1, template:"fly", templateVersion:1, id:gameId("fly",title), title, seed:seed>>>0||1,
+    design:{arena:design.arena, character:design.char, lives:3, play:{pipes:!!lv.pipes, coins:!!lv.coins, lives:!!lv.useLives}},
+    rules:rs.map(r=>{ const o={when:r.when}; if(FLY_T[r.when].ns) o.n=r.n; o.do=r.do.map(a=>a==="message"?["message",(r.text||"כל הכבוד!").slice(0,40)]:FLY_FILE_DO[a]?[...FLY_FILE_DO[a]]:[a]); return o; })};
+}
+function flyCheckGameFile(f){
+  const bad=[], bytes=new TextEncoder().encode(JSON.stringify(f)).length;
+  if(bytes>16384) bad.push("big");
+  if(f.formatVersion!==1||f.template!=="fly"||f.templateVersion!==1) bad.push("version");
+  if(!(f.title.length>=1&&f.title.length<=20)) bad.push("title");
+  if(!/^[a-z0-9-]{1,12}$/.test(f.id)||!(f.seed>=1&&f.seed<=4294967295)) bad.push("id");
+  if(f.rules.length>24) bad.push("many");
+  if(f.rules.some(r=>r.do.length<1)) bad.push("empty");
+  if(f.rules.some(r=>r.do.length>3||!FLY_WHEN.includes(r.when)||r.do.some(d=>!FLY_DO.includes(d[0])))) bad.push("ids");
+  return {bad, bytes};
+}
+// QA players: one who flies through the gaps (taps when below the next gap and falling), one who flies straight (hits pipes), one who never taps
+function flyPolicyInput(p, S, i){
+  if(p==="flyer"){ const nx=S.pipes.find(q=>q.x+FPW>FBX-FBR-10), target=nx?nx.gy:550; return (S.y>target+10 && S.vy>=0) ? "tap" : null; }
+  if(p==="flat") return (S.y>520 && S.vy>=0) ? "tap" : null;
+  if(p==="tapper") return i%9===0 ? "tap" : null;
+  return null;
+}
+
 /* =====================================================================
    5. PROJECTS: each game brings its rule menu, missions, engine, drawing and QA players
    ===================================================================== */
@@ -1330,9 +1621,31 @@ const PROJECTS={
       $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper", memFrom:{"חפרפרות":2,"נקודות":3,"זמן":4,"לבבות":5,"מהירות":7}}
+    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper", memFrom:{"חפרפרות":2,"נקודות":3,"זמן":4,"לבבות":5,"מהירות":7}},
+  fly:{key:"fly", he:"הציפור הקופצת", icon:"flap", col:"#1f8fd6",
+    PH:FLY_PH, T:FLY_T, A:FLY_A, STAGES:FLY_STAGES, SOL:FLY_SOL, LEVELS:FLY_LEVELS,
+    newState:flyNewState, engineStep:flyEngineStep, newStats:flyNewStats, addStats:flyAddStats, doAct:flyDoAct,
+    buildGameFile:flyBuildGameFile, checkGameFile:flyCheckGameFile, policyInput:flyPolicyInput,
+    plans:[["flyer","flyer","flyer"],["none","flyer","flyer"],["flat","flyer","flyer"]], finishSteps:1600,
+    cloneS:S=>({...S, pipes:S.pipes.map(p=>({...p, coin:p.coin?{...p.coin}:null})), queue:[], ctx:null, rng:xorshift(S.steps*31+7)}),
+    cloneST:st=>({...st, tested:{...st.tested}, picked:{...st.picked}, speedAt:[...st.speedAt], dirs:new Set(st.dirs)}),
+    renderBoard:()=>flyRenderBoard(), renderMem:(a,b)=>flyRenderMem(a,b), renderDesign:()=>flyRenderDesign(),
+    renderControls:()=>{ $("#autoNote").hidden=true; $("#ctlHint").hidden=LV.mode==="design"; $("#ctlTxt").textContent="קופצים בנגיעה בלוח, או במקש רווח"; }, startDemo:()=>flyStartDemo(), interval:()=>50, onStep:ev=>flyOnStep(ev),
+    journey:()=>[["brush","עיצוב: שם, עולם ודמות"],["gravity","כוח משיכה וקפיצה"],["pipe-pass","עמודים, מטבעות, לבבות"],["flap","הרמה שלך, נשלחת למסך"]],
+    design0:()=>({name:"הציפור שלי",arena:"sky",char:"bird"}), lead:"נבנה ביחד משחק של ציפור שעפה בין עמודים, ונשלח אותו למסך.", skills:["משתנים","פיזיקה","לולאות","תנאים","אירועים"], sess:null,
+    memSnap:S=>({h:Math.round((FGROUND-FBR-S.y)/10), v:-S.vy, score:S.score, lives:S.lives, speed:S.speed}),
+    overText:(ev,S)=>ev.hitPipe?"נגעת בעמוד":ev.landed?"נגעת ברצפה":S.lives===0?"נגמרו הלבבות":"",
+    randomInput:rnd=>rnd()%4===0?"tap":null,
+    uiPressTest:(ok,tag)=>{ S.queue=[]; flyTap(true); ok(S.queue[0]==="tap", tag+" P1 a tap queues a jump"); S.queue=[];
+      stop(); flyTap(); ok(S.queue.length===0 && $("#say").textContent.includes("הרץ"), tag+" P1 touching before Run: Biti says to press Run");
+      start(); S.queue=[]; const b=$("#board").getBoundingClientRect(); $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*.5,clientY:b.top+b.height*.5}));
+      ok(S.queue[0]==="tap", tag+" P1 touching anywhere on the board jumps"); S.queue=[];
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:" ",bubbles:true})); ok(S.queue[0]==="tap", tag+" P1 the space key jumps"); stop(); S.queue=[]; newGame(); },
+    uiDesignTest:(ok,tag)=>flyUiDesignTest(ok,tag),
+    applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
+    qaConfigs:()=>[{key:"sky",arena:"sky",obs:null}], touchTargets:()=>[["the board (touch anywhere)",800]], c17:["flyer","flat","tapper","none"], natural:"flyer", memFrom:{"גובה":2,"מהירות":2,"נקודות":4,"לבבות":7,"קצב":8}}
 };
-const P_ORDER=["whack","snake"];
+const P_ORDER=["whack","snake","fly"];
 let P=PROJECTS.snake;
 function newState(...a){ return P.newState(...a); }
 function engineStep(...a){ return P.engineStep(...a); }
@@ -1436,7 +1749,7 @@ function renderBuild(noSave){
   let k=0;
   $("#phases").innerHTML=shownPhases().map(p=>{
     k++;
-    if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR(A.turn_right,"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
+    if(p.fixed) return `<div class="phase" data-ph="move"><span class="pnum" style="background:var(--ws)">${k}</span><div class="fixed">${tileR({cat:"move",icon:p.icon||"turn-right"},p.label||"הנחש זז משבצת")}</span>קורה לבד בכל צעד</div></div>`;
     const all=rules.filter(r=>T[r.when].ph===p.id), rs=all;
     const canDrop=LV.palette.when.some(w=>T[w].ph===p.id);
     // focus: a phase this mission doesn't work on is minimized to one line (its rules still run, and open with a click)
@@ -1615,7 +1928,7 @@ function step(){
 }
 const interval=()=>P.interval();
 function restartTimer(){ if(timer){ clearInterval(timer); timer=setInterval(step, interval()); } }
-function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); lastStepAt=performance.now(); if(P.key==="whack") whKick(); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
+function start(){ if(S.over||S.won) newGame(); timer=setInterval(step, interval()); lastStepAt=performance.now(); if(P.key==="whack") whKick(); if(P.key==="fly") flyKick(); $("#runTxt").textContent="עצור"; $("#runBtn").classList.add("stop"); }
 function stop(){ clearInterval(timer); timer=null; $("#runTxt").textContent="הרץ"; $("#runBtn").classList.remove("stop"); }
 $("#runBtn").onclick=()=>{
   if(testing || LV.mode==="design") return;   // the design mission shows the screen; playing opens up from mission 2
@@ -1720,7 +2033,7 @@ document.querySelectorAll(".dp").forEach(b=>b.onclick=()=>press(b.dataset.d));
     if(Math.abs(dx)>th||Math.abs(dy)>th){ press(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); sw=[e.clientX,e.clientY]; } });
   addEventListener("pointerup",()=>{ sw=null; }); }
 document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT"||P.key!=="snake") return; const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); press(m); } });
-function snakeRenderControls(){ const auto=mode()==="auto"||mode()==="learned"; $("#ctlHint").hidden = auto || LV.mode==="design"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
+function snakeRenderControls(){ const auto=mode()==="auto"||mode()==="learned"; $("#ctlHint").hidden = auto || LV.mode==="design"; $("#ctlTxt").textContent="שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
 
 /* ---------- Whack-a-Mole drawing ---------- */
 const WH_ARENAS={
@@ -1856,6 +2169,127 @@ function whStartDemo(){
   demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } const inp=whPolicyInput("tapper",g,g.steps); whEngineStep(g,rs,lv,inp); last=performance.now(); if(g.over||g.won) g=whNewState(null,g.seed+1); },100);
   const loop=()=>{ if($("#home").hidden||P.key!=="whack") return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
+
+
+/* ---------- The jumping bird: drawing (board 200 x 110 units; the device gets these same pictures from #art) */
+const FLY_ARENAS={
+  sky:{he:"שמיים", top:"#5fc4f5", bot:"#c9efff", ground:"#7cc35a", dirt:"#c98a4b", pipe:"#4caf50", pipeD:"#2e7d32", pipeL:"#8be08f"},
+  sunset:{he:"שקיעה", top:"#ff8a5c", bot:"#ffd98a", ground:"#e0b36a", dirt:"#a8743f", pipe:"#b0703c", pipeD:"#7a4a22", pipeL:"#e0a46a"},
+  night:{he:"עיר בלילה", top:"#0d0b2e", bot:"#3a2f7a", ground:"#3d3a5c", dirt:"#24213d", pipe:"#6a4cff", pipeD:"#3a24b0", pipeL:"#b3a3ff"},
+  sea:{he:"מתחת לים", top:"#0a5f96", bot:"#2fa6c9", ground:"#e9cf8f", dirt:"#c9a35f", pipe:"#ff7a8a", pipeD:"#c24a5a", pipeL:"#ffb3bd"}
+};
+const FLY_CHARS={bird:{he:"ציפור"}, bee:{he:"דבורה"}, robot:{he:"רובוט"}};
+const flyCache={};
+function flyArenaSVG(k){
+  if(flyCache[k]) return flyCache[k]; const A_=FLY_ARENAS[k], rnd=xorshift(k.length*977+3); let s=`<defs><linearGradient id="fsky_${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A_.top}"/><stop offset="1" stop-color="${A_.bot}"/></linearGradient></defs><rect width="200" height="110" fill="url(#fsky_${k})"/>`;
+  if(k==="sky"){ for(let i=0;i<6;i++){ const x=rnd()%190+5, y=rnd()%50+8, w=10+rnd()%10; s+=`<g fill="#fff" opacity=".85"><ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w*.35}"/><ellipse cx="${x-w*.35}" cy="${y-w*.18}" rx="${w*.45}" ry="${w*.35}"/><ellipse cx="${x+w*.3}" cy="${y-w*.25}" rx="${w*.5}" ry="${w*.4}"/></g>`; }
+    s+=`<path d="M0 100 Q25 82 50 92 T100 90 T150 88 T200 92 V100 Z" fill="#9fd98a"/>`; }
+  if(k==="sunset"){ s+=`<circle cx="150" cy="62" r="20" fill="#fff3b0" opacity=".9"/><path d="M0 100 L30 70 L55 88 L85 58 L120 90 L150 68 L180 86 L200 74 V100 Z" fill="#8a4a7a" opacity=".75"/>`; }
+  if(k==="night"){ for(let i=0;i<40;i++) s+=`<circle cx="${rnd()%2000/10}" cy="${rnd()%600/10}" r="${(3+rnd()%5)/10}" fill="#fff" opacity="${(4+rnd()%6)/10}"/>`;
+    s+=`<circle cx="165" cy="20" r="9" fill="#fff6c9"/><circle cx="169" cy="17" r="8" fill="url(#fsky_${k})"/>`;
+    let x=0; while(x<200){ const w=8+rnd()%12, h=15+rnd()%30; s+=`<rect x="${x}" y="${100-h}" width="${w}" height="${h}" fill="#1b1745"/>`; for(let wy=100-h+3;wy<97;wy+=5) for(let wx=x+2;wx<x+w-2;wx+=4) if(rnd()%3===0) s+=`<rect x="${wx}" y="${wy}" width="1.6" height="2" fill="#ffd84d" opacity=".8"/>`; x+=w+1; } }
+  if(k==="sea"){ for(let i=0;i<18;i++){ const x=rnd()%196+2, y=rnd()%90+4, r=(5+rnd()%15)/10; s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width=".35" opacity=".5"/>`; }
+    for(let i=0;i<9;i++){ const x=rnd()%196+2, h=8+rnd()%14; s+=`<path d="M${x} 100 q-3 ${-h/2} 0 ${-h} q3 ${-h/3} 0 ${-h*0.6}" stroke="#2e8b57" stroke-width="1.6" fill="none" opacity=".8"/>`; } }
+  s+=`<rect y="100" width="200" height="10" fill="${A_.dirt}"/><rect y="100" width="200" height="2.2" fill="${A_.ground}"/>`;
+  for(let x=2;x<200;x+=9) s+=`<path d="M${x} 104l3 3" stroke="${A_.ground}" stroke-width=".8" opacity=".6"/>`;
+  return flyCache[k]=s;
+}
+// a pipe pair at x (units) with its gap centre gy and gap size (units)
+function flyPipeSVG(k, x, gy, gap, ghost){
+  const A_=FLY_ARENAS[k], w=FPW/10, top=gy-gap/2, bot=gy+gap/2, cap=4.5, o=ghost?` opacity=".4"`:"";
+  const body=(y,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${A_.pipe}"/><rect x="${x+1.5}" y="${y}" width="2.5" height="${h}" fill="${A_.pipeL}" opacity=".7"/><rect x="${x+w-3}" y="${y}" width="3" height="${h}" fill="${A_.pipeD}" opacity=".6"/>`;
+  const capR=y=>`<rect x="${x-1.5}" y="${y}" width="${w+3}" height="${cap}" rx="1" fill="${A_.pipe}" stroke="${A_.pipeD}" stroke-width=".6"/><rect x="${x}" y="${y+.8}" width="2.5" height="${cap-1.6}" fill="${A_.pipeL}" opacity=".7"/>`;
+  return `<g${o}>${body(0,top)}${capR(top-cap)}${body(bot,100-bot)}${capR(bot)}</g>`;
+}
+function flyCoinSVG(cx, cy, now){ const sq=Math.abs(Math.cos((now||0)/260)); return `<g transform="translate(${cx} ${cy}) scale(${(.35+.65*sq).toFixed(2)} 1)"><circle r="3.6" fill="#ffd84d" stroke="#b07800" stroke-width=".7"/><path d="M0 -1.8l.6 1.2 1.3.2-1 .9.3 1.3-1.2-.7-1.2.7.3-1.3-1-.9 1.3-.2z" fill="#b07800"/></g>`; }
+// the character, its centre at (cx,cy), about 9 units wide. tilt: -1 up, 0 level, 1 diving; wing: 0 down, 1 up
+const flyTilt=vy=> vy<-6 ? -1 : vy>14 ? 1 : 0;
+function flyCharSVG(ch, cx, cy, tilt, wing){
+  const ang=[-20,0,40][tilt+1]; let s="";
+  if(ch==="bird"){ s=`<ellipse cx="0" cy="0" rx="5" ry="4.2" fill="#ffc93c" stroke="#c98a00" stroke-width=".5"/><ellipse cx=".6" cy="1.6" rx="3" ry="2" fill="#fff1c1"/>`
+      +`<path d="M4.2 -.4l3.4 1-3.4 1.2z" fill="#ff7a2a"/><circle cx="2.4" cy="-1.6" r="1.4" fill="#fff"/><circle cx="2.8" cy="-1.5" r=".7" fill="#1d1b3a"/>`
+      +(wing?`<path d="M-2.5 -.5q-3 -4 -5 -2.5q1.5 2.5 5 3z" fill="#f0a500"/>`:`<path d="M-2.5 .5q-3 3.5 -5 2q1.5 -2.5 5 -2.5z" fill="#f0a500"/>`)+`<path d="M-4.8 -.8l-1.8-1 .3 2z" fill="#f0a500"/>`; }
+  if(ch==="bee"){ s=(wing?`<ellipse cx="-1" cy="-5" rx="2.4" ry="3.4" fill="#e8f7ff" opacity=".85" stroke="#9cc7dd" stroke-width=".4"/>`:`<ellipse cx="-1.6" cy="-3.6" rx="3.4" ry="1.8" fill="#e8f7ff" opacity=".85" stroke="#9cc7dd" stroke-width=".4"/>`)
+      +`<ellipse cx="0" cy="0" rx="5.2" ry="3.9" fill="#ffd84d" stroke="#1d1b3a" stroke-width=".5"/><path d="M-2.2 -3.6v7.2M.6 -3.9v7.8" stroke="#1d1b3a" stroke-width="1.3"/>`
+      +`<path d="M-5.2 0l-1.8 .8 .2-1.6z" fill="#1d1b3a"/><circle cx="3.2" cy="-1" r="1.2" fill="#fff"/><circle cx="3.5" cy="-.9" r=".6" fill="#1d1b3a"/><path d="M3 -3.4q1 -2 2.4 -2.4" stroke="#1d1b3a" stroke-width=".5" fill="none"/>`; }
+  if(ch==="robot"){ s=`<path d="M0 -4.6v-1.6" stroke="#6a4cff" stroke-width=".8"/>`+(wing?`<path d="M-4 -6.4h8" stroke="#9fe8f2" stroke-width="1.1" stroke-linecap="round"/>`:`<path d="M-2 -6.4h4" stroke="#9fe8f2" stroke-width="1.1" stroke-linecap="round"/>`)
+      +`<rect x="-4.6" y="-4.6" width="9.2" height="8.4" rx="3" fill="#6a4cff"/><rect x="-3" y="-2.6" width="6.4" height="3.6" rx="1.8" fill="#1f1b45"/><circle cx="-1.1" cy="-.8" r=".8" fill="#9fe8f2"/><circle cx="1.6" cy="-.8" r=".8" fill="#9fe8f2"/><path d="M-1 2.3q1.2.8 2.4 0" stroke="#fff" stroke-width=".5" fill="none"/>`; }
+  return `<g transform="translate(${cx} ${cy}) rotate(${ang})">${s}</g>`;
+}
+let FANIM=[], fRAF=0;
+function flyOnStep(ev){
+  const now=performance.now(), y=S.y/10;
+  if(ev.flap) FANIM.push({k:"puff",x:FBX/10-4,y:y+3,born:now,dur:350});
+  if(ev.passed&&ev.scoreGain) FANIM.push({k:"pop",x:FBX/10,y:y-8,txt:"+"+(ev.plus5?ev.scoreGain-5:ev.scoreGain),col:"#fff",born:now,dur:650});
+  if(ev.coin){ FANIM.push({k:"burst",x:FBX/10,y,col:"#ffd84d",born:now,dur:500}); if(ev.plus5) FANIM.push({k:"pop",x:FBX/10+4,y:y-10,txt:"+5",col:"#ffd84d",born:now,dur:750}); }
+  if(ev.hitPipe&&(ev.over||ev.lifeLost)){ FANIM.push({k:"burst",x:FBX/10,y,col:"#ff5a5a",born:now,dur:500}); FANIM.push({k:"shake",born:now,dur:350}); }
+  if(ev.landed&&ev.over) FANIM.push({k:"burst",x:FBX/10,y:y+3,col:"#c9b79c",born:now,dur:500});
+}
+function flyAnimSVG(a, now){
+  const p=Math.min(1,(now-a.born)/a.dur), e=1-Math.pow(1-p,2);
+  if(a.k==="puff") return [[-2,1],[-3,-1],[-1,2]].map(([dx,dy])=>`<circle cx="${a.x+dx*(1+e*2)}" cy="${a.y+dy+e*2}" r="${(1+e*1.5).toFixed(2)}" fill="#fff" opacity="${(.6*(1-p)).toFixed(2)}"/>`).join("");
+  if(a.k==="pop") return `<text x="${a.x}" y="${(a.y-8*e).toFixed(2)}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="6" fill="${a.col}" stroke="#1d1b3a" stroke-width=".8" paint-order="stroke" opacity="${(1-p*p).toFixed(2)}">${a.txt}</text>`;
+  if(a.k==="burst"){ let s=""; for(let i=0;i<8;i++){ const an=i*Math.PI/4+p, r=3+9*e; s+=`<circle cx="${(a.x+r*Math.cos(an)).toFixed(2)}" cy="${(a.y+r*Math.sin(an)).toFixed(2)}" r="${(1.4*(1-p)+.3).toFixed(2)}" fill="${a.col}"/>`; } return s; }
+  return "";
+}
+function flyDrawFg(now){
+  const fg=$("#ffg"); if(!fg) return;
+  const f = timer ? Math.max(0,Math.min(1,(now-lastStepAt)/interval())) : 1;
+  const st = LV.mode==="design" ? {y:520,py:520,vy:0,pipes:[{x:1150,gy:420,gap:FGAP,coin:null},{x:1910,gy:640,gap:FGAP,coin:null}],speed:0,score:0,lives:3} : S;
+  const ghost=!rules.some(r=>r.when==="hit_pipe"&&r.do.length);
+  let s="";
+  for(const p of st.pipes){ const x=(p.x+st.speed*(1-f))/10; s+=flyPipeSVG(D.arena, x, p.gy/10, p.gap/10, ghost && LV.mode!=="design");
+    if(p.coin&&!p.coin.taken) s+=flyCoinSVG(x+FPW/20, p.coin.y/10, now); }
+  const y=(st.py+(st.y-st.py)*f)/10, wing = (st.vy<-10) || Math.floor(now/140)%2===0 ? 1 : 0;
+  s+=flyCharSVG(D.char, FBX/10, y, flyTilt(st.vy), wing);
+  for(const a of FANIM) s+=flyAnimSVG(a, now); FANIM=FANIM.filter(a=>now-a.born<a.dur);
+  if(LV.n>=4 && LV.mode!=="design") s+=`<text x="100" y="14" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="11" fill="#fff" stroke="#1d1b3a" stroke-width="1.4" paint-order="stroke">${st.score}</text>`;
+  if(LV.useLives) for(let i=0;i<3;i++) s+=`<g transform="translate(${6+i*8} 5) scale(.21)" opacity="${i<st.lives?1:.25}">${SYMBOLS_HEART}</g>`;
+  fg.innerHTML=s;
+  const sh=FANIM.find(a=>a.k==="shake"); $("#board").style.transform = sh ? `translate(${(Math.sin(now/22)*2*(1-(now-sh.born)/sh.dur)).toFixed(2)}px,0)` : "";
+}
+function flyLoop(){ fRAF=0; if(P.key!=="fly") return; flyDrawFg(performance.now()); if(timer||FANIM.length) fRAF=requestAnimationFrame(flyLoop); }
+function flyKick(){ if(!fRAF && !QA) fRAF=requestAnimationFrame(flyLoop); }
+function flyRenderBoard(){
+  const b=$("#board"), key="fly:"+D.arena;
+  if(!$("#ffg") || b.dataset.ar!==key){ b.setAttribute("viewBox","0 0 200 110"); b.innerHTML=`<g id="fbg">${flyArenaSVG(D.arena)}</g><g id="ffg"></g>`; b.dataset.ar=key; }
+  flyDrawFg(performance.now()); flyKick();
+  $("#dScore").textContent=S.score; $("#dTitle").textContent=D.name||"הציפור שלי";
+}
+function flyRenderMem(first, prev={}){
+  const lv=LV, items=[["גובה",Math.round((FGROUND-FBR-S.y)/10),prev.h,'<i style="background:#0b6e7c"></i>'],["מהירות",-S.vy,prev.v,'<i style="background:#b05a00"></i>'],["נקודות",S.score,prev.score,'<i style="background:#a34f00"></i>'],
+    ...(lv.useLives?[["לבבות",S.lives,prev.lives,'<i style="background:#e0435b"></i>']]:[]),["קצב",S.speed,prev.speed,'<i style="background:#1666b0"></i>']].filter(([n])=>LV.n>=(P.memFrom[n]||1));
+  $("#mem").innerHTML=items.map(([n,v,o,dot])=>{ const ch=!first&&o!==undefined&&o!==v&&n!=="גובה";
+    return `<div class="mt ${ch?"hl":""}"><span class="n">${dot}${n}</span><span class="v"><b>${v}</b>${ch?`<small>היה ${o}</small>`:""}</span></div>`; }).join("");
+}
+function flyRenderDesign(){
+  $("#designArea").innerHTML=`<div class="dcard">
+    <label class="label" for="dname">שם המשחק</label><input id="dname" maxlength="20" value="${esc(D.name)}">
+    <span class="label">העולם</span><div class="arenas">${Object.entries(FLY_ARENAS).map(([k,a])=>`<button class="arena" type="button" data-arena="${k}" aria-pressed="${D.arena===k}"><svg viewBox="0 0 200 110" aria-hidden="true">${flyArenaSVG(k).replace(/fsky_/g,"fskyc_")+flyPipeSVG(k,120,45,42)+flyCharSVG(D.char,50,52,0,1)}</svg><span>${a.he}</span></button>`).join("")}</div>
+    <span class="label">הדמות</span><div class="chips">${Object.entries(FLY_CHARS).map(([k,c])=>`<button class="chip charchip" type="button" data-char="${k}" aria-pressed="${D.char===k}" aria-label="${c.he}"><svg viewBox="-8 -9 16 16" width="44" height="44" aria-hidden="true">${flyCharSVG(k,0,0,0,1)}</svg><small>${c.he}</small></button>`).join("")}</div>
+  </div>`;
+  $("#dname").onchange=e=>{ if(e.target.value.trim()){ ST.picked.name=true; renderGoals(); } };
+  $("#dname").onkeydown=e=>{ if(e.key==="Enter") e.target.blur(); };
+  $("#dname").oninput=e=>{ D.name=e.target.value; ST.picked.name=true; $("#dTitle").textContent=D.name||"הציפור שלי"; renderGoals(); renderCode(); };
+}
+function flyTap(force){
+  if(P.key!=="fly") return;
+  if(!timer && !force){ say("לחץ ״הרץ״ קודם, ואז גע בלוח כדי לקפוץ."); return; }
+  if(S.queue.length<2) S.queue.push("tap");
+}
+$("#board").addEventListener("pointerdown",e=>{ if(P.key!=="fly"||LV.mode==="design") return; e.preventDefault(); flyTap(); });
+document.addEventListener("keydown",e=>{ if(P.key!=="fly"||(e.target.tagName==="INPUT")) return; if(e.key===" "||e.key==="ArrowUp"){ e.preventDefault(); flyTap(); } });
+function flyStartDemo(){
+  clearInterval(demoT); let g=flyNewState(null,11), last=performance.now(); const rs=withIds(FLY_SOL[6]()), lv=FLY_LEVELS[5];
+  $("#ldemo").setAttribute("viewBox","0 0 200 110"); $("#ldemo").innerHTML=flyArenaSVG(D.arena).replace(/fsky_/g,"fskyl_")+`<g id="ldfg"></g>`;
+  const draw=()=>{ const now=performance.now(), f=Math.min(1,(now-last)/50); let s="";
+    for(const p of g.pipes){ const x=(p.x+g.speed*(1-f))/10; s+=flyPipeSVG(D.arena,x,p.gy/10,p.gap/10); if(p.coin&&!p.coin.taken) s+=flyCoinSVG(x+FPW/20,p.coin.y/10,now); }
+    s+=flyCharSVG(D.char,FBX/10,(g.py+(g.y-g.py)*f)/10,flyTilt(g.vy),Math.floor(now/140)%2); const el=$("#ldfg"); if(el) el.innerHTML=s; };
+  draw(); if(matchMedia("(prefers-reduced-motion: reduce)").matches || QA) return;
+  demoT=setInterval(()=>{ if($("#home").hidden){ clearInterval(demoT); return; } P_FLY_STEP(g,rs,lv); last=performance.now(); if(g.over||g.won) g=flyNewState(null,g.seed+1); },50);
+  const loop=()=>{ if($("#home").hidden||P.key!=="fly") return; draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+}
+function P_FLY_STEP(g,rs,lv){ flyEngineStep(g,rs,lv,flyPolicyInput("flyer",g,g.steps)); }
 
 /* ---------- board ---------- */
 $("#axx").innerHTML=Array.from({length:W},(_,i)=>`<span>${i}</span>`).join("");
@@ -1997,7 +2431,10 @@ const MENU_ART={
     <circle class="mdot" cx="95" cy="25" r="3.2" fill="#ffd84d"/><circle class="mdot" cx="25" cy="55" r="3.2" fill="#ff5fa2" style="animation-delay:.4s"/><circle class="mdot" cx="65" cy="65" r="3.2" fill="#4cc3ff" style="animation-delay:.8s"/>
     <path class="sseg" d="M15 15H95V35H25V55H105V65H15V15" fill="none" stroke="#3ddc84" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="70 250"/></svg>`,
   whack:`<svg class="mart" viewBox="0 0 120 80" aria-hidden="true"><rect y="48" width="120" height="32" fill="#2f6b3f"/>${[24,60,96].map((x,i)=>`<clipPath id="mh${i}"><rect x="${x-14}" y="20" width="28" height="36"/></clipPath><ellipse cx="${x}" cy="56" rx="14" ry="5" fill="#1a1208"/><g clip-path="url(#mh${i})"><g class="mmole" style="animation-delay:${i*.5}s"><ellipse cx="${x}" cy="46" rx="10" ry="12" fill="#8b5a2b"/><circle cx="${x-3.5}" cy="42" r="1.6" fill="#1a1208"/><circle cx="${x+3.5}" cy="42" r="1.6" fill="#1a1208"/><ellipse cx="${x}" cy="47" rx="2.6" ry="2" fill="#ff8fb1"/></g></g>`).join("")}</svg>`};
-const MENU_COL={snake:["#157a55","#0f0c29"], whack:["#8b5a2b","#24402e"]};
+MENU_ART.fly=`<svg class="mart" viewBox="0 0 120 80" aria-hidden="true"><defs><linearGradient id="mfsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fc4f5"/><stop offset="1" stop-color="#c9efff"/></linearGradient></defs><rect width="120" height="80" fill="url(#mfsky)"/>
+  <g class="mpipe"><rect x="70" y="0" width="14" height="24" fill="#4caf50"/><rect x="68" y="20" width="18" height="5" rx="1" fill="#4caf50" stroke="#2e7d32" stroke-width=".6"/><rect x="70" y="52" width="14" height="20" fill="#4caf50"/><rect x="68" y="50" width="18" height="5" rx="1" fill="#4caf50" stroke="#2e7d32" stroke-width=".6"/><circle cx="77" cy="38" r="3.5" fill="#ffd84d" stroke="#b07800" stroke-width=".7"/></g>
+  <rect y="72" width="120" height="8" fill="#c98a4b"/><rect y="72" width="120" height="2" fill="#7cc35a"/><g class="mbird"><g transform="translate(36 38) scale(1.6)"><ellipse rx="5" ry="4.2" fill="#ffc93c" stroke="#c98a00" stroke-width=".5"/><path d="M4.2 -.4l3.4 1-3.4 1.2z" fill="#ff7a2a"/><circle cx="2.4" cy="-1.6" r="1.4" fill="#fff"/><circle cx="2.8" cy="-1.5" r=".7" fill="#1d1b3a"/><path d="M-2.5 -.5q-3 -4 -5 -2.5q1.5 2.5 5 3z" fill="#f0a500"/></g></g></svg>`;
+const MENU_COL={snake:["#157a55","#0f0c29"], whack:["#8b5a2b","#24402e"], fly:["#1f8fd6","#0b3a5e"]};
 function projDone(k){ const pp=PROJECTS[k]; return pp===P?DONE:(pp.sess?pp.sess.DONE:new Set()); }
 function showMenu(){
   stop(); clearInterval(demoT); $("#home").hidden=true; $("#menu").hidden=false;
@@ -2082,6 +2519,31 @@ const INTROS={
     if(t>2500){ cx.fillStyle=`rgba(10,8,30,${Math.min(.55,(t-2500)/900)})`; cx.fillRect(0,0,W,H); }
     introTitle(cx,W,H,t,PROJECTS.snake.he,"#3ddc84");
   },
+  // a bird jumps through a stream of pipes that comes faster and faster, grabbing coins; then the title
+  fly(cx,W,H,t,dt,st){
+    const U=H/110, gw=18*U, gap=44*U, bx=W*.28;
+    if(!st.pipes){ st.pipes=[]; st.parts=[]; st.pops=[]; st.score=0; st.y=H*.45; st.vy=0; st.next=W*.55; st.wing=0; }
+    const spd=(0.28+t/9000)*U*dt;
+    st.next-=spd; if(st.next<=0 && t<3200){ const gy=H*.25+Math.random()*H*.45; st.pipes.push({x:W+gw,gy,passed:false,coin:Math.random()<.6}); st.next=Math.max(W*.22,W*.42-t/20); }
+    for(const p of st.pipes) p.x-=spd; st.pipes=st.pipes.filter(p=>p.x>-gw*2);
+    const nx=st.pipes.find(p=>p.x+gw>bx-6*U), target=nx?nx.gy:H*.45;
+    st.vy+=.0021*U*dt*dt/16; if(st.y>target+4*U && st.vy>=0){ st.vy=-.55*U*dt/16*1.6; st.wing=160; introBurst(st,bx-5*U,st.y+3*U,"#ffffff",3); }
+    st.vy=Math.min(st.vy,1.2*U*dt/16*1.6); st.y+=st.vy; st.wing=Math.max(0,st.wing-dt);
+    for(const p of st.pipes){ if(!p.passed && p.x+gw<bx){ p.passed=true; st.score++; st.pops.push({x:bx,y:st.y-10*U,text:"+1",size:26,life:1}); }
+      if(p.coin && Math.abs(p.x+gw/2-bx)<5*U && Math.abs(p.gy-st.y)<9*U){ p.coin=false; st.score+=5; introBurst(st,bx,st.y,"#ffd84d",16); st.pops.push({x:bx+20,y:st.y-14*U,text:"+5",size:30,life:1}); } }
+    const g=cx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#3aa8e8"); g.addColorStop(1,"#c9efff"); cx.fillStyle=g; cx.fillRect(0,0,W,H);
+    cx.fillStyle="rgba(255,255,255,.8)"; for(let i=0;i<5;i++){ const x=((i*W/4.3)-(t*.03*U))%(W+200); cx.beginPath(); cx.ellipse((x+W+200)%(W+200)-100,H*(.12+i%3*.1),40*U/4,12*U/4,0,0,7); cx.fill(); }
+    for(const p of st.pipes){ cx.fillStyle="#4caf50"; cx.fillRect(p.x,0,gw,p.gy-gap/2); cx.fillRect(p.x,p.gy+gap/2,gw,H); cx.fillStyle="#2e7d32"; cx.fillRect(p.x-1.5*U,p.gy-gap/2-4.5*U,gw+3*U,4.5*U); cx.fillRect(p.x-1.5*U,p.gy+gap/2,gw+3*U,4.5*U);
+      if(p.coin){ cx.fillStyle="#ffd84d"; cx.beginPath(); cx.arc(p.x+gw/2,p.gy,3.6*U,0,7); cx.fill(); cx.strokeStyle="#b07800"; cx.lineWidth=.7*U; cx.stroke(); } }
+    cx.fillStyle="#c98a4b"; cx.fillRect(0,H-8*U,W,8*U); cx.fillStyle="#7cc35a"; cx.fillRect(0,H-8*U,W,2*U);
+    cx.save(); cx.translate(bx,st.y); cx.rotate(Math.max(-.4,Math.min(.7,st.vy/(U*2)))); cx.scale(U*1.4,U*1.4);
+    cx.fillStyle="#ffc93c"; cx.beginPath(); cx.ellipse(0,0,5,4.2,0,0,7); cx.fill(); cx.fillStyle="#ff7a2a"; cx.beginPath(); cx.moveTo(4.2,-.4); cx.lineTo(7.6,.6); cx.lineTo(4.2,1.8); cx.fill();
+    cx.fillStyle="#fff"; cx.beginPath(); cx.arc(2.4,-1.6,1.4,0,7); cx.fill(); cx.fillStyle="#1d1b3a"; cx.beginPath(); cx.arc(2.8,-1.5,.7,0,7); cx.fill();
+    cx.fillStyle="#f0a500"; cx.beginPath(); if(st.wing>0){ cx.moveTo(-2.5,-.5); cx.quadraticCurveTo(-5.5,-4.5,-7.5,-3); cx.quadraticCurveTo(-6,-.5,-2.5,0); } else { cx.moveTo(-2.5,.5); cx.quadraticCurveTo(-5.5,4,-7.5,2.5); cx.quadraticCurveTo(-6,0,-2.5,0); } cx.fill(); cx.restore();
+    introParts(cx,st,dt,.15); introScore(cx,W,st,"#1f8fd6");
+    if(t>2500){ cx.fillStyle=`rgba(11,58,94,${Math.min(.55,(t-2500)/900)})`; cx.fillRect(0,0,W,H); }
+    introTitle(cx,W,H,t,PROJECTS.fly.he,"#ffd84d");
+  },
   // moles pop all over the screen, a hammer whacks them faster and faster; the last whack shakes the screen
   whack(cx,W,H,t,dt,st){
     const cols=W>900?6:4, rows=3, cw=W/cols, ch=H/(rows+.6), R=Math.min(cw,ch)*.3;
@@ -2157,7 +2619,7 @@ function canFinish(lv, S0, st0, rr){
   for(const plan of P.plans){
     let S=cloneS(S0), st=cloneST(st0);
     for(const pol of plan){
-      for(let i=1;i<=400&&!S.over&&!S.won;i++){ const inp = policyInput(pol,S,i);
+      for(let i=1;i<=(P.finishSteps||400)&&!S.over&&!S.won;i++){ const inp = policyInput(pol,S,i);
         addStats(st,S,engineStep(S,rr,lv,inp),"manual"); if(allDone(st)) return true; }
       if(!S.over&&!S.won) break;      // still running: restarting would not be fair
       S=newState(null, seedOf(++games));   // the game ended: a new one is what a kid does
@@ -2207,11 +2669,20 @@ function whUiDesignTest(ok,tag){
   $("#resetAll").click(); document.querySelector(`[data-char="${D.char}"]`).click(); ok(goalsDone()[2], tag+" C9 picking the current character ticks the goal");
   $("#resetAll").click(); const i0=$("#dname"); i0.value="  "; i0.dispatchEvent(new Event("input",{bubbles:true})); ok(!goalsDone()[0], tag+" C9 an empty name does not count");
 }
+function flyUiDesignTest(ok,tag){
+  for(const k of Object.keys(FLY_ARENAS)){ $("#resetAll").click(); document.querySelector(`[data-arena="${k}"]`).click(); ok(D.arena===k && goalsDone()[1], tag+` C9 world '${k}' ticks the goal`); }
+  for(const k of Object.keys(FLY_CHARS)){ $("#resetAll").click(); document.querySelector(`[data-char="${k}"]`).click(); ok(D.char===k && goalsDone()[2], tag+` C9 character '${k}' ticks the goal`); }
+  for(const nm of ["הציפור שלי","x"]){ $("#resetAll").click(); const i=$("#dname"); i.value=nm; i.dispatchEvent(new Event("input",{bubbles:true})); ok(goalsDone()[0], tag+` C9 name '${nm}' ticks the goal`); }
+  $("#resetAll").click(); $("#dname").dispatchEvent(new Event("change",{bubbles:true})); ok(goalsDone()[0], tag+" C9 keeping the current name ticks the goal");
+  $("#resetAll").click(); document.querySelector(`[data-arena="${D.arena}"]`).click(); ok(goalsDone()[1], tag+" C9 picking the current world ticks the goal");
+  $("#resetAll").click(); document.querySelector(`[data-char="${D.char}"]`).click(); ok(goalsDone()[2], tag+" C9 picking the current character ticks the goal");
+  $("#resetAll").click(); const i0=$("#dname"); i0.value="  "; i0.dispatchEvent(new Event("input",{bubbles:true})); ok(!goalsDone()[0], tag+" C9 an empty name does not count");
+}
 function selftest(){
   QA=true;
   const out=[], fail=[]; let PK=""; const ok=(c,msg)=>{ msg=PK+msg; out.push((c?"PASS ":"FAIL ")+msg); if(!c) fail.push(msg); };
   const errs=[]; window.addEventListener("error",e=>errs.push(e.message));
-  for(const pk of ["snake","whack"]){ useProject(pk); resetSession(); D=P.design0(); PK=`{${pk}} `;
+  for(const pk of P_ORDER){ useProject(pk); resetSession(); D=P.design0(); PK=`{${pk}} `;
     try{ projectQA(ok); }catch(e){ ok(false,"exception: "+e.message+" @ "+((e.stack||"").split("\n")[1]||"")); } }
   PK="";
   // landing and switching projects
@@ -2418,6 +2889,13 @@ function projectQA(ok){
     { const m={id:9,hole:0,kind:"mole",segs:[{s:"up",n:14}],si:0,sl:14,upAge:0,age:0}; ok(moleHeight(m,0)<moleHeight(m,0.5) && moleHeight(m,0.5)<moleHeight({...m,sl:13},0.5), "AN1 a mole rises smoothly between steps (not in jumps)");
       const p={id:9,hole:0,kind:"peek",segs:[{s:"peek",n:10}],si:0,sl:5,upAge:0,age:0}; ok(moleHeight(p,0)<=0.45+1e-9 && moleHeight(p,0)>0.2, "AN1 a peeker only comes half out"); }
   }
+  // FA2 fair flight: at the slowest and the fastest pace, with the widest and the narrowest gap, a player who aims for each gap passes 40 pipes without touching one
+  if(P.key==="fly") for(const [pace,gap] of [[FPACE,FGAP],[FMAXPACE,FGAP],[FMAXPACE,FMINGAP]]){ let hits=0, short=0;
+    const rr=withIds([R("tap","flap"),R("every_step","gravity")]);
+    for(let g=0;g<6;g++){ const S0=newState(null,seedOf(700+g)); S0.speed=pace; S0.gap=gap; let passed=0;
+      for(let i=0;i<6000&&passed<40;i++){ const ev=engineStep(S0,rr,{pipes:true,coins:true},policyInput("flyer",S0,i)); if(ev.passed) passed+=ev.passed; if(ev.hitPipe) hits++; }
+      if(passed<40) short++; }
+    ok(hits===0 && short===0, `FA2 pace ${pace}, gap ${gap/10}: a player who aims passes 40 pipes in 6 of 6 games (${hits} touches)`); }
   // FA1 fair speed: at every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react
   if(P.key==="whack") for(const [t,v] of Object.entries(TIERS)){ const fastest=Math.round(v.min*0.8); ok(fastest>v.react, `FA1 ${t}: the fastest mole stays ${fastest/10} s, a kid needs ${v.react/10} s to react`); }
   // IC1 every trigger, action and phase has its icon
@@ -2539,14 +3017,15 @@ function projectQA(ok){
     QA=qa0; resetSession(); }
 }
 
-{ const m=location.hash.match(/^#lv=(\d)$/), w=location.hash.match(/^#w=(\d)$/);
-  useProject(m?"snake":"whack"); if(m) { P.sess=null; }
-  openLevel(LEVELS[m?+m[1]-1 : w?+w[1]-1 : (LEVELS.find(l=>!DONE.has(l.n))||LEVELS[LEVELS.length-1]).n-1], false, !location.hash); if(!location.hash) showMenu();
+{ const m=location.hash.match(/^#lv=(\d)$/), w=location.hash.match(/^#w=(\d)$/), fl=location.hash.match(/^#f=(\d)$/);
+  useProject(m?"snake":fl?"fly":"whack"); if(m) { P.sess=null; }
+  openLevel(LEVELS[m?+m[1]-1 : w?+w[1]-1 : fl?+fl[1]-1 : (LEVELS.find(l=>!DONE.has(l.n))||LEVELS[LEVELS.length-1]).n-1], false, !location.hash); if(!location.hash) showMenu();
   const im=location.hash.match(/^#intro=(\w+)(?:@(\d+))?$/); if(im && PROJECTS[im[1]]){ showMenu();
     if(im[2]){ const cv=$("#introCv"); $("#intro").hidden=false; cv.width=innerWidth; cv.height=innerHeight; introSim(im[1], cv.getContext("2d"), innerWidth, innerHeight, +im[2]); }
     else goGame(im[1]); } }   /* #intro=snake plays that game's intro */
 /* ---------- parity (go-live plan A2): every mission's solution, the taps it got and its state fingerprints; the device must match */
-function stateKey(S){ return P.key==="snake"
+function stateKey(S){ if(P.key==="fly") return `${S.y}|${S.vy}|${S.score}|${S.lives}|${S.speed}|${S.gap}|${S.nextPipe}|${S.lastGy}|${S.ground?1:0}${S.air}|${S.over?1:0}${S.won?1:0}|${S.steps}|${S.pipes.map(p=>`${p.x},${p.gy},${p.gap},${p.passed?1:0}${p.hit?1:0}${p.coin?(p.coin.taken?"t":"c"):"n"}`).join(";")}`;
+  return P.key==="snake"
   ? `${S.snake.map(c=>c[0]+","+c[1]).join(";")}|${S.food[0]},${S.food[1]}|${S.score}|${S.speed}|${S.grow}|${S.dir}|${S.next}|${S.over?1:0}${S.won?1:0}|${S.steps}`
   : `${S.score}|${S.lives}|${S.elapsed}|${S.bonus}|${S.upSteps}|${S.gap}|${S.nextPop}|${S.over?1:0}${S.won?1:0}|${S.moles.map(m=>`${m.hole}${m.kind[0]}${m.si}.${m.sl}.${m.upAge}`).join(";")}`; }
 function parityCases(){
@@ -2555,13 +3034,13 @@ function parityCases(){
     for(const lv of LEVELS){ if(lv.mode==="design"||!lv.solution) continue;
       LV=lv; D=P.design0(); if(lv.solDesign) Object.assign(D, lv.solDesign); D.name="בדיקת התאמה";   /* its own name: the test never touches a kid's game on the device */
       const rs=withIds(lv.solution()).filter(r=>!(lv.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned));
-      const seed=1000+lv.n, f=buildGameFile(rs, D, seed), run=(lv.qa&&lv.qa.runs&&lv.qa.runs[0])||{policy:pk==="snake"?"careful":"tapper"};
-      const S0=newState(D.arena, seed), N=pk==="snake"?300:400, hashes=[]; let inputs="";
+      const seed=1000+lv.n, f=buildGameFile(rs, D, seed), run=(lv.qa&&lv.qa.runs&&lv.qa.runs[0])||{policy:pk==="snake"?"careful":pk==="fly"?"flyer":"tapper"};
+      const S0=newState(D.arena, seed), N=pk==="snake"?300:pk==="fly"?800:400, hashes=[]; let inputs="";
       S=S0; for(let i=1;i<=N;i++){ let inp=null; if(!S0.over&&!S0.won){ try{ inp=policyInput(run.policy,S0,i,run.script); }catch(e){ inp=null; } }
-        if(pk==="snake") inputs+= inp?inp[0]:"."; else inputs+= inp!=null?String.fromCharCode(97+inp):".";
+        if(pk==="snake") inputs+= inp?inp[0]:"."; else if(pk==="fly") inputs+= inp?"t":"."; else inputs+= inp!=null?String.fromCharCode(97+inp):".";
         engineStep(S0, rs, lv, inp); if(i%EV===0) hashes.push(fnv(stateKey(S0))); }
       out.cases.push({pk, n:lv.n, file:f, inputs, every:EV, hashes, score:S0.score, over:S0.over, won:S0.won, key:stateKey(S0)}); }
-    const last=LEVELS[LEVELS.length-1]; LV=last; D=P.design0(); if(last.solDesign) Object.assign(D,last.solDesign); D.name= pk==="snake"?"הנחש של ביטי":"החפרפרות של ביטי";
+    const last=LEVELS[LEVELS.length-1]; LV=last; D=P.design0(); if(last.solDesign) Object.assign(D,last.solDesign); D.name= pk==="snake"?"הנחש של ביטי":pk==="fly"?"הציפור של ביטי":"החפרפרות של ביטי";
     out.samples.push(withImages(buildGameFile(withIds(last.solution()).filter(r=>!(last.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)), D, 77+last.n))); }
   return out;
 }
