@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dumps the platform's parity cases (#parity) to a JSON file. Usage: bash kids-lab/tools/parity_dump.sh out.json
+# Dumps the platform's parity cases (#parity) to a JSON file. Usage: bash tools/parity_dump.sh out.json
 HERE="$(cd "$(dirname "$0")" && pwd)"; PAGE="$HERE/../platform/index.html"; OUT="$1"; TMP="$(dirname "$OUT")"
 "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --no-first-run --user-data-dir="$TMP/pprof-$RANDOM" --window-size=1366,900 --virtual-time-budget=60000 --dump-dom "file:///$(cygpath -m "$PAGE")#parity" > "$TMP/parity_dom.html" 2>/dev/null
 PYTHONIOENCODING=utf-8 python - "$TMP/parity_dom.html" "$OUT" <<'PY'

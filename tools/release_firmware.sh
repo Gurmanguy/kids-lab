@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the device player and puts it on the flashing page (kids-lab/flash/), so anyone can update a screen from the browser.
-# Usage: bash kids-lab/tools/release_firmware.sh     then commit and push: GitHub Pages serves it within a minute or two.
+# Builds the device player and puts it on the flashing page (flash/), so anyone can update a screen from the browser.
+# Usage: bash tools/release_firmware.sh     then commit and push: GitHub Pages serves it within a minute or two.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; KL="$HERE/.."; OUT="$KL/flash"; B="${TMPDIR:-/tmp}/player-release"
 CLI="$LOCALAPPDATA/arduino-cli/arduino-cli.exe"
@@ -22,4 +22,4 @@ cat > "$OUT/manifest.json" <<JSON
   ]}]
 }
 JSON
-echo "release $VER ready in kids-lab/flash/ - commit and push"
+echo "release $VER ready in flash/ - commit and push"

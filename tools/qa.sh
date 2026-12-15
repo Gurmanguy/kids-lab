@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Kids Lab QA: syntax pre-check, then the platform's self-test (#selftest) in headless Edge at 1366x900.
-# Usage: bash kids-lab/tools/qa.sh [out-dir]   -> prints the report's first line; the full report is in <out-dir>/qa.txt
+# Usage: bash tools/qa.sh [out-dir]   -> prints the report's first line; the full report is in <out-dir>/qa.txt
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; PAGE="$HERE/../platform/index.html"
 OUT="${1:-${TMPDIR:-/tmp}/kidslab-qa}"; mkdir -p "$OUT"

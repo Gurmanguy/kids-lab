@@ -1,6 +1,6 @@
 """Generates device/player/art.h from the platform's own drawings (platform/index.html#art), so the device shows the same art.
 Arena backgrounds (800x440): 256-color palette + 1 byte per pixel. Obstacles and foods (40x40): RGB565 + 8-bit alpha.
-Usage: python kids-lab/device/tools/make_art.py   (needs Microsoft Edge)"""
+Usage: python device/tools/make_art.py   (needs Microsoft Edge)"""
 import base64, html, json, os, re, subprocess, sys, tempfile
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); PAGE = os.path.abspath(os.path.join(HERE, "..", "..", "platform", "index.html"))

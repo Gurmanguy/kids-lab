@@ -2,7 +2,7 @@
 
 **What the audience should see:** a kid builds a game with rules, sends it to a real screen in one click, and every change to a rule shows up on the screen a second later.
 
-Platform: `kids-lab/platform/index.html` in **Chrome or Edge** (Web Serial does not work in Safari or Firefox).
+Platform: `platform/index.html` in **Chrome or Edge** (Web Serial does not work in Safari or Firefox).
 Direct links: `#w=6` = Whack-a-Mole mission 6 · `#lv=6` = Snake mission 6 · `?dark` = dark mode.
 
 ---

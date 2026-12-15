@@ -2,8 +2,8 @@
 For every mission of both projects: send the platform's game file over USB (put / chunk / done, as the platform does),
 then ask the device to run it with the same taps ("sim") and compare its state fingerprints with the platform's.
 The test deletes its games from the device at the end.
-Usage: python kids-lab/tools/device_test.py parity.json [COM3] [repeats]
-  parity.json comes from: bash kids-lab/tools/parity_dump.sh parity.json
+Usage: python tools/device_test.py parity.json [COM3] [repeats]
+  parity.json comes from: bash tools/parity_dump.sh parity.json
 """
 import base64, json, sys, time, zlib
 import serial

@@ -126,6 +126,6 @@ A freeze is a git tag on a version where the full QA passes. **Run the QA right 
 
 ## Device tests (with the screen connected)
 Run after any change to an engine, the game file or the USB protocol, on top of the platform QA:
-1. `bash kids-lab/tools/parity_dump.sh parity.json`: the platform runs every mission's solution and records the taps and a state fingerprint every 25 steps.
-2. `python kids-lab/tools/device_test.py parity.json COM3 1`: **D-PAR** each mission is sent over USB and run on the device with the same taps; every fingerprint must match.
-3. `python kids-lab/tools/device_test.py parity.json COM3 20`: **D-USB** every mission is sent 20 times in a row with no failure.
+1. `bash tools/parity_dump.sh parity.json`: the platform runs every mission's solution and records the taps and a state fingerprint every 25 steps.
+2. `python tools/device_test.py parity.json COM3 1`: **D-PAR** each mission is sent over USB and run on the device with the same taps; every fingerprint must match.
+3. `python tools/device_test.py parity.json COM3 20`: **D-USB** every mission is sent 20 times in a row with no failure.
