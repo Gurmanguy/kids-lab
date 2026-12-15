@@ -1095,7 +1095,7 @@ function whEngineStep(S, rules, lvl, input){
     if(--m.sl>0) continue;
     m.si++;
     if(m.si>=m.segs.length){ S.moles=S.moles.filter(x=>x!==m);
-      if(m.kind!=="bomb" && m.kind!=="peek" && m.upAge>0){ ev.away++; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_away",ev,lvl); if(end()) return ev; } continue; }
+      if(m.kind==="mole" && m.upAge>0){ ev.away++; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_away",ev,lvl); if(end()) return ev; } continue; }
     m.sl=m.segs[m.si].n;
     if(m.segs[m.si].s==="up"){ ev.popped=m.kind; S.ctx=m; fire(S,rules,"moles",r=>r.when==="mole_up",ev,lvl); if(end()) return ev; }
   }
@@ -1122,6 +1122,7 @@ function whAddStats(ST, S, ev, mode){
   if(ev.win){ ST.rounds++; ST.wins++; ST.winAt=S.score; ST.winN=ev.winN; }
   if(ev.timeUp) ST.timeUpScore=Math.max(ST.timeUpScore||0,S.score);
   if(ev.timeUp && S.lives>0) ST.survived=(ST.survived||0)+1;
+  if(S.speed>1) ST.fastScore=Math.max(ST.fastScore||0,S.score);
   if(ev.faster) ST.fasters++; if(ev.msg) ST.msgs++; if(ev.timeAdd) ST.timeAdds++; if(ev.ownFired) ST.ownFired++;
   ST.maxScore=Math.max(ST.maxScore,S.score);
 }
@@ -1224,13 +1225,13 @@ const WH_LEVELS=[
 
  { n:7, st:2, title:"יותר מהר", mode:"manual", useTime:true, useLives:true, specials:true, peekers:true, doublePeek:true,
    concept:"לולאה של זמן: כל כמה שניות קורה אותו דבר שוב. כך המשחק נהיה קשה יותר לאט לאט.",
-   intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ונסה לשרוד עד הסוף.",
+   intro:"קל מדי! תן לחפרפרות להאיץ כל 10 שניות, ונסה להגיע ל-15 נקודות כשהן מהירות.",
    predict:{q:"מה יקרה אחרי 10 שניות?",opts:[{t:"החפרפרות יאיצו",id:"fast"},{t:"לא יקרה כלום",id:"none"}],right:"none",
             check:ST=>ST.fasters?"fast":"none", policy:"tapper", steps:150},
    hint:"גרור ״כל 10 שניות״ ל״הזמן״, ולתוכו ״חפרפרות מהירות יותר״.",
-   win:"שרדת משחק שמאיץ לבד! לולאת זמן עושה אותו מאתגר.",
+   win:"15 נקודות במשחק שמאיץ לבד! לולאת זמן עושה אותו מאתגר.",
    phases:["tap","moles","time","check"], palette:{when:["every_n"],do:["faster","message"]}, newIds:["every_n","faster"],
-   goals:[{t:"החפרפרות מהירות יותר",test:ST=>ST.fasters>=1},{t:"שרדת עד סוף הזמן",test:ST=>ST.survived>=1}],
+   goals:[{t:"החפרפרות מהירות יותר",test:ST=>ST.fasters>=1},{t:"15 נקודות במשחק שמאיץ",test:ST=>ST.fastScore>=15}],
    nudges:[{when:(ev)=>ev.peekTap,t:"מציץ כפול! הוא מציץ פעמיים, ורק אז יוצא. חכה לו."}],
    qa:{runs:Array(4).fill({policy:"tapper",steps:700})} },
 
@@ -1763,7 +1764,7 @@ function moleHeight(m, f){
   const n=seg.n, done=n-m.sl+f, remain=m.sl-f, ramp=seg.s==="peek"?Math.min(1.5,n/2):1.5, top=seg.s==="peek"?0.45:1;
   let e=Math.max(0,Math.min(1, done/ramp, remain/ramp+0.15)); e=1-Math.pow(1-e,3); return top*e;
 }
-const holeClips=()=>`<defs>${[...Array(WC*WRW).keys()].map(i=>{ const [cx,cy]=holeXY(i); return `<clipPath id="hc${i}"><rect x="${cx-14}" y="${cy-34}" width="28" height="${34+1.2}"/></clipPath>`; }).join("")}</defs>`;
+const holeClips=()=>`<defs>${[...Array(WC*WRW).keys()].map(i=>{ const [cx,cy]=holeXY(i); return `<clipPath id="hc${i}"><rect x="${cx-14}" y="${cy-34}" width="28" height="34"/><ellipse cx="${cx}" cy="${cy}" rx="10" ry="3.9"/></clipPath>`; }).join("")}</defs>`;
 function molesSVG(st, ch, f, now){
   let s=""; for(const m of st.moles){ const [cx,cy]=holeXY(m.hole), h=moleHeight(m,f); if(h<=0.02) continue;
     const look = m.kind==="peek"||segNow(m).s==="peek" ? Math.sin(now/220+m.id)*0.7 : 0;
@@ -2422,6 +2423,13 @@ function projectQA(ok){
   // FC1 fair chance: when the game places things at random, every place gets its turn
   if(P.key==="whack"){ const S0=newState(null,seedOf(3)); for(let i=0;i<3000;i++) engineStep(S0,[],LEVELS[1],null); const c=Object.values(S0.popCount||{});
     ok(c.length===WC*WRW && Math.max(...c)<=3*Math.min(...c), `FC1 every hole gets moles, none more than 3x another (${c.join(",")})`); }
+  // BN1 a bonus that gets away is only a missed bonus: "a mole runs away" is for moles, so a gold one never costs a heart
+  if(P.key==="whack"){ const S0=newState(null,seedOf(1)); S0.nextPop=999; S0.moles=[{id:91,hole:4,kind:"gold",segs:[{s:"up",n:9}],si:0,sl:1,upAge:3,age:3}];
+    const ev=engineStep(S0,withIds([R("mole_away","life_sub")]),LEVELS[5],null); ok(S0.lives===3 && !ev.away, "BN1 a gold mole that gets away does not fire \"a mole runs away\" (no heart lost)"); }
+  // MH1 a mole comes up out of its hole: what is drawn of it reaches inside the hole's dark opening, not only above its rim
+  if(P.key==="whack"){ const d=document.createElement("div"); d.innerHTML=`<svg>${holeClips()}</svg>`;
+    const bad=[...Array(WC*WRW).keys()].filter(i=>{ const [cx,cy]=holeXY(i), cp=d.querySelector("#hc"+i); return !cp || ![...cp.children].some(e=>e.tagName==="ellipse" && +e.getAttribute("cx")===cx && +e.getAttribute("cy")===cy); });
+    ok(bad.length===0, "MH1 every hole's mole is drawn into the hole's opening"+(bad.length?" (holes "+bad.join(",")+")":"")); }
   // UI smoke: open every mission, press every button, drag, remove, numbers, reset
   for(const lv of LEVELS){
     const tag=`L${lv.n} UI:`;

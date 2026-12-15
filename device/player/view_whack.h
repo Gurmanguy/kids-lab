@@ -3,7 +3,7 @@
 #pragma once
 #include "whack_eng.h"
 
-static const int CW = 200, CH = 146, REGX = 20, RW = 160, RH = 146, HOLEY = 103, CLIPY = 109;   // the hole center and the clip line, from the platform (21 and 22.2 units)
+static const int CW = 200, CH = 146, REGX = 20, RW = 160, RH = 146, HOLEY = 103;   // the hole center, from the platform (21 units); figures are drawn above it and inside the hole opening below it
 static const uint16_t KEY = 0xF81F;
 static const uint32_t DIZZY = 380, SINK = 150;
 static Game *WHG = nullptr; static WState WS; static uint32_t wSeed = 1, wLast = 0, wEndAt = 0; static int wQ[4], wQn = 0; static bool wStarted = false, wEndShown = false;
@@ -20,10 +20,13 @@ static void wBg(uint16_t *b, int bw, int bh, int sx0, int sy0, int arena) {   //
     for (int x = 0; x < bw; x++) { int bx = (sx0 + x) >> 1; if (bx > 399) bx = 399; b[y * bw + x] = A.pal[row[bx]]; } }
 }
 // a platform picture with soft edges, scaled (sx, sy) around its anchor (ax, ay), which lands on (px, py); only rows above clipY
-static void wImg(uint16_t *b, int bw, int bh, const ArtImg &I, float ax, float ay, float px, float py, float sx, float sy, int clipY) {
+// below clipY it draws only inside the ellipse (ecx, clipY, erx, ery) when erx > 0: a figure comes up out of the hole's opening (as the platform)
+static void wImg(uint16_t *b, int bw, int bh, const ArtImg &I, float ax, float ay, float px, float py, float sx, float sy, int clipY, float ecx = 0, float erx = 0, float ery = 0) {
   int x0 = (int)floorf(px - ax * sx), x1 = (int)ceilf(px + (I.w - ax) * sx), y0 = (int)floorf(py - ay * sy), y1 = (int)ceilf(py + (I.h - ay) * sy);
-  for (int y = std::max(0, y0); y < std::min(std::min(bh, clipY), y1); y++) { int iy = (int)((y + .5f - py) / sy + ay); if (iy < 0 || iy >= I.h) continue;
-    for (int x = std::max(0, x0); x < std::min(bw, x1); x++) { int ix = (int)((x + .5f - px) / sx + ax); if (ix < 0 || ix >= I.w) continue; int k = iy * I.w + ix; b[y * bw + x] = blend565(b[y * bw + x], I.c[k], I.a[k]); } }
+  int yEnd = erx > 0 ? std::min(bh, (int)ceilf(clipY + ery)) : std::min(bh, clipY);
+  for (int y = std::max(0, y0); y < std::min(yEnd, y1); y++) { int iy = (int)((y + .5f - py) / sy + ay); if (iy < 0 || iy >= I.h) continue;
+    float ey = y >= clipY ? (y + .5f - clipY) / ery : 0, ew = y >= clipY ? erx * sqrtf(std::max(0.0f, 1 - ey * ey)) : 1e9f;
+    for (int x = std::max(0, x0); x < std::min(bw, x1); x++) { if (fabsf(x + .5f - ecx) > ew) continue; int ix = (int)((x + .5f - px) / sx + ax); if (ix < 0 || ix >= I.w) continue; int k = iy * I.w + ix; b[y * bw + x] = blend565(b[y * bw + x], I.c[k], I.a[k]); } }
 }
 static const ArtImg &wFig(int kind, int ch) { return kind == K_BOMB ? ART_WFIG[6] : kind == K_GOLD ? ART_WFIG[3 + ch] : ART_WFIG[ch]; }
 static const int HW = 96, HHT = 96, PVX = 84, PVY = 70; static const float HANG[3] = {32, 0, 38};
@@ -54,7 +57,7 @@ static void wDrawCell(int i, uint32_t now) {
   bool dizzy = v.hitKind && v.hitKind <= 2 && ht < DIZZY + SINK;
   if (v.h > 0.01f) {
     float sx = 1, sy = 1; if (dizzy && ht < 160) { float k = sinf(ht / 160.0f * PI); sx = 1 + 0.3f * k; sy = 1 - 0.45f * k; }   // the platform's squash
-    wImg(cb, RW, RH, wFig(v.kind, WHG->wchar), WAX, WAY, 80, HOLEY + (1 - v.h) * WAY, sx, sy, CLIPY);
+    wImg(cb, RW, RH, wFig(v.kind, WHG->wchar), WAX, WAY, 80, HOLEY + (1 - v.h) * WAY, sx, sy, HOLEY, 80, 10 * 4.8889f, 3.9f * 4.8889f);
   }
   if (dizzy) for (int k = 0; k < 3; k++) { float a = ht / 110.0f + k * 2.094f; bStar(cb, RW, RH, 80 + 34 * cosf(a), top + 6 + 9 * sinf(a), 7, k == 1 ? INK : YEL); }
   if (v.hitKind == 3 && ht < 480) { float e = easeO(ht / 480.0f); bCirc(cb, RW, RH, 80, HOLEY - 30, 15 + 68 * e * (1 - e * .3f), C(0xff8a3d)); bCirc(cb, RW, RH, 80, HOLEY - 30, 10 + 40 * e * (1 - e * .4f), C(0xffd84d)); }   // the bomb goes off (as the platform)

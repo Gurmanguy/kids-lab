@@ -81,7 +81,7 @@ static WEv wStep(WState &S, int input) {
     if (--m.sl > 0) continue;
     m.si++;
     if (m.si >= m.nseg) { wRemove(S, snap[q]);
-      if (m.kind != K_BOMB && m.kind != K_PEEK && m.upAge > 0) { ev.away++; S.ctx = snap[q]; wFire(S, 1, [&](const Rule &r) { return r.when == WW_AWAY; }, ev); if (end()) return ev; }
+      if (m.kind == K_MOLE && m.upAge > 0) { ev.away++; S.ctx = snap[q]; wFire(S, 1, [&](const Rule &r) { return r.when == WW_AWAY; }, ev); if (end()) return ev; }
       m.si = m.nseg - 1; continue; }
     m.sl = m.segn[m.si];
     if (m.seg[m.si] == SEG_UP) { S.ctx = snap[q]; wFire(S, 1, [&](const Rule &r) { return r.when == WW_UP; }, ev); if (end()) return ev; }
