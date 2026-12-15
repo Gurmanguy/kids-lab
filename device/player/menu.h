@@ -70,6 +70,13 @@ static void drawCard(int slot, const Game &g, bool high) {
   if (tagId.length() && tagId == g.id) { const HImg &t = tagUpdated ? H_UPDATED : H_NEW; int tw = t.w + 20, th = t.h + 6; for (int i = 0; i < tw * th; i++) buf[i] = bg;
     bRound(buf, tw, th, 0, 0, tw, th, th / 2, YEL); blitBits(buf, tw, th, 10, 3, t.w, t.h, t.d, 1, C(0x1f1b45)); lcd->drawBitmap(x + CARDW - tw - 10, y + 10 + 0, tw, th, (const uint8_t *)buf); }
 }
+static const int MGX = 24, MGY = 18, MGW = 140, MGH = 42;
+static void drawManageBtn() {   // top-left of the menu: opens the list of all games (with delete)
+  uint16_t bg0 = C(0x15123a); for (int i = 0; i < MGW * MGH; i++) buf[i] = bg0; bRound(buf, MGW, MGH, 0, 0, MGW, MGH, 12, PANEL2);
+  for (int k = 0; k < 3; k++) { bRect(buf, MGW, MGH, 16, 12 + k * 8, 4, 4, MUTED); bRect(buf, MGW, MGH, 24, 13 + k * 8, 18, 2, MUTED); }
+  blitBits(buf, MGW, MGH, 52, (MGH - H_MANAGE.h) / 2, H_MANAGE.w, H_MANAGE.h, H_MANAGE.d, 1, INK);
+  lcd->drawBitmap(MGX, MGY, MGW, MGH, (const uint8_t *)buf);
+}
 static void drawMenu() {
   fillRect(0, 0, W, H, C(0x15123a));
   drawH(H_MENU, W / 2, 26, INK, C(0x15123a));
@@ -81,7 +88,7 @@ static void drawMenu() {
     lcd->drawBitmap(cx, CARDY + CARDH / 2 - 20, w, h, (const uint8_t *)buf); };
   if (mFirst + 3 < nItems) chev(4, true); if (mFirst > 0) chev(W - 28, false);
   if (!nItems) { drawH(H_EMPTY, W / 2, 180, INK, C(0x15123a)); drawH(H_EMPTY2, W / 2, 250, MUTED, C(0x15123a)); return; }
-  drawBits(W - 30 - H_HOLD.w, 444, H_HOLD.w, H_HOLD.h, H_HOLD.d, 1, C(0x8a86c0), C(0x15123a));   // how to delete
+  drawManageBtn();
   // how many games, in a pill next to the title: "<n> משחקים" (or "משחק אחד"); the number on the right, as Hebrew reads
   { char s[8]; snprintf(s, sizeof s, "%d", nItems); const HImg &wd = nItems == 1 ? H_GAME1 : H_GAMES; bool num = nItems != 1;
     int nw = num ? textW(s, 3) : 0, pw = wd.w + (num ? nw + 12 : 0) + 34, ph = 38, bg0 = C(0x15123a);
@@ -105,6 +112,7 @@ static void openGame(const char *id) {
 // ---------- delete: a long press on a card asks first
 static int mConfirm = -1;   // the item being asked about, -1 = no question on the screen
 static const int DLX = 170, DLY = 110, DLW = 460, DLH = 260;
+static void backFromConfirm();
 static void drawConfirm() {
   const Game &g = items[mConfirm];
   fillRect(DLX - 4, DLY - 4, DLW + 8, DLH + 8, C(0x3a3478)); fillRect(DLX, DLY, DLW, DLH, PANEL);
@@ -117,12 +125,35 @@ static void drawConfirm() {
 static void menuAskDelete(int item) { if (item < 0 || item >= nItems) return; mConfirm = item; mAutoAt = 0; mHigh = ""; drawConfirm(); }
 static void confirmTap(int x, int y) {
   int by = DLY + DLH - 90; bool inRow = y >= by && y < by + 64;
-  if (inRow && x >= DLX + DLW - 210 && x < DLX + DLW - 30) { String id = items[mConfirm].id; mConfirm = -1; deleteGame(id); mFirst = std::max(0, std::min(mFirst, std::max(0, nItems - 3))); drawMenu(); return; }
-  if ((inRow && x >= DLX + 30 && x < DLX + 210) || x < DLX || x > DLX + DLW || y < DLY || y > DLY + DLH) { mConfirm = -1; drawMenu(); }
+  if (inRow && x >= DLX + DLW - 210 && x < DLX + DLW - 30) { String id = items[mConfirm].id; mConfirm = -1; deleteGame(id); mFirst = std::max(0, std::min(mFirst, std::max(0, nItems - 3))); backFromConfirm(); return; }
+  if ((inRow && x >= DLX + 30 && x < DLX + 210) || x < DLX || x > DLX + DLW || y < DLY || y > DLY + DLH) { mConfirm = -1; backFromConfirm(); }
 }
 static int cardAt(int x, int y) { if (y < CARDY || y > CARDY + CARDH) return -1; for (int s = 0; s < 3; s++) { int cx = cardX(s); if (x >= cx && x < cx + CARDW && mFirst + s < nItems) return mFirst + s; } return -1; }
+// ---------- the list of all games: name, project, a red trash button (asks first)
+static int lFirst = 0; static const int LROW = 66, LTOP = 60, LROWS = 6;
+static void drawList() {
+  uint16_t bg0 = C(0x15123a); fillRect(0, 0, W, H, bg0); drawHomeBtn(bg0); drawH(H_LIST, W / 2, 12, INK, bg0);
+  if (!nItems) { drawH(H_EMPTY, W / 2, 200, MUTED, bg0); return; }
+  for (int r = 0; r < LROWS; r++) { int i = lFirst + r; if (i >= nItems) break; const Game &g = items[i]; int y = LTOP + r * LROW;
+    fillRect(24, y, W - 48, LROW - 8, PANEL2);
+    if (g.title.d) { float sc = std::min(1.0f, std::min(460.0f / g.title.w, 40.0f / g.title.h)); int tw = (int)(g.title.w * sc); drawBits(W - 44 - tw, y + 8, g.title.w, g.title.h, g.title.d, sc, INK, PANEL2, 0, 42); }
+    drawH(g.snake ? H_SNAKE : H_WHACK, 230, y + 16, MUTED, PANEL2, 90);
+    { int w = 70, h = 46; for (int k = 0; k < w * h; k++) buf[k] = PANEL2; bRound(buf, w, h, 0, 0, w, h, 12, C(0xd64545));   // trash can
+      bRect(buf, w, h, 24, 10, 22, 4, INK); bRect(buf, w, h, 31, 6, 8, 4, INK); bRect(buf, w, h, 26, 16, 18, 22, INK); for (int k = 0; k < 3; k++) bRect(buf, w, h, 29 + k * 5, 19, 2, 16, C(0xd64545));
+      lcd->drawBitmap(40, y + 6, w, h, (const uint8_t *)buf); } }
+  if (lFirst > 0 || lFirst + LROWS < nItems) { char s[16]; snprintf(s, sizeof s, "%d-%d / %d", lFirst + 1, std::min(nItems, lFirst + LROWS), nItems); drawText(W / 2 - 80, 456, s, 2, MUTED, bg0, 160); }
+}
+static void openList() { screen = SC_LIST; mConfirm = -1; mAutoAt = 0; mHigh = ""; lFirst = std::max(0, std::min(lFirst, std::max(0, nItems - LROWS))); drawList(); }
+static void listScroll(int d) { int nf = std::max(0, std::min(lFirst + d * 3, std::max(0, nItems - LROWS))); if (nf != lFirst) { lFirst = nf; drawList(); } }
+static void listTap(int x, int y) {
+  if (homeHit(x, y)) { openMenu(nullptr); return; }
+  int r = (y - LTOP) / LROW; if (y < LTOP || r >= LROWS) return; int i = lFirst + r; if (i >= nItems) return;
+  if (x >= 30 && x < 120) { mConfirm = i; drawConfirm(); }   // the trash button (a generous target)
+}
+static void backFromConfirm() { if (screen == SC_LIST) { lFirst = std::max(0, std::min(lFirst, std::max(0, nItems - LROWS))); drawList(); } else drawMenu(); }
 static void menuScroll(int d) { int nf = std::max(0, std::min(mFirst + d, std::max(0, nItems - 3))); if (nf != mFirst) { mFirst = nf; mAutoAt = 0; drawMenu(); } }
 static void menuTap(int x, int y) {
+  if (x >= MGX && x < MGX + MGW && y >= MGY - 8 && y < MGY + MGH + 8) { openList(); return; }
   if (y < CARDY || y > CARDY + CARDH) return;
   for (int s = 0; s < 3; s++) { int cx = cardX(s); if (x >= cx && x < cx + CARDW && mFirst + s < nItems) { openGame(items[mFirst + s].id); return; } }
 }

@@ -11,7 +11,7 @@ static void onPress(int x, int y, bool first) {
     if (homeHit(x, y)) { openMenu(current ? current->id : nullptr); return; }
     if (current && current->snake) { if (first) snakeTap(); }
     else whackTap(x, y);
-  } else if (screen == SC_MENU) { if (mConfirm >= 0) { if (first) confirmTap(x, y); tLong = true; return; } if (mAutoAt) { mAutoAt = 0; } if (first) { tDownAt = millis(); tCard = cardAt(x, y); tLong = false; } }
+  } else if (screen == SC_MENU || screen == SC_LIST) { if (mConfirm >= 0) { if (first) confirmTap(x, y); tLong = true; return; } tLong = false; if (mAutoAt) { mAutoAt = 0; } }
   else if (screen == SC_GOT) { tagId = gotId; openGame(gotId.c_str()); }
 }
 static void onMove(int x, int y) {
@@ -19,8 +19,10 @@ static void onMove(int x, int y) {
   if (screen == SC_PLAY && current && current->snake) {
     if (abs(dx) > 28 || abs(dy) > 28) { snakeSwipe(abs(dx) > abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP)); tsx = x; tsy = y; }
   } else if (screen == SC_MENU && !tScrolled && abs(dx) > 50 && abs(dx) > abs(dy)) { tScrolled = true; menuScroll(dx > 0 ? 1 : -1); }
+  else if (screen == SC_LIST && !tScrolled && abs(dy) > 50 && abs(dy) > abs(dx)) { tScrolled = true; listScroll(dy < 0 ? 1 : -1); }
 }
 static void onRelease() {
+  if (screen == SC_LIST && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 24 && abs(tly - tsy) < 24) { listTap(tsx, tsy); return; }
   if (screen == SC_MENU && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) {
     if (mHigh.length() && mAutoAt == 0) { /* the kid stopped the auto-open: a tap opens what they pick */ }
     menuTap(tsx, tsy);
@@ -29,11 +31,10 @@ static void onRelease() {
 static void pollTouch() {
   if (!touch->readRawData(-1, -1, 0)) return;
   TouchPoint p[5]; int n = touch->getPoints(p, 5); if (n < 0) n = 0;
-  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU) break; }
+  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU && screen != SC_LIST) break; }
   else if (n > 0) { tlx = p[0].x; tly = p[0].y; onMove(p[0].x, p[0].y); }
   if (n == 0 && tPrev > 0) onRelease();
-  // a long press on a card (about 1 s, the finger still) asks to delete it
-  if (n > 0 && screen == SC_MENU && mConfirm < 0 && !tLong && !tScrolled && tCard >= 0 && millis() - tDownAt > 900 && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) { tLong = true; menuAskDelete(tCard); }
+
   tPrev = n;
 }
 
@@ -65,6 +66,7 @@ void loop() {
   switch (screen) {
     case SC_PLAY: if (current && current->snake) snakeTick(); else whackTick(); break;
     case SC_MENU: menuTick(); break;
+    case SC_LIST: break;
     default: screensTick(); break;
   }
 }
