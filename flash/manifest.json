@@ -1,6 +1,6 @@
 {
   "name": "סדנת הבונים · המסך",
-  "version": "2026-12-15 · de8ac53",
+  "version": "2026-12-16 · 0fbe48e",
   "new_install_prompt_erase": false,
   "builds": [{ "chipFamily": "ESP32-S3", "parts": [
     { "path": "bootloader.bin", "offset": 0 },
