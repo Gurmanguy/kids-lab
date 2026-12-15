@@ -9,7 +9,7 @@ static int tPrev = 0, tsx = 0, tsy = 0, tlx = 0, tly = 0; static bool tScrolled 
 static Screen tScreen = SC_MENU;   // the screen the touch started on: a touch never acts on the screen it opened (⌂ used to land on "ניהול")
 static void onPress(int x, int y, bool first) {
   if (screen == SC_PLAY) {
-    if (homeHit(x, y)) { openMenu(current ? current->id : nullptr); return; }
+    if (homeHit(x, y)) { openMenu(nullptr); return; }
     if (current && current->snake) { if (first) snakeTap(); }
     else whackTap(x, y);
   } else if (screen == SC_MENU || screen == SC_LIST) { if (mConfirm >= 0) { if (first) confirmTap(x, y); tLong = true; return; } tLong = false; if (mAutoAt) { mAutoAt = 0; } }

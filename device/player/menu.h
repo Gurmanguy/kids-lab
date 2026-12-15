@@ -38,7 +38,7 @@ static Game *findItem(const char *id) { for (int i = 0; i < nItems; i++) if (!st
 
 // ---------- menu
 static const int CARDW = 230, CARDH = 330, GAP = 22, CARDY = 92;
-static int mFirst = 0; static String mHigh = ""; static uint32_t mAutoAt = 0, mPulseAt = 0; static bool mPulse = false;
+static int mFirst = 0; static String mHigh = ""; static uint32_t mAutoAt = 0, mPulseAt = 0, mHighUntil = 0; static bool mPulse = false;
 static int cardX(int slot) { return W - 33 - CARDW - slot * (CARDW + GAP); }
 static void miniSnake(const Game &g) {
   const int bw = 200, bh = 110, t = 10;
@@ -98,7 +98,7 @@ static void drawMenu() {
     lcd->drawBitmap(W - pw - 28, 20, pw, ph, (const uint8_t *)buf); }
 }
 static void openMenu(const char *highlightId) {
-  screen = SC_MENU; mHigh = highlightId ? highlightId : ""; mAutoAt = highlightId ? millis() + 2000 : 0;
+  screen = SC_MENU; mHigh = highlightId ? highlightId : ""; mAutoAt = 0; mHighUntil = highlightId ? millis() + 3000 : 0;   // the menu never opens a game by itself
   if (highlightId) { for (int i = 0; i < nItems; i++) if (!strcmp(items[i].id, highlightId)) { mFirst = std::max(0, std::min(i, nItems - 3)); break; } }
   mFirst = std::max(0, std::min(mFirst, std::max(0, nItems - 3)));
   drawMenu();
@@ -162,7 +162,7 @@ static void menuTick() {
   if (mHigh.length() && now - mPulseAt > 300) { mPulseAt = now; mPulse = !mPulse;
     for (int s = 0; s < 3; s++) { int i = mFirst + s; if (i < nItems && mHigh == items[i].id) { int x = cardX(s); uint16_t c = mPulse ? YEL : C(0xfff4c4);
       fillRect(x, CARDY, CARDW, 5, c); fillRect(x, CARDY + CARDH - 5, CARDW, 5, c); fillRect(x, CARDY, 5, CARDH, c); fillRect(x + CARDW - 5, CARDY, 5, CARDH, c); } } }
-  if (mAutoAt && now >= mAutoAt) { String id = mHigh; mAutoAt = 0; openGame(id.c_str()); }
+  if (mHigh.length() && now > mHighUntil) { mHigh = ""; drawMenu(); }   // the new card glows for 3 s, then the menu rests
 }
 
 // ---------- receive screens
