@@ -26,7 +26,7 @@ static void cmdSim(JsonDocument &q) {
 static void handle(const char *ln, int n) {
   JsonDocument q; if (deserializeJson(q, ln, n)) { err("invalid"); return; }
   const char *t = q["t"] | "";
-  if (!strcmp(t, "hello")) { JsonDocument d; d["t"] = "hello"; d["device"] = "waveshare-s3-lcd5-800x480"; d["profile"] = 1; d["fw"] = FW;
+  if (!strcmp(t, "hello")) { JsonDocument d; d["t"] = "hello"; d["device"] = "waveshare-s3-lcd5-800x480"; d["profile"] = 1; d["fw"] = FW; d["version"] = FW_VERSION;
     d["formats"].to<JsonArray>().add(1); JsonObject tp = d["templates"].to<JsonObject>(); tp["snake"] = 1; tp["whack"] = 1;
     d["games"] = nItems; d["free"] = MAXG - nItems; d["sd"] = sdOk; reply(d); return; }
   if (!strcmp(t, "list")) { JsonDocument d; d["t"] = "list"; JsonArray a = d["games"].to<JsonArray>(); for (int i = 0; i < nItems; i++) { JsonObject o = a.add<JsonObject>(); o["id"] = items[i].id; o["template"] = items[i].snake ? "snake" : "whack"; } reply(d); return; }

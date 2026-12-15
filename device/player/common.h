@@ -8,6 +8,7 @@
 #include <algorithm>
 #include "font5x7.h"
 #include "heb.h"
+#include "version.h"
 
 using namespace esp_panel::board;
 using namespace esp_panel::drivers;

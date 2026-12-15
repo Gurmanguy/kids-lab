@@ -80,6 +80,7 @@ static void drawManageBtn() {   // top-left of the menu: opens the list of all g
 static void drawMenu() {
   fillRect(0, 0, W, H, C(0x15123a));
   drawH(H_MENU, W / 2, 26, INK, C(0x15123a));
+  drawText(24, 452, FW_VERSION, 2, C(0x6a6698), C(0x15123a));   // the version, to compare with the flashing page
   if (!sdOk) { drawH(H_NOSD, W / 2, 170, RED, C(0x15123a)); drawH(H_NOSD2, W / 2, 240, MUTED, C(0x15123a)); return; }
   for (int s = 0; s < 3; s++) { int i = mFirst + s; if (i >= nItems) break; drawCard(s, items[i], mHigh.length() && mHigh == items[i].id); }
   // more cards on either side: small chevrons

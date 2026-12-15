@@ -4,6 +4,12 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; KL="$HERE/.."; OUT="$KL/flash"; B="${TMPDIR:-/tmp}/player-release"
 CLI="$LOCALAPPDATA/arduino-cli/arduino-cli.exe"
+# the version the screen shows in its menu = the one the flashing page shows (date + the commit it was built from)
+VER_SHORT="$(date +%Y-%m-%d) $(git -C "$KL" rev-parse --short HEAD)"
+printf '// Written by tools/release_firmware.sh: the version shown in the menu and on the flashing page.
+#pragma once
+#define FW_VERSION "%s"
+' "$VER_SHORT" > "$KL/device/player/version.h"
 FQBN="esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,CDCOnBoot=cdc"
 "$CLI" compile -b "$FQBN" --build-path "$B" "$(cygpath -w "$KL/device/player" 2>/dev/null || echo "$KL/device/player")" | grep -E "Sketch uses|error" || true
 cp "$B/player.ino.bootloader.bin" "$OUT/bootloader.bin"; cp "$B/player.ino.partitions.bin" "$OUT/partitions.bin"
