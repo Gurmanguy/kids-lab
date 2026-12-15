@@ -18,6 +18,9 @@ static void cmdSim(JsonDocument &q) {
   if (g->snake) { const Game *keep = SG; SG = g; static SState S; sNew(S, g->seed);
     for (int i = 1; i <= n; i++) { char c = in[i - 1]; int inp = c == 'u' ? UP : c == 'd' ? DOWN : c == 'l' ? LEFT : c == 'r' ? RIGHT : -1; sStep(S, inp); if (i % every == 0) hs.add(fnv(sKey(S).c_str())); }
     d["score"] = S.score; d["key"] = sKey(S); SG = keep; }
+  else if (g->tpl == T_FLY) { const Game *keep = FG; FG = g; static FState S; fNew(S, g->seed);
+    for (int i = 1; i <= n; i++) { fStep(S, in[i - 1] == 't'); if (i % every == 0) hs.add(fnv(fKey(S).c_str())); }
+    d["score"] = S.score; d["key"] = fKey(S); FG = keep; }
   else { const Game *keep = WG; WG = g; static WState S; wNew(S, g->seed);
     for (int i = 1; i <= n; i++) { char c = in[i - 1]; int inp = (c >= 'a' && c < 'a' + WHOLES) ? c - 'a' : -1; wStep(S, inp); if (i % every == 0) hs.add(fnv(wKey(S).c_str())); }
     d["score"] = S.score; d["key"] = wKey(S); WG = keep; }
@@ -27,9 +30,9 @@ static void handle(const char *ln, int n) {
   JsonDocument q; if (deserializeJson(q, ln, n)) { err("invalid"); return; }
   const char *t = q["t"] | "";
   if (!strcmp(t, "hello")) { JsonDocument d; d["t"] = "hello"; d["device"] = "waveshare-s3-lcd5-800x480"; d["profile"] = 1; d["fw"] = FW; d["version"] = FW_VERSION;
-    d["formats"].to<JsonArray>().add(1); JsonObject tp = d["templates"].to<JsonObject>(); tp["snake"] = 1; tp["whack"] = 1;
+    d["formats"].to<JsonArray>().add(1); JsonObject tp = d["templates"].to<JsonObject>(); tp["snake"] = 1; tp["whack"] = 1; tp["fly"] = 1;
     d["games"] = nItems; d["free"] = MAXG - nItems; d["sd"] = sdOk; reply(d); return; }
-  if (!strcmp(t, "list")) { JsonDocument d; d["t"] = "list"; JsonArray a = d["games"].to<JsonArray>(); for (int i = 0; i < nItems; i++) { JsonObject o = a.add<JsonObject>(); o["id"] = items[i].id; o["template"] = items[i].snake ? "snake" : "whack"; } reply(d); return; }
+  if (!strcmp(t, "list")) { JsonDocument d; d["t"] = "list"; JsonArray a = d["games"].to<JsonArray>(); for (int i = 0; i < nItems; i++) { JsonObject o = a.add<JsonObject>(); o["id"] = items[i].id; o["template"] = items[i].snake ? "snake" : items[i].tpl == T_FLY ? "fly" : "whack"; } reply(d); return; }
   if (!strcmp(t, "put")) {
     const char *id = q["id"] | ""; int size = q["size"] | 0;
     if (!sdOk) { err("busy"); return; }

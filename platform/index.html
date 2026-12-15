@@ -2194,11 +2194,13 @@ function flyArenaSVG(k){
   for(let x=2;x<200;x+=9) s+=`<path d="M${x} 104l3 3" stroke="${A_.ground}" stroke-width=".8" opacity=".6"/>`;
   return flyCache[k]=s;
 }
+// a pipe's body (y..y+h) and its cap (4.5 units tall), its left side at x; the device gets both as pictures (#art)
+const flyPipeBody=(A_,x,y,h)=>{ const w=FPW/10; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${A_.pipe}"/><rect x="${x+1.5}" y="${y}" width="2.5" height="${h}" fill="${A_.pipeL}" opacity=".7"/><rect x="${x+w-3}" y="${y}" width="3" height="${h}" fill="${A_.pipeD}" opacity=".6"/>`; };
+const flyPipeCap=(A_,x,y)=>{ const w=FPW/10, cap=4.5; return `<rect x="${x-1.5}" y="${y}" width="${w+3}" height="${cap}" rx="1" fill="${A_.pipe}" stroke="${A_.pipeD}" stroke-width=".6"/><rect x="${x}" y="${y+.8}" width="2.5" height="${cap-1.6}" fill="${A_.pipeL}" opacity=".7"/>`; };
 // a pipe pair at x (units) with its gap centre gy and gap size (units)
 function flyPipeSVG(k, x, gy, gap, ghost){
   const A_=FLY_ARENAS[k], w=FPW/10, top=gy-gap/2, bot=gy+gap/2, cap=4.5, o=ghost?` opacity=".4"`:"";
-  const body=(y,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${A_.pipe}"/><rect x="${x+1.5}" y="${y}" width="2.5" height="${h}" fill="${A_.pipeL}" opacity=".7"/><rect x="${x+w-3}" y="${y}" width="3" height="${h}" fill="${A_.pipeD}" opacity=".6"/>`;
-  const capR=y=>`<rect x="${x-1.5}" y="${y}" width="${w+3}" height="${cap}" rx="1" fill="${A_.pipe}" stroke="${A_.pipeD}" stroke-width=".6"/><rect x="${x}" y="${y+.8}" width="2.5" height="${cap-1.6}" fill="${A_.pipeL}" opacity=".7"/>`;
+  const body=(y,h)=>flyPipeBody(A_,x,y,h), capR=y=>flyPipeCap(A_,x,y);
   return `<g${o}>${body(0,top)}${capR(top-cap)}${body(bot,100-bot)}${capR(bot)}</g>`;
 }
 function flyCoinSVG(cx, cy, now){ const sq=Math.abs(Math.cos((now||0)/260)); return `<g transform="translate(${cx} ${cy}) scale(${(.35+.65*sq).toFixed(2)} 1)"><circle r="3.6" fill="#ffd84d" stroke="#b07800" stroke-width=".7"/><path d="M0 -1.8l.6 1.2 1.3.2-1 .9.3 1.3-1.2-.7-1.2.7.3-1.3-1-.9 1.3-.2z" fill="#b07800"/></g>`; }
@@ -3063,6 +3065,12 @@ async function artExport(){
     const A_=WH_ARENAS[k]; out.wh.hole[k]=await shotBox(`<ellipse cx="15" cy="21" rx="11.5" ry="4.8" fill="${A_.rim}"/><ellipse cx="15" cy="21" rx="10" ry="3.9" fill="${A_.hole}"/>`, 3, 16, 24, 10); }
   for(const ch of Object.keys(CHARS)){ out.wh.fig[ch]=await shotBox(charSVG(ch,"mole",15,21,{now:0}),3,2,24,21); out.wh.fig[ch+"_gold"]=await shotBox(charSVG(ch,"gold",15,21,{now:0}),3,2,24,21); }
   out.wh.fig.bomb=await shotBox(charSVG("mole","bomb",15,21,{now:0}),3,2,24,21);
+  // the jumping bird: the world 400x220 (shown doubled), and at 4 px per unit: a pipe body row and cap (21 units wide, the body from 1.5), the coin, each character (2 wings, level; the device turns it)
+  out.fl={bg:{}, body:{}, cap:{}, chr:{}};
+  for(const k of Object.keys(FLY_ARENAS)){ out.fl.bg[k]=await shot(flyArenaSVG(k).replace(/fsky_/g,"fskyx_"), 200, 110, 400, 220);
+    out.fl.body[k]=await shot(flyPipeBody(FLY_ARENAS[k],1.5,0,1), 21, 1, 84, 4); out.fl.cap[k]=await shot(flyPipeCap(FLY_ARENAS[k],1.5,.3), 21, 5, 84, 20); }
+  out.fl.coin=await shot(flyCoinSVG(5,5,0), 10, 10, 40, 40);
+  for(const ch of Object.keys(FLY_CHARS)) for(const w of [0,1]) out.fl.chr[ch+w]=await shot(flyCharSVG(ch,8,8,0,w), 16, 16, 64, 64);
   return out;
 }
 if(location.hash==="#art") setTimeout(async()=>{ const pre=document.createElement("pre"); pre.id="artOut"; try{ pre.textContent=JSON.stringify(await artExport()); }catch(e){ pre.textContent="ART CRASH "+(e&&e.stack||e); } document.body.appendChild(pre); }, 50);

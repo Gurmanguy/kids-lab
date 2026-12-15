@@ -2,6 +2,7 @@
 #pragma once
 #include "view_snake.h"
 #include "view_whack.h"
+#include "view_fly.h"
 
 // ---------- storage: /games/<id>.json, /games/order.txt (newest first)
 static const int MAXG = 50;
@@ -57,14 +58,23 @@ static void miniWhack(const Game &g) {   // the board at 1/4 size, from the plat
     wImg(scratch, bw, bh, ART_WHOLE[g.warena & 3], 12 * 4.8889f, 5 * 4.8889f, cx, cy, .25f, .25f, bh);
     if (i % 5 == 1) wImg(scratch, bw, bh, ART_WFIG[g.wchar], WAX, WAY, cx, cy, .25f, .25f, (int)(cy + 1.5f)); }
 }
+static void miniFly(const Game &g) {   // the world at 1/4 size, a pipe and the character, from the platform's art
+  const int bw = 200, bh = 110; const ArtRle &A = ART_FBG[g.farena & 3];
+  for (int y = 0; y < bh; y++) { const uint8_t *r = A.rle + A.row[std::min(219, y * 2)], *e = A.rle + A.row[std::min(219, y * 2) + 1]; int x = 0;
+    for (; r < e; r += 2) for (int k = 0; k < r[0]; k++, x++) if (!(x & 1) && x / 2 < bw) scratch[y * bw + x / 2] = A.pal[r[1]]; }
+  const ArtImg &BD = ART_FBODY[g.farena & 3], &CP = ART_FCAP[g.farena & 3];
+  for (int y = 0; y < 100; y++) { bool cap = (y >= 28 && y < 33) || (y >= 68 && y < 73); if (y >= 33 && y < 68) continue;
+    for (int x = 0; x < 21; x++) { const ArtImg &I = cap ? CP : BD; int k = (cap ? 10 : 1) * I.w + x * 4; if (I.a[k] > 128) scratch[y * bw + 120 + x] = I.c[k]; } }
+  fImg(scratch, bw, bh, 0, 0, ART_FCHR[(g.fchar % 3) * 2 + 1], 32, 32, 50, 52, .3f, 0);
+}
 static void drawCard(int slot, const Game &g, bool high) {
   int x = cardX(slot), y = CARDY; uint16_t bg = PANEL2;
   fillRect(x, y, CARDW, CARDH, high ? YEL : C(0x3a3478)); fillRect(x + 5, y + 5, CARDW - 10, CARDH - 10, bg);
-  if (g.snake) miniSnake(g); else miniWhack(g);
+  if (g.snake) miniSnake(g); else if (g.tpl == T_FLY) miniFly(g); else miniWhack(g);
   lcd->drawBitmap(x + 15, y + 15, 200, 110, (const uint8_t *)scratch);
   if (g.title.d) { float sc = std::min(1.0f, std::min(200.0f / g.title.w, 44.0f / g.title.h)); drawBits(x + 15, y + 140, g.title.w, g.title.h, g.title.d, sc, INK, bg, 200, 48); }
-  drawH(g.snake ? H_SNAKE : H_WHACK, x + CARDW / 2, y + 200, MUTED, bg);
-  { int bw = 120, bh = 56; for (int i = 0; i < bw * bh; i++) buf[i] = bg; bRound(buf, bw, bh, 0, 0, bw, bh, 26, g.snake ? C(0x157a55) : C(0x8b5a2b));
+  drawH(g.snake ? H_SNAKE : g.tpl == T_FLY ? H_FLY : H_WHACK, x + CARDW / 2, y + 200, MUTED, bg);
+  { int bw = 120, bh = 56; for (int i = 0; i < bw * bh; i++) buf[i] = bg; bRound(buf, bw, bh, 0, 0, bw, bh, 26, g.snake ? C(0x157a55) : g.tpl == T_FLY ? C(0x1f8fd6) : C(0x8b5a2b));
     for (int yy = 0; yy < bh; yy++) for (int xx = 0; xx < bw; xx++) { float px = xx + .5f - 62, py = yy + .5f - 28; if (px > -9 && px < 12 && fabsf(py) < (12 - px) * 0.62f) buf[yy * bw + xx] = INK; }
     lcd->drawBitmap(x + (CARDW - bw) / 2, y + 250, bw, bh, (const uint8_t *)buf); }
   if (tagId.length() && tagId == g.id) { const HImg &t = tagUpdated ? H_UPDATED : H_NEW; int tw = t.w + 20, th = t.h + 6; for (int i = 0; i < tw * th; i++) buf[i] = bg;
@@ -108,7 +118,7 @@ static Game *current = nullptr;
 static void openGame(const char *id) {
   Game *g = findItem(id); if (!g) { openMenu(nullptr); return; }
   current = g; screen = SC_PLAY; mHigh = "";
-  if (g->snake) snakeOpen(g, g->seed); else whackOpen(g, g->seed);
+  if (g->snake) snakeOpen(g, g->seed); else if (g->tpl == T_FLY) flyOpen(g, g->seed); else whackOpen(g, g->seed);
 }
 // ---------- delete: a long press on a card asks first
 static int mConfirm = -1;   // the item being asked about, -1 = no question on the screen
@@ -138,7 +148,7 @@ static void drawList() {
   for (int r = 0; r < LROWS; r++) { int i = lFirst + r; if (i >= nItems) break; const Game &g = items[i]; int y = LTOP + r * LROW;
     fillRect(24, y, W - 48, LROW - 8, PANEL2);
     if (g.title.d) { float sc = std::min(1.0f, std::min(460.0f / g.title.w, 40.0f / g.title.h)); int tw = (int)(g.title.w * sc); drawBits(W - 44 - tw, y + 8, g.title.w, g.title.h, g.title.d, sc, INK, PANEL2, 0, 42); }
-    drawH(g.snake ? H_SNAKE : H_WHACK, 230, y + 16, MUTED, PANEL2, 90);
+    drawH(g.snake ? H_SNAKE : g.tpl == T_FLY ? H_FLY : H_WHACK, 230, y + 16, MUTED, PANEL2, 90);
     { int w = 70, h = 46; for (int k = 0; k < w * h; k++) buf[k] = PANEL2; bRound(buf, w, h, 0, 0, w, h, 12, C(0xd64545));   // trash can
       bRect(buf, w, h, 24, 10, 22, 4, INK); bRect(buf, w, h, 31, 6, 8, 4, INK); bRect(buf, w, h, 26, 16, 18, 22, INK); for (int k = 0; k < 3; k++) bRect(buf, w, h, 29 + k * 5, 19, 2, 16, C(0xd64545));
       lcd->drawBitmap(40, y + 6, w, h, (const uint8_t *)buf); } }

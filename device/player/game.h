@@ -16,6 +16,14 @@ enum { WW_TMOLE, WW_TEMPTY, WW_TGOLD, WW_TBOMB, WW_UP, WW_AWAY, WW_EVERY, WW_TIM
 static const char *WH_DO[] = {"mole_hide", "mole_new", "score_add", "score_sub", "life_sub", "time_add", "faster", "message", "game_over", "win"};
 enum { WD_HIDE, WD_NEW, WD_SADD, WD_SSUB, WD_LIFE, WD_TIME, WD_FASTER, WD_MSG, WD_OVER, WD_WIN };
 
+static const char *FL_WHEN[] = {"tap", "every_step", "pass_pipe", "hit_pipe", "hit_ground", "hit_coin", "every_n", "score_at", "lives_at"};
+static const uint8_t FL_PH[] = {0, 1, 3, 4, 4, 4, 5, 6, 6};   // phases: tap, every step, (the bird moves), pipes, touch, time, checks
+enum { FW_TAP, FW_EVERY, FW_PASS, FW_HPIPE, FW_HGROUND, FW_HCOIN, FW_EVERYN, FW_SCORE, FW_LIVES };
+static const char *FL_DO[] = {"gravity", "flap", "score_add", "life_sub", "faster", "narrow", "message", "game_over", "win"};
+enum { FD_GRAV, FD_FLAP, FD_SADD, FD_LIFE, FD_FASTER, FD_NARROW, FD_MSG, FD_OVER, FD_WIN };
+static const char *FL_ARENAS[] = {"sky", "sunset", "night", "sea"};
+static const char *FL_CHARS[] = {"bird", "bee", "robot"};
+enum { T_SNAKE, T_WHACK, T_FLY };
 static const char *SN_COLORS[] = {"cyan", "mint", "orange", "pink", "purple", "yellow"};
 static const char *SN_FOODS[] = {"apple", "cherry", "diamond", "coin", "heart"};
 static const char *SN_ARENAS[] = {"jungle", "desert", "neon", "space"};
@@ -28,9 +36,10 @@ struct Rule { uint8_t when, ph; int16_t n; uint8_t na; Act a[3]; };
 struct Bits { uint16_t w = 0, h = 0; uint8_t *d = nullptr; };
 static const int MAXMSG = 10;
 struct Game {
-  bool snake; char id[16]; uint32_t seed; Rule rules[24]; uint8_t nr;
+  bool snake; uint8_t tpl; char id[16]; uint32_t seed; Rule rules[24]; uint8_t nr;
   uint8_t arena, color, food, nobs; int8_t obs[20][2];                 // Snake design
   uint8_t warena, wchar, tier; bool pTime, pLives, pPeek, pSpec, pDouble;  // Whack design
+  uint8_t farena, fchar; bool fPipes, fCoins, fLives;                    // the jumping bird design
   Bits title; Bits msg[MAXMSG]; uint8_t nmsg;
 };
 static void freeGame(Game &g) { if (g.title.d) free(g.title.d); for (int i = 0; i < g.nmsg; i++) if (g.msg[i].d) free(g.msg[i].d); g.title = Bits(); g.nmsg = 0; }
@@ -48,7 +57,7 @@ static const char *parseGame(const char *json, size_t len, Game &g, bool images 
   JsonDocument doc; if (deserializeJson(doc, json, len)) return "invalid";
   if ((doc["formatVersion"] | 0) != 1 || (doc["templateVersion"] | 0) != 1) return "version";
   const char *tpl = doc["template"]; if (!tpl) return "invalid";
-  if (!strcmp(tpl, "snake")) g.snake = true; else if (!strcmp(tpl, "whack")) g.snake = false; else return "version";
+  if (!strcmp(tpl, "snake")) { g.snake = true; g.tpl = T_SNAKE; } else if (!strcmp(tpl, "whack")) g.tpl = T_WHACK; else if (!strcmp(tpl, "fly")) g.tpl = T_FLY; else return "version";
   const char *id = doc["id"]; if (!id || strlen(id) < 1 || strlen(id) > 12) return "invalid";
   for (const char *c = id; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '-')) return "invalid";
   strcpy(g.id, id);
@@ -60,6 +69,10 @@ static const char *parseGame(const char *json, size_t len, Game &g, bool images 
     g.color = c < 0 ? 0 : c; g.food = f < 0 ? 0 : f; g.arena = a < 0 ? 0 : a;
     JsonArrayConst ob = d["obstacles"]; if (ob.size() > 20) return "invalid";
     for (JsonArrayConst o : ob) { int x = o[0] | -1, y = o[1] | -1; if (x < 0 || x >= 20 || y < 0 || y >= 11 || y == 5) return "invalid"; g.obs[g.nobs][0] = x; g.obs[g.nobs][1] = y; g.nobs++; }
+  } else if (g.tpl == T_FLY) {
+    int a = idx(d["arena"], FL_ARENAS, NOF(FL_ARENAS)), ch = idx(d["character"], FL_CHARS, NOF(FL_CHARS));
+    g.farena = a < 0 ? 0 : a; g.fchar = ch < 0 ? 0 : ch;
+    JsonObjectConst p = d["play"]; g.fPipes = p["pipes"] | true; g.fCoins = p["coins"] | true; g.fLives = p["lives"] | true;
   } else {
     int a = idx(d["arena"], WH_ARENAS, NOF(WH_ARENAS)), ch = idx(d["character"], WH_CHARS, NOF(WH_CHARS)), t = idx(d["level"], TIER_IDS, 3);
     g.warena = a < 0 ? 0 : a; g.wchar = ch < 0 ? 0 : ch; g.tier = t < 0 ? 1 : t;
@@ -73,13 +86,13 @@ static const char *parseGame(const char *json, size_t len, Game &g, bool images 
   JsonObjectConst msgObj = im["msg"];
   for (JsonObjectConst r : rs) {
     Rule &R = g.rules[g.nr]; const char *w = r["when"];
-    int wi = g.snake ? idx(w, SN_WHEN, NOF(SN_WHEN)) : idx(w, WH_WHEN, NOF(WH_WHEN)); if (wi < 0) return "invalid";
-    R.when = wi; R.ph = g.snake ? SN_PH[wi] : WH_PH[wi]; R.n = r["n"] | 0;
+    int wi = g.snake ? idx(w, SN_WHEN, NOF(SN_WHEN)) : g.tpl == T_FLY ? idx(w, FL_WHEN, NOF(FL_WHEN)) : idx(w, WH_WHEN, NOF(WH_WHEN)); if (wi < 0) return "invalid";
+    R.when = wi; R.ph = g.snake ? SN_PH[wi] : g.tpl == T_FLY ? FL_PH[wi] : WH_PH[wi]; R.n = r["n"] | 0;
     JsonArrayConst ds = r["do"]; if (ds.size() < 1 || ds.size() > 3) return "invalid";
     for (JsonArrayConst a : ds) {
-      const char *ai = a[0]; int k = g.snake ? idx(ai, SN_DO, NOF(SN_DO)) : idx(ai, WH_DO, NOF(WH_DO)); if (k < 0) return "invalid";
+      const char *ai = a[0]; int k = g.snake ? idx(ai, SN_DO, NOF(SN_DO)) : g.tpl == T_FLY ? idx(ai, FL_DO, NOF(FL_DO)) : idx(ai, WH_DO, NOF(WH_DO)); if (k < 0) return "invalid";
       Act &A = R.a[R.na++]; A.id = k; A.msg = -1; A.n = a[1].is<int>() ? (int)a[1] : 1;
-      if ((g.snake && k == SD_MSG) || (!g.snake && k == WD_MSG)) { const char *txt = a[1]; int j = 0; if (txt && !msgObj.isNull()) for (JsonPairConst kv : msgObj) { if (!strcmp(kv.key().c_str(), txt)) { A.msg = j < g.nmsg ? j : -1; break; } j++; } }
+      if ((g.snake && k == SD_MSG) || (g.tpl == T_WHACK && k == WD_MSG) || (g.tpl == T_FLY && k == FD_MSG)) { const char *txt = a[1]; int j = 0; if (txt && !msgObj.isNull()) for (JsonPairConst kv : msgObj) { if (!strcmp(kv.key().c_str(), txt)) { A.msg = j < g.nmsg ? j : -1; break; } j++; } }
     }
     g.nr++;
   }

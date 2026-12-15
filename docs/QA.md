@@ -103,6 +103,10 @@ Rules for the flow:
 | S1 The game file | For every mission × arena: the file sent to the screen passes the device's own checks (contracts/game-format.md §3) and the same game always makes the same file. The checker itself refuses broken files (too many rules, unknown ids, empty rule, obstacle in the start zone, too big, wrong version) |
 | S2 Sending | Connected: the file is sent with every rule and "got it" shows on the screen. Not connected: nothing is sent and Biti says why. A rule with no action is not sent and Biti says what to fix |
 | O1 Order lessons | A mission that teaches order: the right order reaches the goal in most games (≥ 3 of 8 per arena) and more often than the wrong order |
+| FA2 Fair flight | The jumping bird: at the slowest and the fastest pace, with the widest and the narrowest gap, a player who aims for each gap passes 40 pipes in 6 of 6 games without touching one |
+| BN1 Missed bonus | A gold mole that gets away is only a missed bonus: it never fires "a mole runs away" (no heart lost) |
+| MH1 Out of the hole | Every hole's figure is drawn into the hole's opening (it comes up out of it, not stuck on the rim) |
+| ID1 Unique ids | No id is used twice on the page after the design mission, a game mission and the landing (a clip or gradient id used twice silently draws the wrong shape: moles slid in from under their holes) |
 | P7 Goal card on mission change | "Next mission": the goal card shows big in the middle, tasks light up, then it returns. Jumping from the rail (or restarting): the card stays in place with a short yellow border |
 
 ## 5. How to run

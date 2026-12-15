@@ -11,6 +11,7 @@ static void onPress(int x, int y, bool first) {
   if (screen == SC_PLAY) {
     if (homeHit(x, y)) { openMenu(nullptr); return; }
     if (current && current->snake) { if (first) snakeTap(); }
+    else if (current && current->tpl == T_FLY) flyTap(x, y);
     else whackTap(x, y);
   } else if (screen == SC_MENU || screen == SC_LIST) { if (mConfirm >= 0) { if (first) confirmTap(x, y); tLong = true; return; } tLong = false; if (mAutoAt) { mAutoAt = 0; } }
   else if (screen == SC_GOT) { tagId = gotId; openGame(gotId.c_str()); }
@@ -67,7 +68,7 @@ void loop() {
   uint32_t now = millis();
   if (now - lastTouch >= 8) { lastTouch = now; if (screen != SC_RECV) pollTouch(); }
   switch (screen) {
-    case SC_PLAY: if (current && current->snake) snakeTick(); else whackTick(); break;
+    case SC_PLAY: if (current && current->snake) snakeTick(); else if (current && current->tpl == T_FLY) flyTick(); else whackTick(); break;
     case SC_MENU: menuTick(); break;
     case SC_LIST: break;
     default: screensTick(); break;

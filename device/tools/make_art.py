@@ -62,6 +62,36 @@ if PREVIEW:
     for i, f in enumerate(FIGS): sh.alpha_composite(img(wh["fig"][f]), (5 + i * 112, 20))
     for i, k in enumerate(WA): sh.alpha_composite(img(wh["hole"][k]), (5 + i * 130, 200))
     sh.save(os.path.join(PREVIEW, "art_whack.png"))
+# ---- The jumping bird: worlds as 64-color rows of runs (count, color) to save flash; pipes, coin and characters as pictures
+FA = ["sky", "sunset", "night", "sea"]; FC = ["bird", "bee", "robot"]; fl = art["fl"]
+for k in FA:
+    im = img(fl["bg"][k]).convert("RGB").quantize(colors=64, method=Image.MEDIANCUT, dither=Image.Dither.NONE); pal = im.getpalette()[:192]; pal += [0] * (192 - len(pal))
+    px = list(im.get_flattened_data()); rle = []; rows = []
+    for y in range(220):
+        rows.append(len(rle)); row = px[y * 400:(y + 1) * 400]; x = 0
+        while x < 400:
+            n = 1
+            while x + n < 400 and n < 255 and row[x + n] == row[x]: n += 1
+            rle += [n, row[x]]; x += n
+    rows.append(len(rle))
+    arr(f"FBG_{k}_PAL", "uint16_t", [c565(pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2]) for i in range(64)]); arr(f"FBG_{k}_RLE", "uint8_t", rle); arr(f"FBG_{k}_ROW", "uint32_t", rows)
+    spr2(f"FBODY_{k}", fl["body"][k]); spr2(f"FCAP_{k}", fl["cap"][k])
+spr2("FCOIN", fl["coin"])
+for ch in FC:
+    for w in (0, 1): spr2(f"FCHR_{ch}{w}", fl["chr"][ch + str(w)])
+out.append("struct ArtRle { const uint16_t *pal; const uint8_t *rle; const uint32_t *row; };")
+out.append("static const ArtRle ART_FBG[4] = {" + ",".join(f"{{FBG_{k}_PAL, FBG_{k}_RLE, FBG_{k}_ROW}}" for k in FA) + "};   // 400x220, shown doubled")
+out.append("static const ArtImg ART_FBODY[4] = {" + ",".join(f"{{FBODY_{k}_W, FBODY_{k}_H, FBODY_{k}_C, FBODY_{k}_A}}" for k in FA) + "};")
+out.append("static const ArtImg ART_FCAP[4] = {" + ",".join(f"{{FCAP_{k}_W, FCAP_{k}_H, FCAP_{k}_C, FCAP_{k}_A}}" for k in FA) + "};")
+out.append("static const ArtImg ART_FCOIN = {FCOIN_W, FCOIN_H, FCOIN_C, FCOIN_A};")
+out.append("static const ArtImg ART_FCHR[6] = {" + ",".join(f"{{FCHR_{c}{w}_W, FCHR_{c}{w}_H, FCHR_{c}{w}_C, FCHR_{c}{w}_A}}" for c in FC for w in (0, 1)) + "};   // bird, bee, robot x (wing down, up)")
+if PREVIEW:
+    sh = Image.new("RGBA", (800, 560), (40, 40, 40, 255)); sh.paste(img(fl["bg"]["sky"]).resize((800, 440)), (0, 0))
+    for i, k in enumerate(FA): sh.alpha_composite(img(fl["cap"][k]), (10 + i * 100, 450)); sh.alpha_composite(img(fl["body"][k]).resize((84, 30)), (10 + i * 100, 475))
+    sh.alpha_composite(img(fl["coin"]), (420, 450))
+    for i, c in enumerate(FC):
+        for w in (0, 1): sh.alpha_composite(img(fl["chr"][c + str(w)]), (480 + (i * 2 + w) * 52, 470))
+    sh.save(os.path.join(PREVIEW, "art_fly.png"))
 cols = art["colors"]; out.append("// the platform's snake colors: " + json.dumps(cols))
 open(os.path.join(HERE, "..", "player", "art.h"), "w").write("\n".join(out) + "\n")
 print("ok", os.path.getsize(os.path.join(HERE, "..", "player", "art.h")) // 1024, "KB source;", cols)
