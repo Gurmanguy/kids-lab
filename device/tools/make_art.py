@@ -40,6 +40,28 @@ if PREVIEW:
     for i, k in enumerate(ARENAS): sheet.alpha_composite(img(art["obs"][k]), (10 + i * 50, 445))
     for i, f in enumerate(FOODS): sheet.alpha_composite(img(art["food"][f]), (260 + i * 50, 445))
     sheet.save(os.path.join(PREVIEW, "art_preview.png"))
+# ---- Whack-a-Mole
+WA = ["garden", "beach", "ship", "space"]; CH = ["mole", "robot", "alien"]
+wh = art["wh"]
+for k in WA:
+    im = img(wh["bg"][k]).convert("RGB").quantize(colors=128, method=Image.MEDIANCUT); pal = im.getpalette()[:384]; pal += [0] * (384 - len(pal))
+    arr(f"WBG_{k}_PAL", "uint16_t", [c565(pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2]) for i in range(128)]); arr(f"WBG_{k}_PX", "uint8_t", list(im.get_flattened_data()))
+def spr2(name, o):
+    im = img(o); px = list(im.get_flattened_data()); out.append(f"static const uint16_t {name}_W = {im.width}, {name}_H = {im.height};")
+    arr(name + "_C", "uint16_t", [c565(r, g, b) for r, g, b, a in px]); arr(name + "_A", "uint8_t", [a for r, g, b, a in px])
+for k in WA: spr2(f"WHOLE_{k}", wh["hole"][k])
+FIGS = CH + [c + "_gold" for c in CH] + ["bomb"]
+for f in FIGS: spr2(f"WFIG_{f}", wh["fig"][f])
+out.append("struct ArtImg { uint16_t w, h; const uint16_t *c; const uint8_t *a; };")
+out.append("static const ArtBg ART_WBG[4] = {" + ",".join(f"{{WBG_{k}_PAL, WBG_{k}_PX}}" for k in WA) + "};   // 400x220, shown doubled")
+out.append("static const ArtImg ART_WHOLE[4] = {" + ",".join(f"{{WHOLE_{k}_W, WHOLE_{k}_H, WHOLE_{k}_C, WHOLE_{k}_A}}" for k in WA) + "};")
+out.append("static const ArtImg ART_WFIG[7] = {" + ",".join(f"{{WFIG_{f}_W, WFIG_{f}_H, WFIG_{f}_C, WFIG_{f}_A}}" for f in FIGS) + "};   // mole, robot, alien, their gold, bomb")
+out.append(f"static const float ART_WSCALE = {wh['scale']:.5f};   // px per platform unit")
+if PREVIEW:
+    sh = Image.new("RGBA", (800, 300), (40, 40, 40, 255)); sh.paste(img(wh["bg"]["garden"]).resize((800, 440)).crop((0, 0, 800, 300)), (0, 0))
+    for i, f in enumerate(FIGS): sh.alpha_composite(img(wh["fig"][f]), (5 + i * 112, 20))
+    for i, k in enumerate(WA): sh.alpha_composite(img(wh["hole"][k]), (5 + i * 130, 200))
+    sh.save(os.path.join(PREVIEW, "art_whack.png"))
 cols = art["colors"]; out.append("// the platform's snake colors: " + json.dumps(cols))
 open(os.path.join(HERE, "..", "player", "art.h"), "w").write("\n".join(out) + "\n")
 print("ok", os.path.getsize(os.path.join(HERE, "..", "player", "art.h")) // 1024, "KB source;", cols)

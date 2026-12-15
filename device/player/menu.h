@@ -46,15 +46,12 @@ static void miniSnake(const Game &g) {
     if (y == 5 && x == 11) tileFood(scratch, bw, bh, x * t, y * t, t, g.food);
   }
 }
-static void miniWhack(const Game &g) {
-  const int bw = 200, bh = 110; const WArena &A = WAR[g.warena];
-  for (int i = 0; i < bw * bh; i++) scratch[i] = C(((i / bw / 9) & 1) ? A.g1 : A.g2);
-  for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) {
-    float cx = 25 + 50 * c, cy = 26 + 34 * r; bool up = (r * 4 + c) % 5 == 1;
-    for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) if (inEl(x + .5f, y + .5f, cx, cy, 17, 6)) scratch[y * bw + x] = shade(A.hole, .7f);
-    if (up) { for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { float px = x + .5f, py = y + .5f; if (py < cy && inEl(px, py, cx, cy - 4, 11, 14)) scratch[y * bw + x] = C(WCH[g.wchar].body); }
-      bCirc(scratch, bw, bh, cx - 4, cy - 10, 1.8f, C(0x1a1208)); bCirc(scratch, bw, bh, cx + 4, cy - 10, 1.8f, C(0x1a1208)); bCirc(scratch, bw, bh, cx, cy - 6, 2, C(0xff8fb1)); }
-  }
+static void miniWhack(const Game &g) {   // the board at 1/4 size, from the platform's art
+  const int bw = 200, bh = 110; const ArtBg &A = ART_WBG[g.warena & 3];
+  for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) scratch[y * bw + x] = A.pal[A.px[std::min(219, y * 2) * 400 + x * 2]];
+  for (int i = 0; i < WHOLES; i++) { float cx = ((i % WCOLS) * CW + 100) / 4.0f, cy = ((i / WCOLS) * (440.0f / 3) + HOLEY) / 4.0f;
+    wImg(scratch, bw, bh, ART_WHOLE[g.warena & 3], 12 * 4.8889f, 5 * 4.8889f, cx, cy, .25f, .25f, bh);
+    if (i % 5 == 1) wImg(scratch, bw, bh, ART_WFIG[g.wchar], WAX, WAY, cx, cy, .25f, .25f, (int)(cy + 1.5f)); }
 }
 static void drawCard(int slot, const Game &g, bool high) {
   int x = cardX(slot), y = CARDY; uint16_t bg = PANEL2;

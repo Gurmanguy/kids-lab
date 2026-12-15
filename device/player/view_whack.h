@@ -3,61 +3,29 @@
 #pragma once
 #include "whack_eng.h"
 
-static const int CW = 200, CH = 146, REGX = 20, RW = 160, RH = 146, HOLEY = 112, SPW = 100, SPH = 120;
+static const int CW = 200, CH = 146, REGX = 20, RW = 160, RH = 146, HOLEY = 103, CLIPY = 109;   // the hole center and the clip line, from the platform (21 and 22.2 units)
 static const uint16_t KEY = 0xF81F;
 static const uint32_t DIZZY = 380, SINK = 150;
 static Game *WHG = nullptr; static WState WS; static uint32_t wSeed = 1, wLast = 0, wEndAt = 0; static int wQ[4], wQn = 0; static bool wStarted = false, wEndShown = false;
-static uint16_t *cellBg = nullptr, *spr[5] = {nullptr}; static uint8_t *ham[3] = {nullptr}; static uint16_t HPAL[8];
-static int builtArena = -1, builtChar = -1;
+static uint8_t *ham[3] = {nullptr}; static uint16_t HPAL[8];
 struct HoleV { float h; int kind; uint32_t hitAt; int hitKind; uint32_t hamAt; int hamY; char fx[6]; uint16_t fxc; uint32_t fxAt; int sig; };
 static HoleV hv[WHOLES];
 static uint32_t wMsgUntil = 0; static bool wMsgOn = false;
 
-struct WArena { uint32_t g1, g2, hole, rim, lip; };
-static const WArena WAR[4] = {{0x5c9a3f, 0x54913a, 0x3b2210, 0x6e4418, 0x5c9a3f}, {0xf0d9a0, 0xe6cd8e, 0xa8803f, 0xc9a060, 0xe9c98a},
-                              {0xa06a3a, 0x93602f, 0x24150a, 0xc9ccd6, 0xa06a3a}, {0x1a1d30, 0x20243a, 0x23273a, 0x5c677d, 0x3a3f52}};
-struct WChar { uint32_t body, belly; };
-static const WChar WCH[3] = {{0x8b5a2b, 0xc08a55}, {0x6a4cff, 0xa595ff}, {0x2bc48a, 0x9ff0cf}};
-
-static void wBuildBg(int arena) {
-  const WArena &A = WAR[arena];
-  for (int y = 0; y < RH; y++) for (int x = 0; x < RW; x++) {
-    float px = x + .5f, py = y + .5f; uint16_t c = C(((y / 12) & 1) ? A.g1 : A.g2);
-    if (arena == 2) c = C(((x / 32) & 1) ? A.g1 : A.g2);
-    if (arena == 3 && ((x * 7 + y * 13) % 97 == 0)) c = C(0xffffff);
-    if (inEl(px, py, 80, HOLEY, 70, 24) && py > HOLEY) c = C(A.rim);
-    if (inEl(px, py, 80, HOLEY, 64, 20)) c = shade(A.hole, .7f);
-    if (!inEl(px, py, 80, HOLEY, 60, 17) && inEl(px, py, 80, HOLEY, 64, 20) && py < HOLEY) c = C(A.hole);
-    cellBg[y * RW + x] = c;
-  }
-  builtArena = arena;
+// ---------- the platform's art (art.h): the background (400x220, doubled), the hole and the figures at 440/90 px per unit
+static const float WAX = 12 * 4.8889f, WAY = 19 * 4.8889f;   // where the hole's center is inside a figure picture (platform units 12, 19)
+static void wBg(uint16_t *b, int bw, int bh, int sx0, int sy0, int arena) {   // fills b with the board background; (sx0, sy0) = board position of b's top-left
+  const ArtBg &A = ART_WBG[arena & 3];
+  for (int y = 0; y < bh; y++) { int by = (sy0 + y) >> 1; if (by > 219) by = 219; const uint8_t *row = A.px + by * 400;
+    for (int x = 0; x < bw; x++) { int bx = (sx0 + x) >> 1; if (bx > 399) bx = 399; b[y * bw + x] = A.pal[row[bx]]; } }
 }
-static void wBuildSprite(uint16_t *s, int which, int ch) {
-  uint16_t body = which == 1 ? C(0xf2b632) : C(WCH[ch].body), belly = which == 1 ? C(0xffe08a) : C(WCH[ch].belly);
-  for (int y = 0; y < SPH; y++) for (int x = 0; x < SPW; x++) {
-    float px = x + .5f, py = y + .5f; uint16_t c = KEY;
-    if (which == 2) {
-      if (inEl(px, py, 50, 74, 40, 40)) c = C(0x23232b); if (inEl(px, py, 36, 60, 10, 8)) c = C(0x5a5a6a);
-      if (x >= 46 && x < 54 && y >= 22 && y < 38) c = C(0x8a6a3a); if (inEl(px, py, 50, 16, 9, 9)) c = C(0xff8a2a); if (inEl(px, py, 50, 16, 4.5, 4.5)) c = C(0xffe27a);
-    } else if (which == 4) {
-      float a = atan2f(py - 64, px - 50), r = sqrtf((px - 50) * (px - 50) + (py - 64) * (py - 64)), spike = 34 + 12 * cosf(a * 8);
-      if (r < spike) c = C(0xff8a2a); if (r < spike * .6f) c = C(0xffe27a);
-    } else {
-      if (inEl(px, py, 50, 66, 46, 58)) c = body;
-      if (inEl(px, py, 50, 92, 28, 30)) c = belly;
-      if (which != 1 && ch == 1) { if (x >= 48 && x < 52 && y >= 0 && y < 12) c = C(0xc9ccd6); if (inEl(px, py, 50, 3, 4, 4)) c = C(0xff5fa2); }
-      else if (which != 1 && ch == 2) { if (inEl(px, py, 30, 6, 4, 4) || inEl(px, py, 70, 6, 4, 4)) c = C(0xffd84d); if (fabsf(px - 33 - (py - 6) * 0.2f) < 1.6f && py > 6 && py < 16) c = body; if (fabsf(px - 67 + (py - 6) * 0.2f) < 1.6f && py > 6 && py < 16) c = body; }
-      else if (inEl(px, py, 18, 30, 9, 9) || inEl(px, py, 82, 30, 9, 9)) c = body;
-      if (which == 3) { for (int e = 0; e < 2; e++) { float ex = e ? 66 : 34, dx = px - ex, dy = py - 46; if (fabsf(dx) < 8 && fabsf(dy) < 8 && (fabsf(dx - dy) < 2.2f || fabsf(dx + dy) < 2.2f)) c = C(0x1a1208); } }
-      else if (ch == 1 && which != 1) { if (x >= 27 && x < 41 && y >= 40 && y < 52) c = C(0x9fe8f2); if (x >= 59 && x < 73 && y >= 40 && y < 52) c = C(0x9fe8f2); }
-      else { if (inEl(px, py, 34, 46, 6.5, 6.5) || inEl(px, py, 66, 46, 6.5, 6.5)) c = C(0x1a1208); if (inEl(px, py, 36, 44, 2.2, 2.2) || inEl(px, py, 68, 44, 2.2, 2.2)) c = C(0xffffff); }
-      if (ch != 1 || which == 1) { if (inEl(px, py, 50, 62, 9, 7)) c = C(0xff8fb1); if (x >= 45 && x < 55 && y >= 70 && y < 79) c = C(0xffffff); }
-      else if (x >= 38 && x < 62 && y >= 66 && y < 70) c = C(0x2a2560);
-      if (which == 1 && inEl(px, py, 30, 36, 5, 9)) c = C(0xfff4c4);
-    }
-    s[y * SPW + x] = c;
-  }
+// a platform picture with soft edges, scaled (sx, sy) around its anchor (ax, ay), which lands on (px, py); only rows above clipY
+static void wImg(uint16_t *b, int bw, int bh, const ArtImg &I, float ax, float ay, float px, float py, float sx, float sy, int clipY) {
+  int x0 = (int)floorf(px - ax * sx), x1 = (int)ceilf(px + (I.w - ax) * sx), y0 = (int)floorf(py - ay * sy), y1 = (int)ceilf(py + (I.h - ay) * sy);
+  for (int y = std::max(0, y0); y < std::min(std::min(bh, clipY), y1); y++) { int iy = (int)((y + .5f - py) / sy + ay); if (iy < 0 || iy >= I.h) continue;
+    for (int x = std::max(0, x0); x < std::min(bw, x1); x++) { int ix = (int)((x + .5f - px) / sx + ax); if (ix < 0 || ix >= I.w) continue; int k = iy * I.w + ix; b[y * bw + x] = blend565(b[y * bw + x], I.c[k], I.a[k]); } }
 }
+static const ArtImg &wFig(int kind, int ch) { return kind == K_BOMB ? ART_WFIG[6] : kind == K_GOLD ? ART_WFIG[3 + ch] : ART_WFIG[ch]; }
 static const int HW = 96, HHT = 96, PVX = 84, PVY = 70; static const float HANG[3] = {32, 0, 38};
 static void wBuildHammer(uint8_t *d, float deg) {
   float a = deg * PI / 180, ca = cosf(-a), sa = sinf(-a);
@@ -67,37 +35,29 @@ static void wBuildHammer(uint8_t *d, float deg) {
     if (ux >= -82 && ux <= -52 && fabsf(uy) <= 18) { c = 3; if (uy < -13) c = 5; if (uy > 13) c = 4; if (ux >= -69 && ux <= -64) c = 6; }
     d[y * HW + x] = c; }
 }
-static void wAssets(Game *g) {
-  if (!cellBg) { cellBg = (uint16_t *)heap_caps_malloc(RW * RH * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); if (!cellBg) cellBg = (uint16_t *)ps_malloc(RW * RH * 2);
-    for (int k = 0; k < 5; k++) { spr[k] = (uint16_t *)heap_caps_malloc(SPW * SPH * 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); if (!spr[k]) spr[k] = (uint16_t *)ps_malloc(SPW * SPH * 2); }
-    HPAL[1] = C(0xb07a40); HPAL[2] = C(0x8a5a2a); HPAL[3] = C(0xd64545); HPAL[4] = C(0x9e2f2f); HPAL[5] = C(0xff8a8a); HPAL[6] = C(0xd9d9e0);
-    for (int f = 0; f < 3; f++) { ham[f] = (uint8_t *)ps_malloc(HW * HHT); wBuildHammer(ham[f], HANG[f]); }
-    builtChar = -1; builtArena = -1; }
-  if (builtArena != g->warena) wBuildBg(g->warena);
-  if (builtChar != g->wchar) { for (int k = 0; k < 5; k++) wBuildSprite(spr[k], k, g->wchar); builtChar = g->wchar; }
+static void wAssets(Game *) {
+  if (ham[0]) return;
+  HPAL[1] = C(0xb07a40); HPAL[2] = C(0x8a5a2a); HPAL[3] = C(0xd64545); HPAL[4] = C(0x9e2f2f); HPAL[5] = C(0xff8a8a); HPAL[6] = C(0xd9d9e0);
+  for (int f = 0; f < 3; f++) { ham[f] = (uint8_t *)ps_malloc(HW * HHT); wBuildHammer(ham[f], HANG[f]); }
 }
 static inline float easeO(float t) { t = constrain(t, 0.0f, 1.0f); return 1 - (1 - t) * (1 - t); }
-static void wBlitSprite(uint16_t *cb, const uint16_t *s, float sx, float sy, int bx, int by, int clipY) {
-  int dw = SPW * sx, dh = SPH * sy, x0 = bx - dw / 2, y0 = by - dh;
-  for (int y = std::max(0, y0); y < std::min(clipY, y0 + dh); y++) { int syy = (int)((y - y0) / sy); if (syy >= SPH) continue;
-    for (int x = std::max(0, x0); x < std::min(RW, x0 + dw); x++) { int sxx = (int)((x - x0) / sx); if (sxx >= SPW) continue; uint16_t c = s[syy * SPW + sxx]; if (c != KEY) cb[y * RW + x] = c; } }
-}
 static void wBlitHammer(uint16_t *cb, int f, int ox, int oy) {
   const uint8_t *h = ham[f];
   for (int y = 0; y < HHT; y++) { int Y = oy + y; if (Y < 0 || Y >= RH) continue; for (int x = 0; x < HW; x++) { uint8_t c = h[y * HW + x]; int X = ox + x; if (c && X >= 0 && X < RW) cb[Y * RW + X] = HPAL[c]; } }
 }
 static bool wAnimating(int i, uint32_t now) { const HoleV &v = hv[i]; return (v.hamAt && now - v.hamAt < 260) || (v.hitKind && now - v.hitAt < 600) || (v.fxAt && now - v.fxAt < 700); }
 static void wDrawCell(int i, uint32_t now) {
-  HoleV &v = hv[i]; uint16_t *cb = scratch; memcpy(cb, cellBg, RW * RH * 2);
-  int top = HOLEY + 6 - (int)(v.h * (SPH - 6)); uint32_t ht = v.hitKind ? now - v.hitAt : 99999;
+  HoleV &v = hv[i]; uint16_t *cb = scratch; int cx0 = (i % WCOLS) * CW + REGX, cy0 = (i / WCOLS) * CH;
+  wBg(cb, RW, RH, cx0, cy0, WHG->warena);
+  { const ArtImg &Hh = ART_WHOLE[WHG->warena & 3]; wImg(cb, RW, RH, Hh, 12 * 4.8889f, 5 * 4.8889f, 80, HOLEY, 1, 1, RH); }
+  int top = HOLEY - (int)(v.h * 66); uint32_t ht = v.hitKind ? now - v.hitAt : 99999;   // top = the top of the figure's head
   bool dizzy = v.hitKind && v.hitKind <= 2 && ht < DIZZY + SINK;
   if (v.h > 0.01f) {
-    int which = dizzy ? (v.kind == K_GOLD ? 1 : 3) : (v.kind == K_GOLD ? 1 : v.kind == K_BOMB ? 2 : 0);
-    float sx = 1, sy = 1; if (dizzy && ht < 140) { float k = sinf(ht / 140.0f * PI); sx = 1 + 0.16f * k; sy = 1 - 0.24f * k; }
-    wBlitSprite(cb, spr[which], sx, sy, 80, top + SPH, HOLEY);
+    float sx = 1, sy = 1; if (dizzy && ht < 160) { float k = sinf(ht / 160.0f * PI); sx = 1 + 0.3f * k; sy = 1 - 0.45f * k; }   // the platform's squash
+    wImg(cb, RW, RH, wFig(v.kind, WHG->wchar), WAX, WAY, 80, HOLEY + (1 - v.h) * WAY, sx, sy, CLIPY);
   }
   if (dizzy) for (int k = 0; k < 3; k++) { float a = ht / 110.0f + k * 2.094f; bStar(cb, RW, RH, 80 + 34 * cosf(a), top + 6 + 9 * sinf(a), 7, k == 1 ? INK : YEL); }
-  if (v.hitKind == 3 && ht < 420) { float e = easeO(ht / 320.0f), sc = 0.5f + 0.9f * e; wBlitSprite(cb, spr[4], sc, sc, 80, (int)(HOLEY - 10 + 64 * sc * 0.47f), RH); }
+  if (v.hitKind == 3 && ht < 480) { float e = easeO(ht / 480.0f); bCirc(cb, RW, RH, 80, HOLEY - 30, 15 + 68 * e * (1 - e * .3f), C(0xff8a3d)); bCirc(cb, RW, RH, 80, HOLEY - 30, 10 + 40 * e * (1 - e * .4f), C(0xffd84d)); }   // the bomb goes off (as the platform)
   if (v.hitKind && ht < 380) {
     float e = easeO(ht / 380.0f), cy = v.hamY; int n = v.hitKind == 2 ? 14 : v.hitKind == 4 ? 6 : 10;
     for (int k = 0; k < n; k++) {
@@ -136,7 +96,7 @@ static void wPanel(const HImg &a, const HImg *b, bool score) {
   if (score) { char s[12]; snprintf(s, sizeof s, "%d", WS.score); drawText(x, y + 92, s, 6, INK, PANEL, w); }
   if (b) drawH(*b, W / 2, y + h - 52, MUTED, PANEL);
 }
-static void wDrawAll() { fillRect(0, BAR, W, H - BAR, C(WAR[WHG->warena].g2)); uint32_t now = millis(); for (int i = 0; i < WHOLES; i++) { wDrawCell(i, now); hv[i].sig = wSig(i, now); } }
+static void wDrawAll() { for (int y = 0; y < H - BAR; y += 24) { int r = std::min(24, H - BAR - y); wBg(buf, W, r, 0, y, WHG->warena); lcd->drawBitmap(0, BAR + y, W, r, (const uint8_t *)buf); } uint32_t now = millis(); for (int i = 0; i < WHOLES; i++) { wDrawCell(i, now); hv[i].sig = wSig(i, now); } }
 static void whackOpen(Game *g, uint32_t seed) {
   WHG = g; WG = g; wSeed = seed; wNew(WS, seed); wQn = 0; wStarted = false; wEndShown = false; wMsgOn = false; memset(hv, 0, sizeof hv);
   wAssets(g); wBar(true); wDrawAll(); wPanel(H_START, nullptr, false);
@@ -149,7 +109,7 @@ static void whackTap(int x, int y) {
   if (y < BAR) return;
   int c = x / CW, r = (y - BAR) / CH; if (c < 0 || c >= WCOLS || r < 0 || r >= WROWS) return;
   int i = r * WCOLS + c; HoleV &v = hv[i];
-  int top = HOLEY + 6 - (int)(v.h * (SPH - 6)); v.hamAt = now; v.hamY = v.h > 0.1f ? top + 34 : HOLEY - 6;
+  int top = HOLEY - (int)(v.h * 66); v.hamAt = now; v.hamY = v.h > 0.1f ? top + 22 : HOLEY - 6;
   if (wQn < 4) wQ[wQn++] = i;   // the engine takes it on its next step (as the platform's tap queue)
 }
 static void whackTick() {
@@ -161,7 +121,7 @@ static void whackTick() {
     wLast += 100; int input = -1; if (wQn) { input = wQ[0]; for (int k = 1; k < wQn; k++) wQ[k - 1] = wQ[k]; wQn--; }
     WEv ev = wStep(WS, input);
     if (ev.hidden && ev.hiddenHole >= 0) { HoleV &v = hv[ev.hiddenHole]; v.hitAt = now; v.hitKind = ev.hiddenKind == K_BOMB ? 3 : ev.hiddenKind == K_GOLD ? 2 : 1; v.kind = ev.hiddenKind;
-      if (!v.hamAt || now - v.hamAt > 260) { v.hamY = HOLEY + 6 - (int)(v.h * (SPH - 6)) + 34; } }
+      if (!v.hamAt || now - v.hamAt > 260) { v.hamY = HOLEY - (int)(v.h * 66) + 22; } }
     if (input >= 0) {
       char t[6]; if (ev.scoreGain > 0) { snprintf(t, sizeof t, "+%d", ev.scoreGain); wSetFx(input, t, YEL, now); }
       else if (ev.lost || ev.scoreGain < 0) wSetFx(input, "-1", RED, now);
@@ -175,7 +135,7 @@ static void whackTick() {
   static uint32_t lastF = 0; float dt = std::min<uint32_t>(60u, now - lastF) / 150.0f; lastF = now;
   for (int i = 0; i < WHOLES; i++) {
     HoleV &v = hv[i]; float target = 0; int kind = -1;
-    for (int k = 0; k < WS.n; k++) { const WMole &m = WS.pool[WS.order[k]]; if (m.hole == i) { kind = m.kind; target = m.seg[m.si] == SEG_UP ? 1 : m.seg[m.si] == SEG_PEEK ? 0.5f : 0; break; } }
+    for (int k = 0; k < WS.n; k++) { const WMole &m = WS.pool[WS.order[k]]; if (m.hole == i) { kind = m.kind; target = m.seg[m.si] == SEG_UP ? 1 : m.seg[m.si] == SEG_PEEK ? 0.45f : 0; break; } }
     if (v.hitKind && v.hitKind <= 3 && now - v.hitAt < DIZZY + SINK) { if (v.hitKind == 3) v.h = 0; else if (now - v.hitAt > DIZZY) v.h = std::max(0.0f, v.h - dt * 1.4f); continue; }
     if (kind >= 0 && v.h < 0.02f) v.kind = kind;
     if (kind >= 0 && kind != v.kind && v.h < 0.05f) v.kind = kind;

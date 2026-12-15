@@ -2564,6 +2564,17 @@ async function artExport(){
   const out={bg:{}, obs:{}, food:{}, colors:COLORS};
   for(const k of Object.keys(ARENAS)){ out.bg[k]=await shot(arenaSVG(k), W*10, H*10, W*40, H*40); out.obs[k]=await shot(obstacleSVG(k,0,0), 10, 10, 40, 40); }
   for(const f of Object.keys(FOODS)) out.food[f]=await shot(`<g transform="translate(1 1) scale(${8/32})">${FOODS[f]}</g>`, 10, 10, 40, 40);
+  // Whack-a-Mole: the board 120x90 units; the screen is 800x440, so the background is stretched (half size, the device doubles it)
+  // and the holes and figures keep their shape at 440/90 px per unit
+  const S=440/90, px=u=>Math.round(u*S), shotBox=(svg,x,y,w,h)=>shot(`<g transform="translate(${-x} ${-y})">${svg}</g>`, w, h, px(w), px(h));
+  out.wh={bg:{}, hole:{}, fig:{}, scale:S};
+  for(const k of Object.keys(WH_ARENAS)){ const full=whArenaSVG(k).replace(/<ellipse [^>]*\/>/g,"");
+    out.wh.bg[k]=await new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=400; c.height=220; const x=c.getContext("2d"); x.drawImage(img,0,0,400,220);
+      const d=x.getImageData(0,0,400,220).data; let bin=""; for(let i=0;i<d.length;i+=8192) bin+=String.fromCharCode.apply(null,d.subarray(i,i+8192)); res({w:400,h:220,rgba:btoa(bin)}); }; img.onerror=rej;
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90" width="400" height="220" preserveAspectRatio="none">${full}</svg>`); });
+    const A_=WH_ARENAS[k]; out.wh.hole[k]=await shotBox(`<ellipse cx="15" cy="21" rx="11.5" ry="4.8" fill="${A_.rim}"/><ellipse cx="15" cy="21" rx="10" ry="3.9" fill="${A_.hole}"/>`, 3, 16, 24, 10); }
+  for(const ch of Object.keys(CHARS)){ out.wh.fig[ch]=await shotBox(charSVG(ch,"mole",15,21,{now:0}),3,2,24,21); out.wh.fig[ch+"_gold"]=await shotBox(charSVG(ch,"gold",15,21,{now:0}),3,2,24,21); }
+  out.wh.fig.bomb=await shotBox(charSVG("mole","bomb",15,21,{now:0}),3,2,24,21);
   return out;
 }
 if(location.hash==="#art") setTimeout(async()=>{ const pre=document.createElement("pre"); pre.id="artOut"; try{ pre.textContent=JSON.stringify(await artExport()); }catch(e){ pre.textContent="ART CRASH "+(e&&e.stack||e); } document.body.appendChild(pre); }, 50);
