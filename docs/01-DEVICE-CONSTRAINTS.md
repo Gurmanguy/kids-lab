@@ -97,13 +97,15 @@ Used by the platform's **constraint checker** and by the device player.
 }
 ```
 
-## 7. Day-1 measurements (update this document afterwards)
+## 7. Day-1 measurements (Dec 15, 2026, firmware `device/daytest`)
+**Findings:** (1) Draw each tile once (never clear-then-draw) and right after a refresh (vsync): this removed the tile flicker at 6 and 8 steps per second. (2) **Writing to the internal flash (580 ms for 16 KB) makes the whole screen flicker**, even with the screen dimmed: not acceptable. Games are stored on a **microSD card** (16–32 GB, FAT32), and the device never writes to internal flash during use. Plan B: run code from PSRAM (ESP-IDF build). (3) The USB port is the chip's own (VID 303A), so Web Serial works with no driver; opening the port may reboot the board, so the platform waits ~2 s before `hello`. (4) PSRAM write speed measured 17 MB/s while the screen is on: to check.
+
 | # | Measurement | How | Result |
 |---|---|---|---|
-| 1 | Real refresh rate | Test firmware | ___ Hz |
-| 2 | Draw one 40 px tile | Test firmware | ___ ms |
-| 3 | Draw the full screen | Test firmware | ___ ms |
-| 4 | Touch latency (press to feedback) | Test firmware | ___ ms |
-| 5 | USB round trip, 16 KB | Test firmware | ___ ms |
+| 1 | Real refresh rate | Test firmware | **39 Hz** ✓ |
+| 2 | Draw one 40 px tile | Test firmware | **0.24 ms** (a 32-tile step: 5.3 ms) |
+| 3 | Draw the full screen | Test firmware | **27 ms**: never during play |
+| 4 | Touch latency (press to feedback) | Test firmware | **1.3 ms** read + draw; feels instant |
+| 5 | USB round trip, 16 KB | Test firmware | **205 ms** (32 chunks of 512 B) ✓ |
 | 6 | Sound | Is there a speaker or a speaker connector? | yes / no |
-| 7 | Touch points | How many fingers at once | ___ |
+| 7 | Touch points | How many fingers at once | **5** ✓ |

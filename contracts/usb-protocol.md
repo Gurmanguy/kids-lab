@@ -24,10 +24,10 @@ Kept simple on purpose: one line of JSON per message, one request at a time.
 
 ## 3. On the device while receiving
 - On `put`, the device switches to the **"מקבל משחק…" screen** (Biti waiting) and stays on it until `saved` or an error.
-- **The save happens only while that still screen is showing.** This avoids the screen glitch that flash writes can cause on RGB screens. Whether to save to flash or to the SD card is decided by the Day-1 test.
+- **The save happens only while that still screen is showing.** This avoids the screen glitch that flash writes can cause on RGB screens. **Decided on Day 1: save to the microSD card.** Writing to internal flash makes the whole screen flicker.
 - After `saved`: "קיבלתי!" with the check icon for 2 seconds, then the new game opens in "My games". (No emoji on the device: it has no emoji font.)
 
 ## 4. Open points for Day 1
-- Is the board's USB port native USB (CDC) or a USB-to-serial chip? This changes only the port setup, not the messages.
-- The time a 16 KB file takes in practice (target: under 2 seconds).
+- ✓ Native USB (Serial/JTAG, VID 303A PID 1001). Opening the port can reboot the board: wait ~2 s, then send `hello` (retry until it answers).
+- ✓ 16 KB takes about 0.2 s (Day 1).
 - Browsers without Web Serial (Safari, Firefox): a download + USB-drive fallback is **on hold until the screen arrives** (decided).
