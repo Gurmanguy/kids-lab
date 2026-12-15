@@ -30,7 +30,7 @@ Every step ends with a check that must pass. Nothing moves on with a failing che
 | A5 | **Hebrew on the device without a font:** the platform draws the game's name and messages as small images and puts them in the file; the device only shows them. | Claude | The kid's game name appears in Hebrew on the device |
 | A6 | **Games menu on the device ("המשחקים שלי"):** the home screen is a strip of big game cards (the game's picture, its Hebrew name, the project's icon), newest first, swipe to scroll, tap to play. In a game, a small "⌂" in the corner goes back to the menu. Up to 50 games. | Claude | Every game on the SD card shows as a card and opens; ⌂ returns to the menu |
 | A7 | **Loading experience** (below) on both sides, in step with each other | Claude | A send looks the same on the platform and on the device, from the first byte to playing |
-| A8 | **Demo kit:** 2–3 ready games on the SD card (in case USB fails during the talk), a short demo script, a backup video. | Claude + you | A full dry run passes twice in a row |
+| A8 | **Demo kit:** the demo games sent to the screen before the talk (in case USB fails during it; the device has no built-in games), a short demo script, a backup video. | Claude + you | A full dry run passes twice in a row |
 
 ### The loading experience (A7)
 | Moment | Platform | Device |

@@ -2,7 +2,6 @@
 #pragma once
 #include "view_snake.h"
 #include "view_whack.h"
-#include "samples.h"
 
 // ---------- storage: /games/<id>.json, /games/order.txt (newest first)
 static const int MAXG = 50;
@@ -29,8 +28,7 @@ static void storeInit() {
   if (!sdOk) return;
   if (!SD_MMC.exists("/games")) SD_MMC.mkdir("/games");
   loadOrder();
-  for (auto &s : SAMPLES) { String id = s.id; if (!SD_MMC.exists(path(id))) writeFile(id, (const uint8_t *)s.json, strlen(s.json)); if (orderIdx(id) < 0 && nOrder < MAXG) order[nOrder++] = id; }
-  saveOrder(); loadItems();
+  loadItems();
 }
 static Game *findItem(const char *id) { for (int i = 0; i < nItems; i++) if (!strcmp(items[i].id, id)) return &items[i]; return nullptr; }
 
@@ -81,7 +79,10 @@ static void drawMenu() {
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { float px = left ? x : w - x, d = fabsf(y - 20) * 0.6f; if (fabsf(px - 8 - d) < 3) buf[y * w + x] = MUTED; }
     lcd->drawBitmap(cx, CARDY + CARDH / 2 - 20, w, h, (const uint8_t *)buf); };
   if (mFirst + 3 < nItems) chev(4, true); if (mFirst > 0) chev(W - 28, false);
-  char s[24]; snprintf(s, sizeof s, "%d/%d", nItems, MAXG); drawText(W - 110, 446, s, 2, MUTED, C(0x15123a), 90);
+  if (!nItems) { drawH(H_EMPTY, W / 2, 180, INK, C(0x15123a)); drawH(H_EMPTY2, W / 2, 250, MUTED, C(0x15123a)); return; }
+  // how many games: "<n> משחקים" (or "משחק אחד")
+  if (nItems == 1) drawH(H_GAME1, W - 90, 444, MUTED, C(0x15123a));
+  else { char s[8]; snprintf(s, sizeof s, "%d", nItems); drawText(W - 60, 446, s, 3, MUTED, C(0x15123a), 44); drawBits(W - 70 - H_GAMES.w, 442, H_GAMES.w, H_GAMES.h, H_GAMES.d, 1, MUTED, C(0x15123a)); }
 }
 static void openMenu(const char *highlightId) {
   screen = SC_MENU; mHigh = highlightId ? highlightId : ""; mAutoAt = highlightId ? millis() + 2000 : 0;

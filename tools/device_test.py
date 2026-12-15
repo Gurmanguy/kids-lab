@@ -1,6 +1,7 @@
 """Kids Lab device test (go-live plan A2 + A3).
 For every mission of both projects: send the platform's game file over USB (put / chunk / done, as the platform does),
 then ask the device to run it with the same taps ("sim") and compare its state fingerprints with the platform's.
+The test deletes its games from the device at the end.
 Usage: python kids-lab/tools/device_test.py parity.json [COM3] [repeats]
   parity.json comes from: bash kids-lab/tools/parity_dump.sh parity.json
 """
@@ -71,6 +72,8 @@ def main():
                 first = next((i for i, (a, b) in enumerate(zip(hs, c["hashes"])) if a != b), len(hs))
                 print(f"FAIL {tag}: differs from step {(first + 1) * c['every']} (device score {r.get('score')}, platform {c['score']})")
                 print("   platform:", c["key"][:300]); print("   device:  ", (r.get("key") or "")[:300])
+    for gid in sorted({c["file"]["id"] for c in cases}):     # leave the device as it was: the test's games are removed
+        req({"t": "delete", "id": gid})
     print(f"{'PASS' if not fails else 'FAIL'}: {sends} sends, {fails} failures, {time.time() - t0:.1f} s")
     return 1 if fails else 0
 
