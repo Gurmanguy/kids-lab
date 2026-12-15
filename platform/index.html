@@ -163,6 +163,7 @@ body.drag-trig .phase.ok .drop{border-color:var(--accent);color:var(--accent);ba
 .mv button:hover{border-color:var(--accent);color:var(--accent)}
 @keyframes riPop{0%{transform:scale(2.2);opacity:0}40%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.9}}
 .device{position:relative}
+.ctlhint{display:flex;align-items:center;gap:8px;justify-content:center;margin:-4px 0 2px;color:var(--muted);font:500 13px var(--fb)}.ctlhint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .sendbar{display:flex;align-items:center;gap:8px}
 .sendbtn{margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:12px;border:0;background:#6a4cff;color:#fff;font:700 15px var(--fb);box-shadow:0 3px 0 #3f27b8}
 .sendbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #3f27b8}
@@ -464,6 +465,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
           <div class="wside" id="wside"></div>
         </div>
       </div>
+      <div class="ctlhint" id="ctlHint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 15h8"/></svg>שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח</div>
       <div class="sendbar">
         <button type="button" class="conn" id="conn" aria-pressed="true" title="לחיצה: מדמה חיבור או ניתוק של הכבל"><i></i><span id="connTxt">המסך מחובר</span></button>
         <button type="button" class="sendbtn" id="sendBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M12 8v5M9.5 10.5L12 8l2.5 2.5"/></svg>שלח למסך</button>
@@ -900,11 +902,11 @@ const SNAKE_LEVELS=[
    hint:"שנה את הניצחון ל-15. הוסף ״יש סכנה לפניי״ עם ״פנה לכיוון בטוח״ בסוף המוח. עם ▲▼ בדוק שהוא אחרון.",
    win:"הנחש זהיר! הכלל האחרון במוח שומר עליו.",
    phases:["brain","move","touch","check"], palette:{when:["danger_ahead"],do:["turn_safe"]}, newIds:["danger_ahead","turn_safe"],
-   goals:[{t:"15 נקודות בלי להיפסל",test:ST=>ST.winAt===15}],
+   goals:[{t:"15 נקודות בלי להיפסל",test:ST=>ST.winAt===15},{t:"שלחת את המשחק למסך",send:true,test:ST=>(ST.sent||0)>=1}],
    nudges:[{when:(ev,S,ST,rules)=>ev.over&&!rules.some(r=>r.when==="danger_ahead"),t:"הנחש נכנס במשהו. מה הוא צריך לבדוק לפני כל צעד?"},
            {when:(ev,S,ST,rules)=>ev.over&&dangerNotLast(rules),t:"כלל הזהירות לא אחרון במוח, אז כללי האוכל דורסים אותו. הזז אותו למטה עם ▼."},
            {when:(ev,S)=>ev.win&&S.score<15,t:"עצרת לפני 15. לחץ על המספר בכלל הניצחון ושנה ל-15."}],
-   qa:{runs:Array(8).fill({policy:"none",steps:1500})} },
+   qa:{runs:Array(8).fill({policy:"none",steps:1500}), send:true} },
 
 ];
 SNAKE_LEVELS.forEach(l=>{ l.solution=SNAKE_SOL[l.n]; });
@@ -1238,7 +1240,7 @@ const WH_LEVELS=[
    hint:"למשל: ״נקודות מגיעות ל-20״ עם ״ניצחון״, או בונוס זמן משלך. אחר כך לחץ ״שלח למסך״.",
    win:"בנית רמה משלך ושלחת אותה! עכשיו חבר יכול לשחק.",
    phases:["tap","moles","time","check"], palette:{when:["mole_up","every_n","score_at"],do:["win","time_add","faster","mole_new","message"]}, newIds:["score_at","win","time_add","mole_new"],
-   goals:[{t:"כלל חדש שלך פעל במשחק",test:ST=>ST.ownFired>=1},{t:"ניצחת ברמה שלך",test:ST=>ST.wins>=1},{t:"שלחת את המשחק למסך",test:ST=>ST.sent>=1}],
+   goals:[{t:"כלל חדש שלך פעל במשחק",test:ST=>ST.ownFired>=1},{t:"ניצחת ברמה שלך",test:ST=>ST.wins>=1},{t:"שלחת את המשחק למסך",send:true,test:ST=>ST.sent>=1}],
    nudges:[{when:(ev,S,ST)=>(ev.win||ev.over)&&!ST.ownFired,t:"המשחק נגמר לפני שהכלל החדש שלך הספיק לפעול. נסה מספר אחר."}],
    qa:{runs:Array(3).fill({policy:"tapper",steps:1500}), send:true} }
 ];
@@ -1307,7 +1309,7 @@ const PROJECTS={
     cloneS:S=>({...S, moles:S.moles.map(m=>({...m, segs:m.segs.map(x=>({...x}))})), fx:[], queue:[], ctx:null, popCount:{...(S.popCount||{})}, rng:xorshift(S.steps*31+7)}),
     cloneST:st=>({...st, tested:{...st.tested}, picked:{...st.picked}, speedAt:[...st.speedAt], dirs:new Set(st.dirs)}),
     renderBoard:()=>whRenderBoard(), renderMem:(a,b)=>whRenderMem(a,b), renderDesign:()=>whRenderDesign(),
-    renderControls:()=>{ $("#autoNote").hidden=true; }, startDemo:()=>whStartDemo(), interval:()=>100, onStep:ev=>whOnStep(ev),
+    renderControls:()=>{ $("#autoNote").hidden=true; $("#ctlHint").hidden=true; }, startDemo:()=>whStartDemo(), interval:()=>100, onStep:ev=>whOnStep(ev),
     journey:()=>[["brush","שחק במשחק מוכן ועצב אותו"],["tap-mole","נגיעה, נקודות"],["time-up","זמן, לבבות, סוגים, מהירות"],["mole-new","הרמה שלך, נשלחת למסך"]],
     design0:()=>({name:"החפרפרות שלי",arena:"garden",char:"mole"}), lead:"נבנה ביחד משחק תפוס את החפרפרת, ונשלח אותו למסך.", skills:["אירועים","משתנים","זמן","סוגים","מקריות"], sess:null,
     memSnap:S=>({score:S.score,lives:S.lives,time:Math.ceil(S.time/10),speed:S.speed,moles:S.moles.length}),
@@ -1673,9 +1675,9 @@ function sendGame(instant){
   if(!connected && (QA||instant)){ say(SEND_SAY.offline); const c=$("#conn"); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); return "offline"; }
   const f=buildGameFile(rules.filter(r=>!(LV.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned)), D, seedOf(gameNo)), {bad,bytes}=checkGameFile(f);
   if(bad.length){ say(SEND_SAY[bad[0]]); return "invalid:"+bad[0]; }
-  lastFile=f; ST.sent=(ST.sent||0)+1;
+  lastFile=f;
   const done=()=>{ sending=false; $("#sendOv").hidden=true; say(`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); };
-  if(instant || QA){ done(); return "sent"; }
+  if(instant || QA){ ST.sent=(ST.sent||0)+1; done(); return "sent"; }
   sending=true; const ov=$("#sendOv"), bar=$("#soBar"); ov.hidden=false; ov.className="sendov"; bar.style.transition="width .15s linear"; bar.style.width="0%";
   $("#soT").textContent="מתחבר למסך…"; $("#soS").textContent="";
   (async()=>{
@@ -1692,7 +1694,7 @@ function sendGame(instant){
       let r; try{ r=await sendReal(f, p=>{ real=p; }); } finally{ if(!r) clearInterval(tick); }
       await wait(Math.max(0, SEND_MS-(performance.now()-ts))+60); clearInterval(tick); bar.style.width="100%";
       $("#soT").textContent="המסך בודק את המשחק…"; await wait(500);
-      ov.classList.add("ok"); $("#soT").textContent= r.updated ? "עודכן על המסך!" : "קיבלתי!"; $("#soS").textContent=f.title; setConn(true, r.games); serRelease();
+      ST.sent=(ST.sent||0)+1; ov.classList.add("ok"); $("#soT").textContent= r.updated ? "עודכן על המסך!" : "קיבלתי!"; $("#soS").textContent=f.title; setConn(true, r.games); serRelease();
       setTimeout(()=>{ sending=false; $("#sendOv").hidden=true; say(r.updated?`״${f.title}״ עודכן על המסך! תן לחבר לשחק בו.`:`״${f.title}״ נמצא על המסך! תן לחבר לשחק בו.`); renderGoals(); }, 1900);
     }catch(e){
       const code=(e&&e.name==="NotFoundError")?"offline":(typeof e==="string"?e:"nohello");
@@ -1717,7 +1719,7 @@ document.querySelectorAll(".dp").forEach(b=>b.onclick=()=>press(b.dataset.d));
     if(Math.abs(dx)>th||Math.abs(dy)>th){ press(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); sw=[e.clientX,e.clientY]; } });
   addEventListener("pointerup",()=>{ sw=null; }); }
 document.addEventListener("keydown",e=>{ if(e.target.tagName==="INPUT"||P.key!=="snake") return; const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(m){ e.preventDefault(); press(m); } });
-function snakeRenderControls(){ const auto=mode()==="auto"||mode()==="learned"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
+function snakeRenderControls(){ const auto=mode()==="auto"||mode()==="learned"; $("#ctlHint").hidden = auto || LV.mode==="design"; document.querySelectorAll(".dp").forEach(b=>b.disabled=auto); $("#autoNote").hidden=!auto; }
 
 /* ---------- Whack-a-Mole drawing ---------- */
 const WH_ARENAS={
@@ -2223,6 +2225,10 @@ function selftest(){
     ok(introLog.join()===k && P.key===k && $("#menu").hidden && !$("#home").hidden && $("#lLead").textContent===PROJECTS[k].lead, `MN1 the ${k} card plays its intro and opens its landing`);
     ok(document.querySelector(`#mcards [data-game="${k}"] .mprog`).textContent.startsWith(projDone(k).size+"/"), `MN1 the ${k} card shows its progress`); }
   ok(P_ORDER.every(k=>typeof INTROS[k]==="function"), "MN2 every game has a 4-second intro");
+  { useProject("snake"); for(const lv of LEVELS){ openLevel(lv,false,true); const want = lv.mode!=="design" && lv.mode!=="auto";
+      ok($("#ctlHint").hidden===!want, `{snake} CH1 mission ${lv.n}: the "how to steer" hint ${want?"shows":"is hidden"}`); }
+    useProject("whack"); openLevel(LEVELS[2],false,true); ok($("#ctlHint").hidden, "{whack} CH1 no steering hint in Whack-a-Mole"); }
+  for(const pk of P_ORDER){ useProject(pk); const last=LEVELS[LEVELS.length-1]; ok(last.goals.some(g=>/שלחת את המשחק למסך/.test(g.t)), `{${pk}} SE1 the last mission asks to send the game to the screen`); }
   // GF: the game file the device gets (go-live plan A3-A5)
   for(const pk of P_ORDER){ useProject(pk); const lv=LEVELS[LEVELS.length-2]; openLevel(lv,false,true); D.name="בדיקה";
     const f1=buildGameFile(withIds(lv.solution()),D,11), f2=buildGameFile(withIds(lv.solution()),D,22); D.name="בדיקה אחרת"; const f3=buildGameFile(withIds(lv.solution()),D,11);
@@ -2340,7 +2346,7 @@ function projectQA(ok){
         for(let i=0;i<2000&&!S0.over&&!S0.won;i++){ const ev=engineStep(S0,rr,lv,null); since = ev.ate?0:since+1; if(since>400){ stuck++; break; } } }
       ok(stuck===0, tag+` C16 the self-playing snake never gets stuck (${stuck} of 4 games stuck)`); }
     // O1 a mission that teaches order: the right order must reach the goal in more games than the wrong order
-    if(lv.teachesOrder){ const count=rs=>{ let w=0; for(let g=0;g<8;g++){ const r=simRun(lv,rs,{policy:"none",steps:1500},newStats(),g); w+=lv.goals.every(gl=>gl.test(r.ST,D))?1:0; } return w; };
+    if(lv.teachesOrder){ const count=rs=>{ let w=0; for(let g=0;g<8;g++){ const r=simRun(lv,rs,{policy:"none",steps:1500},newStats(),g); w+=lv.goals.filter(gl=>!gl.send).every(gl=>gl.test(r.ST,D))?1:0;   /* sending is not part of a game */ } return w; };
       const right=lv.solution(), wrong=(()=>{ const br=right.filter(r=>T[r.when].ph==="brain"), d=br.find(r=>r.when==="danger_ahead"); return [d,...right.filter(r=>r!==d)]; })();
       const wR=count(right), wW=count(wrong);
       ok(wR>wW && wR>=3, tag+` O1 the right order reaches the goal in ${wR}/8 games, the wrong order in ${wW}/8`); }
@@ -2534,7 +2540,7 @@ function parityCases(){
   const out={cases:[], samples:[]}, EV=25;
   for(const pk of P_ORDER){ useProject(pk); resetSession();
     for(const lv of LEVELS){ if(lv.mode==="design"||!lv.solution) continue;
-      LV=lv; D=P.design0(); if(lv.solDesign) Object.assign(D, lv.solDesign);
+      LV=lv; D=P.design0(); if(lv.solDesign) Object.assign(D, lv.solDesign); D.name="בדיקת התאמה";   /* its own name: the test never touches a kid's game on the device */
       const rs=withIds(lv.solution()).filter(r=>!(lv.mode==="learn"&&T[r.when].ph==="brain"&&!r.learned));
       const seed=1000+lv.n, f=buildGameFile(rs, D, seed), run=(lv.qa&&lv.qa.runs&&lv.qa.runs[0])||{policy:pk==="snake"?"careful":"tapper"};
       const S0=newState(D.arena, seed), N=pk==="snake"?300:400, hashes=[]; let inputs="";

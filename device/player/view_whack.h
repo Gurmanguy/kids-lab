@@ -145,4 +145,6 @@ static void whackTick() {
   if (n) { waitVsync(); for (int i = 0; i < WHOLES; i++) if (sig[i] != hv[i].sig) { wDrawCell(i, now); hv[i].sig = sig[i]; } }
   if (!wMsgOn) wBar(false);
   if ((WS.over || WS.won) && !wEndShown) { wEndShown = true; wEndAt = now; wBar(false); wPanel(WS.won ? H_WON : H_OVER, &H_AGAIN, true); }
+  // a game with no clock rule would never end on the screen: the round ends after 60 s (the screen only; the rules are not changed)
+  if (!WHG->pTime && !wEndShown && WS.elapsed >= 600) { WS.over = true; wEndShown = true; wEndAt = now; wBar(false); wPanel(H_ROUND, &H_AGAIN, true); }
 }

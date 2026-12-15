@@ -91,6 +91,8 @@ Rules for the flow:
 | GF1 Same game, same card | Sending a game again keeps its id (the device replaces its card); a new name makes a new id |
 | GF2 Whack settings travel | The Whack-a-Mole file carries the mission's play settings (time, lives, peekers, gold and bombs, double peekers) |
 | GF3 Hebrew as images | The game's name travels as a 1-bit image of the right size, and the file still passes the device's checks |
+| CH1 How to steer | Snake missions where the kid steers show "שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח" under the screen; hidden in design, self-playing missions and Whack-a-Mole |
+| SE1 Ends on the screen | Each project's last mission asks to send the game to the screen; the goal ticks only after the device says "saved" |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
 | FA1 Fair speed | At every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react |
 | IC1 Icons | Every trigger, action and phase has its icon |

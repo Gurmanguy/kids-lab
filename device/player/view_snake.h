@@ -7,7 +7,7 @@ static const int ST = 40, SGY = BAR;
 static Game *SNG = nullptr; static SState SNS; static uint32_t sSeed = 1, sLast = 0, sMsgUntil = 0; static int sQ[2], sQn = 0; static bool sStarted = false, sEndShown = false;
 static uint16_t tb[ST * ST];
 static uint8_t drawn[SW_][SH_];   // what each tile shows now: 0 empty, 1 obstacle, 2 food, 3 body, 4..7 head (dir)
-static int sMsgShown = -1;
+static int sMsgShown = -1; static bool sAuto = false;   // the snake plays by itself (the game has brain rules)
 
 // ---------- score effects: a burst at the head, the change floats up ("+1" / "-1"), the bar's star and score react
 struct SFx { uint8_t kind; float x, y; uint32_t t0; uint16_t dur; char txt[6]; uint16_t col; };   // kind 0 gold burst, 1 text, 2 red burst
@@ -127,13 +127,15 @@ static void sFxClear() {   // before an end panel: effects stop, their tiles are
 static void snakeOpen(Game *g, uint32_t seed) {
   nfx = 0; memset(fxPrev, 0, sizeof fxPrev); sBarFxAt = 0;
   SNG = g; SG = g; sSeed = seed; sNew(SNS, sSeed); sQn = 0; sStarted = false; sEndShown = false; sMsgShown = -1;
-  sDrawBar(); sDrawChanged(true); sPanel(H_SWIPE, nullptr, false);
+  sAuto = false; for (int i = 0; i < g->nr; i++) if (g->rules[i].ph == 1) sAuto = true;
+  sDrawBar(); sDrawChanged(true); sPanel(sAuto ? H_START : H_SWIPE, nullptr, false);
 }
 static void snakeSwipe(int d) {
   if (!sStarted) { if (SNS.over || SNS.won) return; sStarted = true; sLast = millis(); sRedrawUnderPanel(); }
   if (sQn < 2) sQ[sQn++] = d;   // as the platform: up to 2 presses wait for the next steps
 }
-static void snakeTap() { if (SNS.over || SNS.won) { if (millis() - sLast > 500) { sSeed += 7919; sNew(SNS, sSeed); sQn = 0; sStarted = false; sEndShown = false; sBarScore(); sDrawChanged(true); sPanel(H_SWIPE, nullptr, false); } } }
+static void snakeTap() { if (!sStarted && sAuto && !SNS.over && !SNS.won) { sStarted = true; sLast = millis(); sRedrawUnderPanel(); return; }
+  if (SNS.over || SNS.won) { if (millis() - sLast > 500) { sSeed += 7919; sNew(SNS, sSeed); sQn = 0; sStarted = false; sEndShown = false; sBarScore(); sDrawChanged(true); sPanel(sAuto ? H_START : H_SWIPE, nullptr, false); } } }
 static void snakeTick() {
   uint32_t now = millis();
   if (sMsgShown >= 0 && now > sMsgUntil) sToastClear();

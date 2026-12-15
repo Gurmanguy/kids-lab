@@ -76,3 +76,7 @@ Every step ends with a check that must pass. Nothing moves on with a failing che
 ## Status (player-1)
 A0–A7 built and tested: platform QA 2206/2206; device parity 15/15 missions (every fingerprint matches); USB 300 sends, 0 failures.
 Still needs a person: the full send from Chrome to the screen, the menu and loading screens on the device (A4, A6, A7 by eye), then A8.
+
+## POC freeze (`poc-1`)
+Snake mission 9 removed (8 missions). Both projects end with sending to the screen. Device: games list with delete, Whack rounds without a clock end after 60 s, Hebrew no-card message, the platform's art on both games. Demo kit: `docs/06-DEMO-KIT.md`.
+The platform is frozen until the POC.
