@@ -2,7 +2,7 @@
 
 **What the audience should see:** a kid builds a game with rules, sends it to a real screen in one click, and every change to a rule shows up on the screen a second later.
 
-Platform: `platform/index.html` in **Chrome or Edge** (Web Serial does not work in Safari or Firefox).
+Platform: **https://gurmanguy.github.io/kids-lab/platform/** in **Chrome or Edge** (Web Serial does not work in Safari or Firefox).
 Direct links: `#w=6` = Whack-a-Mole mission 6 · `#lv=6` = Snake mission 6 · `?dark` = dark mode.
 
 ---
@@ -12,6 +12,7 @@ Direct links: `#w=6` = Whack-a-Mole mission 6 · `#lv=6` = Snake mission 6 · `?
 - [ ] The screen connected to the laptop with the USB-C cable (a **data** cable). Take a spare cable.
 - [ ] The microSD card is in the board.
 - [ ] Close the Arduino tools and any serial monitor: only one program can use the screen's port.
+- [ ] The screen has the latest software: open **https://gurmanguy.github.io/kids-lab/flash/** and click "עדכן את המסך" (the version shown there = the latest).
 - [ ] Open the platform in Chrome and click **"חבר את המסך"** once. In Chrome's list, pick **"USB JTAG/serial debug unit (COM…)"** (a technical name, so you pick it, not the audience). From then on it stays paired.
 - [ ] **Backup games on the screen:** send one Whack-a-Mole game (mission 6) and one Snake game (mission 6, with an obstacle rule), each with a name of its own. If USB fails during the talk, you play these from "המשחקים שלי".
 - [ ] Delete leftovers: on the screen, **"ניהול"** → the trash button next to games you don't want to show.
