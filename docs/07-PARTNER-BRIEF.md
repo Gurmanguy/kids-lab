@@ -56,6 +56,15 @@ Open https://gurmanguy.github.io/kids-lab/flash/ and compare the version there w
 - **USB:** 280 sends in a row with no failure. The screen draws at its full refresh rate (~39 frames per second).
 
 ## 8. Task for your Claude: research the next games
+
+**Kick-off prompt (paste into a new Claude chat, with deep research on):**
+> Read https://github.com/Gurmanguy/kids-lab/blob/main/docs/07-PARTNER-BRIEF.md (and the repo's `contracts/` and `docs/01-DEVICE-CONSTRAINTS.md` for the screen's limits). Then run a deep research for section 8: at least 50 candidate games for Kids Lab, each based on a proven, popular game, from Google Play, the Apple App Store, nostalgic classics and coding platforms. Rank them by these priorities, in this order:
+> 1. **Learning value**: teaches a clear coding idea, ideally one our 3 games don't teach yet, in 6–9 missions that build on each other.
+> 2. **Fits the screen**: touch only, no sound, 800×480, simple compact art, whole-number game steps that run the same on the platform and the screen.
+> 3. **Fun and proven**: kids 8–12 already love it (downloads, charts, a known classic).
+> 4. **Small to build**: a new engine and art we can finish and test in a few nights.
+> 5. **Variety**: a new kind of touch or game compared to snake, whack-a-mole and the jumping bird.
+> Deliver: the full table (all fields in section 8), then the top 10 with the reasoning, and a suggested order to build them.
 **Goal:** a list of **at least 50** candidate games for Kids Lab, each based on a **proven, popular** game, that fit both the learning path and the screen.
 
 **Look in:**
