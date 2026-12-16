@@ -1,50 +1,84 @@
 {
   "id": "waveshare-s3-lcd5-800x480",
   "version": 1,
-  "status": "draft: values marked 'estimate' are measured on Day 1",
+  "status": "measured on the real board (Dec 15, 2026) and matched to device/player. This file is the only place for the screen's limits: other docs point here",
   "screen": {
     "width": 800,
     "height": 480,
     "refreshHz": 39,
-    "refreshHzSource": "estimate",
+    "refreshHzSource": "measured",
     "topBar": 40
   },
   "layout": {
-    "name": "full",
+    "name": "full screen",
     "board": {
       "x": 0,
       "y": 40,
       "width": 800,
-      "height": 440,
-      "cols": 20,
-      "rows": 11,
-      "cellPx": 40,
-      "offsetY": 0
+      "height": 440
     },
-    "control": "swipe anywhere on the screen (turns chain in one swipe, 28 px threshold); keyboard arrows on the platform",
-    "note": "Decided on Device Day 1: the D-pad was removed and the board fills the screen (12x10 centered looked cut)"
+    "note": "Every game fills the area under the 40 px top bar. There is no D-pad (removed on Device Day 1)"
   },
   "tick": {
-    "minPerSec": 2,
-    "maxPerSec": 8
+    "note": "each game has its own fixed step; there is no single speed range",
+    "minStepMs": 50,
+    "maxStepMs": 395
+  },
+  "games": {
+    "snake": {
+      "board": "20 x 11 tiles of 40 px",
+      "stepMs": "max(110, 560 - 55 * speed)",
+      "speed": {
+        "start": 3,
+        "max": 8
+      },
+      "stepsPerSec": {
+        "start": 2.5,
+        "max": 8.3
+      },
+      "control": "swipe anywhere (28 px threshold, turns chain in one swipe); a tap starts a self-playing snake"
+    },
+    "whack": {
+      "board": "4 x 3 holes, 200 x 146 px each",
+      "stepMs": 100,
+      "stepsPerSec": 10,
+      "control": "tap a hole"
+    },
+    "fly": {
+      "board": "200 x 110 units, 1 unit = 4 px",
+      "stepMs": 50,
+      "stepsPerSec": 20,
+      "control": "tap anywhere on the board"
+    }
   },
   "limits": {
-    "thingsOnBoard": 64,
-    "snakeLength": 40,
     "obstacles": 20,
     "rules": 24,
     "actionsPerRule": 3,
-    "conditionsPerRule": 1,
+    "conditionsPerRule": 0,
     "nesting": 0,
     "titleChars": 20,
     "messageChars": 40,
+    "messageTextsPerGame": 10,
     "fileBytes": 16384,
     "storedGames": 50
   },
   "input": {
-    "queue": 2,
+    "touchPoints": 5,
+    "gestures": [
+      "tap",
+      "swipe"
+    ],
+    "notBuilt": [
+      "drag",
+      "hold"
+    ],
+    "queue": {
+      "snake": 2,
+      "whack": 4
+    },
     "minTouchTargetPx": 75,
-    "swipeMinPx": 30
+    "swipeMinPx": 28
   },
   "palette": [
     {
@@ -128,37 +162,38 @@
       "hex": "#D9DBF0"
     }
   ],
+  "paletteNote": "For the device's own interface and icons. Game art is exported from the platform (device/tools/make_art.py) and may use more colors",
   "iconPx": 32,
   "font": {
-    "sizes": [
-      16,
-      24,
-      32
-    ],
-    "scripts": [
-      "hebrew",
-      "digits",
-      "basic-latin"
-    ],
+    "deviceFont": "5x7 bitmap, digits and Latin only",
+    "hebrew": "as 1-bit images: fixed texts in device/player/heb.h, names and messages inside the game file",
     "direction": "rtl"
   },
   "templates": {
-    "snake": 1
+    "snake": 1,
+    "whack": 1,
+    "fly": 1
   },
   "formatVersions": [
     1
   ],
   "storage": {
-    "where": "decided on Day 1: SD card or internal flash (see the save-while-drawing test)"
+    "where": "microSD card (FAT32). Never the internal flash during use: writing to it makes the screen flicker"
+  },
+  "firmware": {
+    "appPartitionBytes": 3145728,
+    "releasedBytes": 3086640,
+    "usedPercent": 98.1,
+    "note": "release of 2026-12-16 (834d9fb). The chip has 16 MB of flash, but the player's partition is 3 MB: new art or engines need space first"
   },
   "network": false,
   "sound": false,
   "timing": {
-    "stepsLockedToRefresh": true,
-    "refreshesPerStep": "round(refreshHz / speed)"
+    "stepsLockedToRefresh": false,
+    "how": "steps are timed in milliseconds; drawing starts right after a screen refresh"
   },
   "performanceModel": {
-    "status": "estimates, replaced by Day-1 measurements; used by tools/emulator.html",
+    "status": "early estimates used only by tools/emulator.html; the measured values are in docs/01-DEVICE-CONSTRAINTS.md section 7",
     "psramMBps": 80,
     "scanoutMBps": "800*480*2*refreshHz (about 30 at 39 Hz)",
     "tileOverheadMs": 0.25,

@@ -77,7 +77,7 @@ Open https://gurmanguy.github.io/kids-lab/flash/ and compare the version there w
 2. The core loop in one line, and how it would look on our screen (touch only: tap, swipe, drag; no buttons, no sound).
 3. **What the kid would learn:** which coding ideas its missions teach (events, variables, conditions, loops, lists, randomness, physics, order, state, AI that plays by itself).
 4. **A mission path sketch:** 6–9 missions from "design it" to "my own level", each adding one rule block.
-5. **Fit with the screen:** 1–5, with the reason. Limits: 800×480, about 39 refreshes per second, game steps of 0.05–0.1 s with whole-number positions (the platform and the screen must compute exactly the same game), little free program space (art must be compact; few big pictures), Hebrew text only as images, one player at a time on one screen.
+5. **Fit with the screen:** 1–5, with the reason. Limits: 800×480, about 39 refreshes per second, game steps of 0.05 s or more with whole-number positions (the platform and the screen must compute exactly the same game), very little free program space (the player's 3 MB partition is 98% full; art must be compact, few big pictures), Hebrew text only as images, tap and swipe only (no drag or hold yet), one player at a time on one screen.
 6. Fun for ages 8–12 (1–5), how hard it is to build (1–5), and how different it is from what we have (snake, whack-a-mole, jumping bird).
 
 **Then:** rank all of them, and recommend the **top 10** with the reasoning, grouped by what they would add to the course (a new coding idea, a new kind of touch, a new kind of game).

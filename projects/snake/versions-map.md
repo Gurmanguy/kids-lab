@@ -1,5 +1,7 @@
 # Snake: old version vs new version (map only, nothing decided)
 
+> Written before Dec 15, 2026. Since then the new version's mission 9 ("the snake learns from you") was removed, so New has 8 missions.
+
 **Old** = `platform/archive/builder.html` (the "x/y engine" course). **New** = `platform/index.html` (rules in fixed phases).
 The idea on the table: keep **New as the easy version** and make an **advanced version** that brings back what Old taught.
 

@@ -7,7 +7,7 @@ The design system for **סדנת הבונים** (Kids Lab): the platform where k
 2. **One symbol per idea, everywhere.** A star always means points. A diamond with "?" always means "if". The same icon on the platform, the device and in Biti's messages.
 3. **Shape tells you what it is.** Rounded = press me (buttons, 12px). Square-ish with a grip = pick me up (actions, 8px). Square tag with a hole = a name (variables, 3px).
 4. **Color tells you the category**, and never alone: every color comes with an icon or a word.
-5. **What you see is what the device shows.** The preview uses the device palette and icons only.
+5. **What you see is what the device shows.** The preview shows the same game art the device shows: it is drawn once, on the platform, and exported.
 
 ## Voice
 - Kid-facing text is Hebrew, addressing a boy, short and direct: "גרור", "לחץ", "נסה".
@@ -22,10 +22,10 @@ The design system for **סדנת הבונים** (Kids Lab): the platform where k
 - **Variables** (`var-*`): each variable keeps one color everywhere: tag, memory chip, code view.
 - **Stages** (`stage-1`…`stage-4`): teal, orange, blue, pink in the side rail. Done stages turn `go` green.
 - **Questions** use `question` teal, and only questions.
-- **Device** (`device-*`): the 16 colors game content may use. Nothing else reaches the screen.
+- **Device** (`device-*`): the 16 colors of the device's own interface and icons. Game art is exported from the platform and may use more.
 
 ## Type
-`display` (Varela Round) for titles, `body` (Rubik) for everything else, `mono` for values and coordinates. Both are Google Fonts (Hebrew + Latin). The device uses Rubik as a bitmap font in 16 / 24 / 32 px.
+`display` (Varela Round) for titles, `body` (Rubik) for everything else, `mono` for values and coordinates. Both are Google Fonts (Hebrew + Latin). The device has no Hebrew font: Hebrew reaches it as small pictures, and digits use a 5×7 bitmap font.
 
 ## Iconography
 **Grammar:** a 24×24 glyph with 2px round strokes, drawn white on a 32×32 badge (radius 8) in its category color. One idea per icon, no text inside, readable at 32px. The device draws the same badges with device colors.
@@ -90,7 +90,7 @@ The design system for **סדנת הבונים** (Kids Lab): the platform where k
 ### Symbols
 star (points), heart (lives), clock (time), target (goal), question (predict), check (done), trophy (win), stop (game over), screen (runs on the device), wall (obstacle).
 
-**New projects** (Whack-a-Mole, Flappy) add their own action and trigger sets in the same grammar, reusing the code-idea icons and the category colors.
+**New projects** (Whack-a-Mole, the jumping bird) add their own action and trigger sets in the same grammar, reusing the code-idea icons and the category colors.
 
 ## Measurements
 | Thing | Size |

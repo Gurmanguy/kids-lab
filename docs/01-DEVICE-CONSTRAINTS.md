@@ -2,9 +2,9 @@
 
 **Rule:** every piece of content, every block, and every screen in the platform must fit the limits in this document.
 If it doesn't run well on the device, it doesn't go into the platform.
-Values marked ⚠️ are estimates and get measured on Day 1.
+**The numbers live in one file: `contracts/device-profile.json`.** If another document says something else, the profile is right.
 
-Version 0.1 (draft) · Updated Dec 1, 2026
+Version 1 · measured on the real board on Dec 15, 2026
 
 ---
 
@@ -15,87 +15,63 @@ Version 0.1 (draft) · Updated Dec 1, 2026
 | CPU | ESP32-S3, dual-core Xtensa LX7, up to 240 MHz | Waveshare |
 | Memory | 16 MB flash · 8 MB PSRAM · 512 KB SRAM | Waveshare |
 | Screen | 5″ IPS, **800×480**, RGB interface | Waveshare |
-| Refresh rate | **~39 Hz** ⚠️ (community measurement, 16 MHz pixel clock) | GitHub |
-| Touch | Capacitive, up to 5 points ⚠️ | Waveshare |
+| Refresh rate | **39 Hz** | Measured |
+| Touch | Capacitive, 5 points | Measured |
 | Connection | USB-C | Waveshare |
 | Battery | MX1.25 connector for a 3.7 V LiPo (**not used in the POC**) | Waveshare |
-| Other | TF card slot, Wi-Fi / BLE (**not used**) | Waveshare |
-| Sound | **Unknown** ⚠️. Until verified, content has no sound | — |
+| Memory card | microSD slot: **the games are stored here** | Measured |
+| Other | Wi-Fi / BLE (**not used** by the player) | Waveshare |
+| Sound | **None:** no speaker on the board. Content has no sound | Board |
 
 ## 2. Content limits (what a game may contain)
 | Topic | Limit | Why |
 |---|---|---|
-| **Game type** | **Tile-based grid only** | Full-screen redraws are slow, so we redraw only changed tiles |
-| **Grid size** | Max **16×10** tiles (landscape), or max **12×10** when controls sit on both sides | 800×480 minus top bar and controls |
-| **Tile size** | At least **40 px** | Visibility and touch |
-| **Game speed** | **2–10 ticks per second** | Safety margin below 39 Hz |
-| **Entities on the grid** | Max **64** | Drawing and memory |
-| **Lists** | Max **64** items per list | |
-| **Variables** | Max **16** per game | Simple for kids, small memory |
-| **Blocks** | Max **200** per game, nesting depth max **4** | Readability and performance |
-| **Colors** | Only the **16-color device palette** (`03-DESIGN-SYSTEM.md` §4.4) | Consistent, exact rendering |
-| **Graphics** | Only **icons from the icon set** (32×32). **No emoji, no images** | No emoji font on the device |
-| **Text** | Game title max **20 chars**, message max **40 chars** | Small screen |
-| **Font** | One font, 3 sizes (16 / 24 / 32), Hebrew + digits + basic Latin, RTL | Memory |
-| **Animation** | No continuous animation, only tile-to-tile moves | Partial redraw only |
-| **Network** | **None** at play time. AI runs only while building on the platform, and the result is saved into the game file | The device is cable-only |
-| **Game file** | Max **16 KB** | Transfer and storage |
-| **Storage** | Max **50 games** on the device | |
+| **Play area** | 800×440 px, under a 40 px top bar | One full-screen board in every game |
+| **Game step** | Each game has its own: Snake 120–395 ms, Whack-a-Mole 100 ms, the bird 50 ms | Touch and drawing keep up; the picture itself refreshes 39 times a second |
+| **Drawing** | Redraw only what changed, once, right after a refresh. **Never a full redraw during play** (27 ms) | No flicker. Smooth movement between steps is fine when only small areas change (the bird) |
+| **Rules** | At most **24** rules, **1–3** actions each, no conditions inside rules | Simple for kids; the same check on both sides |
+| **Obstacles (Snake)** | At most **20** | |
+| **Art** | Exported from the platform's own drawings (`device/tools/make_art.py`), small and compact | The player's program space is almost full (see below) |
+| **The device's own interface** | The 16-color device palette | Consistent look |
+| **Text** | Game title at most **20** characters, message at most **40**, at most **10** different messages per game | Small screen |
+| **Hebrew** | Only as pictures: the device has no Hebrew font and no emoji | `heb.h` for fixed texts; names and messages come inside the game file |
+| **Network** | **None** at play time | The device is cable-only |
+| **Game file** | At most **16 KB** | |
+| **Storage** | At most **50 games**, on the microSD card | |
+
+**Program space.** The chip has 16 MB of flash, but the player's partition is 3 MB, and the Dec 16 release uses 98% of it. A new game with new art needs space freed (or a new partition layout) first.
 
 ## 3. Input (controls)
-Every game declares exactly **one control scheme**:
+| Game | Control |
+|---|---|
+| Snake | Swipe anywhere; a tap starts a self-playing snake |
+| Whack-a-Mole | Tap a hole |
+| The jumping bird | Tap the board |
 
-| Scheme | Description | Used by |
-|---|---|---|
-| `dpad_split` | Up/Down on one side, Left/Right on the other | Snake (if layout A) |
-| `dpad_single` | 4-arrow cross on one side | Snake (if layout B) |
-| `left_right` | 2 big buttons: left, right | Catch the Fruit |
-| `tap_grid` | Tap a tile on the grid | Whack-a-Mole |
-| `swipe` | Swipe on the grid (always on as a fallback for directional games) | Any directional game |
+**Not built:** drag and hold. There is no D-pad and there are no physical buttons (decided on Day 1).
 
 **Touch rules**
-1. Buttons are at least **75×75 px** (~10 mm). 120 px or more is recommended.
-2. **Immediate visual feedback**: the button looks pressed on the next frame, and only the button is redrawn.
-3. **Input queue of 2**: presses between ticks are never lost.
-4. **No touching the grid during fast play**, except with `tap_grid`.
-5. A **swap sides** option for left-handed kids.
-6. 8 px dead zone between neighbouring buttons.
+1. Targets inside a game are at least **75 px**.
+2. A touch counts the moment the finger goes down.
+3. Quick touches wait in a queue: 2 in Snake, 4 in Whack-a-Mole.
+4. A touch never acts on a screen it opened.
 
 ## 4. Device UI (Biti OS)
 | Topic | Rule |
 |---|---|
-| Navigation | **Pages** (next / previous). **No continuous scrolling** |
-| Screen changes | Instant, or a simple swap. No full-screen slides |
-| Effects | No transparency, shadows, or gradients over large areas |
-| Top bar | 40 px: title, score, pause |
-| Back button | Always in the same place (top corner) |
+| My games | 3 cards at a time, newest first; a swipe moves one card. "ניהול" opens the list with delete buttons |
+| Opening a game | Only a tap opens a game; the menu never opens one by itself |
+| Screen changes | Instant. No full-screen slides |
+| Top bar | 40 px: home (⌂, top left), the score, and the clock or hearts when the game has them |
 
 ## 5. Determinism (platform and device must match)
-- Randomness comes **only** from a seeded PRNG (xorshift32). The seed is stored in the game or set when the run starts.
-- **Integers only** in game logic. No floats.
-- Fixed order of execution in every tick: 1) input events, 2) brain, 3) step, 4) goal checks.
-- Every block is defined once in the Block Book and implemented identically in JS and C++.
+- Randomness in a game comes **only** from a seeded PRNG (xorshift32); the seed is in the game file.
+- **Whole numbers only** in game logic. The one exception is Whack-a-Mole's mole time (`contracts/whack-rules.md` §1); new games don't add more.
+- A fixed order in every step, written in each game's rules file in `contracts/`.
+- Every rule piece is defined once there, and implemented the same in JS and C++.
 
 ## 6. Device profile (machine-readable)
-Used by the platform's **constraint checker** and by the device player.
-
-```json
-{
-  "id": "waveshare-s3-lcd5-800x480",
-  "version": 1,
-  "screen": { "width": 800, "height": 480, "refreshHz": 39, "topBar": 40 },
-  "grid": { "maxCols": 16, "maxRows": 10, "minCellPx": 40 },
-  "tick": { "minPerSec": 2, "maxPerSec": 10 },
-  "limits": { "entities": 64, "listItems": 64, "variables": 16, "blocks": 200, "nesting": 4, "fileBytes": 16384, "storedGames": 50 },
-  "text": { "titleMax": 20, "messageMax": 40, "fontSizes": [16, 24, 32] },
-  "palette": 16,
-  "iconSize": 32,
-  "controls": ["dpad_split", "dpad_single", "left_right", "tap_grid", "swipe"],
-  "touch": { "minTargetPx": 75, "inputQueue": 2 },
-  "network": false,
-  "sound": false
-}
-```
+`contracts/device-profile.json`. One file per board: a new kind of screen gets its own profile, and every game is checked against it.
 
 ## 7. Day-1 measurements (Dec 15, 2026, firmware `device/daytest`)
 **Findings:** (1) Draw each tile once (never clear-then-draw) and right after a refresh (vsync): this removed the tile flicker at 6 and 8 steps per second. (2) **Writing to the internal flash (580 ms for 16 KB) makes the whole screen flicker**, even with the screen dimmed: not acceptable. Games are stored on a **microSD card** (microSDHC 16–32 GB, FAT32; SDMMC 1-bit mode on GPIO 12/11/13, CS/DAT3 = expander EXIO4 high): **16 KB in 84 ms with no flicker at all (verified by eye)**. The device never writes to internal flash during use. Plan B: run code from PSRAM (ESP-IDF build). (3) The USB port is the chip's own (VID 303A), so Web Serial works with no driver; opening the port may reboot the board, so the platform waits ~2 s before `hello`. (4) PSRAM writes only 17 MB/s while the screen is on (internal RAM: 653 MB/s): the screen's refresh uses most of the PSRAM bandwidth. Keep working buffers in internal RAM; tile drawing is still fast enough.
@@ -107,5 +83,5 @@ Used by the platform's **constraint checker** and by the device player.
 | 3 | Draw the full screen | Test firmware | **27 ms**: never during play |
 | 4 | Touch latency (press to feedback) | Test firmware | **1.3 ms** read + draw; feels instant |
 | 5 | USB round trip, 16 KB | Test firmware | **205 ms** (32 chunks of 512 B) ✓ |
-| 6 | Sound | Is there a speaker or a speaker connector? | yes / no |
+| 6 | Sound | Is there a speaker? | **No** |
 | 7 | Touch points | How many fingers at once | **5** ✓ |

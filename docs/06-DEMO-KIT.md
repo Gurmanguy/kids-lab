@@ -23,10 +23,10 @@ Direct links: `#w=6` = Whack-a-Mole mission 6 · `#lv=6` = Snake mission 6 · `?
 |---|---|---|
 | 0:00 | Menu → the Whack-a-Mole card | The 4-second intro, the project's opening screen |
 | 0:20 | Open mission 3 ("נקודות"). Show the rule "נוגעים בחפרפרת → החפרפרת נעלמת", drag in "נקודות +1", press "הרץ" and hit a few moles | A rule = WHEN → DO; the goal ticks green, "המשימה הושלמה!" |
-| 1:10 | **"שלח למסך"** | Both sides: "שולח את המשחק" → "בודק" → "קיבלתי!" with the green check; the card appears and the game opens on the screen |
-| 1:30 | Hand the screen to someone to play | The same game, the hammer, the dizzy mole, "+1" |
-| 2:00 | Drag a second "נקודות +1" into the same rule, send again | "עודכן על המסך!", the card says "עודכן", and every hit on the screen now shows "+2" |
-| 2:45 | Snake mission 6: rule "הראש נוגע במכשול → נקודות −1", send | On the screen: the snake hits a tree, a red burst, "−1" floats up, the score shakes |
+| 1:10 | **"שלח למסך"** | Both sides: "שולח את המשחק" → "בודק" → "קיבלתי!" with the green check; the new card glows in "המשחקים שלי" |
+| 1:30 | Tap the new card to open the game, and hand the screen to someone to play | The same game, the hammer, the dizzy mole, "+1" |
+| 2:00 | Drag a second "נקודות +1" into the same rule, send again | "עודכן על המסך!", the card says "עודכן". Tap it: every hit on the screen now shows "+2" |
+| 2:45 | Snake mission 6: rule "הראש נוגע במכשול → נקודות −1", send, tap the card | On the screen: the snake hits a tree, a red burst, "−1" floats up, the score shakes |
 | 3:30 | Back to "המשחקים שלי" on the screen | Each change was a real build of the kid's game, not a canned one |
 | 3:50 | Close: "what you build is exactly what runs" | The parity test: every mission runs identically on the platform and on the screen |
 

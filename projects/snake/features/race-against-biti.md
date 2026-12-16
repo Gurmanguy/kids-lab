@@ -23,7 +23,7 @@ Research link: a **tournament of brains** is one of our takeaways ("teach AI as 
 
 ## Where it goes in the course
 - **Recommended:** an optional **challenge after mission 8** ("אתגר: נצח את ביטי"), and a **class tournament** at the end of the stage (every kid's brain vs. Biti, results on the board).
-- Later projects reuse it: Flappy (whose bird flies further), Whack-a-Mole (who hits more).
+- Later projects reuse it: the jumping bird (whose bird flies further), Whack-a-Mole (who hits more).
 
 ## QA (general, for any race)
 - **R1** both racers, the track bar and the scores are on screen; the opponent's brain is shown.

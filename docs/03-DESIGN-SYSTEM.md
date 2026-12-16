@@ -1,9 +1,11 @@
 # 03 · Design System
 
 Identity, colors, type, icons, and components for **Sadnat HaBonim** (the platform) and **Biti OS** (the device).
-The platform and the device share one system. The only difference: the device is limited to the 16-color palette and the icon set.
+The platform and the device share one system. The device's own interface uses the 16-color palette; game art is drawn once, on the platform, and exported to the device.
 
-Version 0.1 (draft) · Updated Dec 1, 2026
+**The exact values (colors, sizes, spacing) live in `design/system/tokens.json`.** The tables below copy them; if they differ, the tokens are right.
+
+Version 0.2 · Updated Dec 16, 2026
 
 ---
 
@@ -29,7 +31,7 @@ Version 0.1 (draft) · Updated Dec 1, 2026
 ## 3. Biti (the mascot)
 - Rounded square body in purple `#6A4CFF`, dark face screen `#1F1B45`, light cyan eyes `#9FE8F2`, antenna with a pink ball `#FF5FA2`, white smile.
 - **Poses (to draw in Phase 0)**: neutral · waving · thinking · happy · surprised · explaining.
-- **Device versions**: 64×64 and 32×32, palette colors only.
+- **Device version**: 140×140, drawn in code (start and receive screens).
 - **Voice**: short sentences, first person ("אני אעזור"), speaks to the kid directly.
 - File: `assets/biti.svg`.
 
@@ -42,43 +44,44 @@ Version 0.1 (draft) · Updated Dec 1, 2026
 | `--ink` | `#1D1B3A` | Text |
 | `--muted` | `#5D5A85` | Secondary text |
 | `--line` | `#D9DBF0` | Borders |
-| `--accent` | `#6A4CFF` | Primary action, Biti |
-| `--cyan` | `#12B5CB` | Secondary |
-| `--pink` | `#FF5FA2` | Highlight, "new" |
-| `--mint` | `#2BC48A` | Success, Run button |
-| `--flash` | `#FFD84D` | Block currently running |
+| `--accent` | `#5B3FE6` | Primary action, selected states (Biti and the logo stay `#6A4CFF`) |
+| `--go` | `#157A55` | Run button, "done" |
+| `--bad` | `#C0392B` | Failure messages |
+| `--question` | `#0B6E7C` | The guess question only |
+| `--flash` | `#FFD84D` | The rule running now |
+| `--night` | `#1F1B45` | The goal card, the device frame |
 
-Dark mode uses the same tokens with dark values (see the prototype).
+Dark mode (`?dark`) uses the same tokens with dark values. **Open:** the platform's dark values and the ones in `tokens.json` are not the same yet.
 
 ### 4.2 Block category colors
 | Category | Color |
 |---|---|
-| Start / events | `#F2A33A` |
-| Variables | `#E0811A` |
-| Rules (conditions) | `#2BC48A` |
-| Movement | `#4C97FF` |
-| Keys / controls | `#12B5CB` |
-| Lists | `#C2410C` |
-| Game actions | `#A35CFF` |
-| Brain | `#FF7A59` |
-| Design | `#0FA3A3` |
-| AI | `#FF5FA2` |
+| Event, loop | `#B05A00` |
+| Condition, win | `#157A55` |
+| Variable, score | `#A34F00` |
+| List | `#C2410C` |
+| Movement | `#1666B0` |
+| Keys / controls, time | `#0B6E7C` |
+| Game actions, random | `#8A4FD6` |
+| Brain, game over | `#C0392B` |
+| Order | `#5B3FE6` |
+| Design | `#0B7A7A` |
 
 ### 4.3 Variable colors (fixed across the whole system)
 | Variable | Color |
 |---|---|
-| `x` | `#E8590C` |
-| `y` | `#1C7ED6` |
+| `x` | `#C2410C` |
+| `y` | `#1666B0` |
 | `direction` (כיוון) | `#7048E8` |
-| `food.x` | `#2F9E44` |
-| `food.y` | `#0C8599` |
-| `score` (נקודות) | `#E67700` |
-| `length` (אורך) | `#D6336C` |
-| `body.length` (אורך הגוף) | `#AE3EC9` |
-| `edge` (גבול) | `#5C677D` |
-| `body` (גוף) | `#C2410C` |
+| `food.x` | `#2B7A3B` |
+| `food.y` | `#0B6E7C` |
+| `score` (נקודות) | `#A34F00` |
+| `length` (אורך) | `#B4245B` |
+| `body.length` (אורך הגוף) | `#8A4FD6` |
+| `edge x` (גבול) | `#5C677D` |
+| `edge y` (גבול) | `#4A5468` |
 
-### 4.4 Device palette (16 colors, mandatory for game content)
+### 4.4 Device palette (16 colors, for the device's interface and icons)
 | # | Name | HEX | Use |
 |---|---|---|---|
 | 0 | Night | `#1F1B45` | Grid background |
@@ -101,36 +104,25 @@ Dark mode uses the same tokens with dark values (see the prototype).
 ## 5. Typography
 | | Platform | Device |
 |---|---|---|
-| Headings | **Varela Round** | Rubik Bold (bitmap) |
-| Body | **Rubik** 400 / 500 / 700 | Rubik Regular (bitmap) |
-| Code | ui-monospace | — |
-| Sizes | 12 / 13 / 14 / 15 / 17 / 20 / 22 / 34 | **16 / 24 / 32 only** |
+| Headings | **Varela Round** | Hebrew as pictures (Rubik Bold) |
+| Body | **Rubik** 400 / 500 / 700 | Hebrew as pictures |
+| Numbers, code | ui-monospace | A 5×7 bitmap font: digits and Latin only |
 
-Device: embedded font, subset of Hebrew + digits + basic Latin, with RTL support.
+The device has no Hebrew font: fixed texts are pictures in `device/player/heb.h`, and game names (30 px) and messages (26 px) travel inside the game file.
 
-## 6. Icons (base set, 32×32, device palette only)
+## 6. Icons (32×32)
+The icons that exist today are in `design/icons/` (58: code ideas, Snake, symbols, food). The Whack-a-Mole and bird icons exist only inside `platform/index.html` and still have to be added. The first wish list:
+
 **Game**: snake head · snake body · apple · banana · cherry · watermelon · star · diamond · coin · heart · basket · mole · hole · hammer · wall · bomb · mushroom
 **UI**: run · pause · stop · back · home · settings · trophy · check · lock · add · send to screen · up / down / left / right arrows
 **Characters**: Biti (6 poses)
 
 Rules: 2 px outline, simple shapes, max 4 colors per icon, readable at 32 px.
 
-### 6.1 Symbol dictionary (draft, to be finalized)
-Each game idea has exactly one symbol, and that symbol means the same thing everywhere: the device top bar, game memory, goals, actions and Biti's messages. A kid should be able to recognize "points" without reading.
+### 6.1 Symbol dictionary
+The full list with ids is the contract `contracts/symbols.md`. Each game idea has exactly one symbol, and that symbol means the same thing everywhere: the device top bar, game memory, goals, actions and Biti's messages. A kid should be able to recognize "points" without reading.
 
-| Idea | Symbol | Colors | Status |
-|---|---|---|---|
-| Score / points | Star | Yellow `#FFD84D`, brown outline | Used in builder.html |
-| Lives | Heart | Red `#E0435B` | Proposed |
-| Time / countdown | Clock | Cyan `#12B5CB` | Proposed |
-| Goal / mission | Target | Yellow on Night | Used in builder.html |
-| Question / predict | "?" badge | Teal `#0B6E7C` | Used in builder.html |
-| Goal done | Check | Mint `#2BC48A` | Used in builder.html |
-| Runs on the device | Screen | Purple `#6A4CFF` | Used in builder.html |
-| Wall / danger | Brick wall | Gray `#5C677D` | Proposed |
-| Food | The food the kid picked in design (apple, cherry, star, diamond, coin, heart) | Per icon | Used in builder.html |
-
-Open question: a star is both "score" and a food choice. Either remove star from the food list, or accept that the two share a symbol.
+Score is always a star, so **a star is not a food** (decided, D5). Food is drawn as whatever the kid picked in the design mission.
 
 ## 7. Components
 ### Platform
@@ -148,15 +140,15 @@ Open question: a star is both "score" and a food choice. Either remove star from
 ### Device (Biti OS) screens
 | Screen | Layout |
 |---|---|
-| **Boot** | Biti waving + "היי {name}!" for 2 seconds |
-| **Menu** | 2 big buttons: My Games · Receive a Game |
-| **My Games** | Grid of 3×2 cards per page, next / previous page |
-| **Game** | Top bar (40 px), grid in the middle, controls per the scheme |
-| **Receive** | Biti "waiting...", then "got it! 🎉" |
+| **Start** | Biti on a dark screen while the memory card loads (no name: the device knows nothing about the kid) |
+| **My games** | Title, how many games, "ניהול", and 3 cards at a time, newest first; swipe for more. The software version at the bottom |
+| **ניהול** | All the games in a list, each with a red delete button that asks first |
+| **Game** | Top bar (40 px) with ⌂ and the score; the game fills the rest |
+| **Receive** | Biti and a progress bar, then "קיבלתי!" with a green check. No emoji |
 
 ## 8. Motion
 - **Platform**: 150–250 ms, ease-out. No motion without a reason. Respect `prefers-reduced-motion`.
-- **Device**: no continuous animation. Press feedback = color swap on the next frame.
+- **Device**: small areas may move smoothly (the bird, moles, score effects). Never a full-screen animation.
 
 ## 9. Accessibility
 - Text contrast at least 4.5:1.

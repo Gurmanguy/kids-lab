@@ -4,12 +4,14 @@ What the platform and the device agree on. If the two sides follow these files, 
 
 | File | What | Status |
 |---|---|---|
-| `device-profile.json` | The screen's limits, layout B, palette | Draft v1 |
-| `game-format.md` | The game file the platform sends | Draft v1 |
-| `whack-rules.md` | Whack-a-Mole: board, timing, WHEN/DO menu, game file | Draft v0.1 |
-| `snake-rules.md` | Snake: design, WHEN/DO menu, exact step behavior, fingerprint | Draft v0.2 |
-| `symbols.md` | One symbol per idea, icon ids | Draft v1 |
-| `usb-protocol.md` | Sending games over the cable | Draft v0.1 |
-| `examples/` | Example game files | — |
+| `device-profile.json` | **The only source for the screen's limits**: board, step time and control per game, file limits, input, palette, firmware space | v1, measured |
+| `game-format.md` | The game file the platform sends | v1, in use |
+| `whack-rules.md` | Whack-a-Mole: board, timing, WHEN/DO menu, game file | In use |
+| `fly-rules.md` | The jumping bird: the step, actions, numbers, game file | In use |
+| `snake-rules.md` | Snake: design, WHEN/DO menu, exact step behavior, fingerprint | In use |
+| `symbols.md` | One symbol per idea, icon ids | v1 |
+| `usb-protocol.md` | Sending games over the cable | In use |
 
-**Virtual device:** `tools/emulator.html` runs a game file exactly as these contracts describe, on a model of the real hardware (refresh rate, memory bandwidth, draw costs, storage, USB). It shows whether content will run smoothly, and how long sending and opening a game take. The C++ player must give the same fingerprints for the same file, seed and inputs. On Day 1 the model's estimates are replaced with measured values.
+**When a contract and the code disagree:** the platform and the device player are tested against each other (`docs/QA.md`, device tests), so first check what both really do, then fix the document or open a bug. Never leave both versions.
+
+**Virtual device:** `tools/emulator.html` is an early model from before the screen arrived (a 12×10 Snake only, with estimated hardware numbers). It does **not** match today's contracts; the real check is the parity test on the screen.

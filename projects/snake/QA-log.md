@@ -3,21 +3,23 @@
 System design (working): `platform/index.html`. Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 2126 of 2126 checks (whole platform)** (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
+**Dec 16, 2026: PASS, 2653 of 2653 checks (whole platform, 3 games).** Snake now has **8 missions**: mission 9 was removed on Dec 15, and mission 8 ends with sending the game to the screen.
+
+Earlier run, with 9 missions: PASS, 2126 of 2126 checks (every content check × 4 arenas + a painted map) (`platform/index.html#selftest`, headless Edge).
 Covers C1–C3, C5, C6, C8–C14, B1–B4, B6–B8, P1, P2, P5, P6 for all 9 missions, including playing every reference solution through the real page and checking that the goals tick and the rail marks the mission done.
 
-## The 9 missions (flow summary)
+## The missions (flow summary)
 | # | Mission | Kid builds | Concept | Goals |
 |---|---|---|---|---|
-| 1 | המשחק שלי | Name, arena (4), snake color, food; can paint obstacles (up to 12) | Settings | 4 design choices |
+| 1 | המשחק שלי | Name, arena (4), snake color, food; can paint obstacles (up to 20) | Settings | 4 design choices |
 | 2 | ראש שזז | Rules ↑ and → (from empty) | Event (when → then) | Turn up, go back right |
 | 3 | כיוון וחצים | Rules ↓ and ← | No U-turn into yourself | Left, all 4 directions |
 | 4 | אוכלים | Touch food → points +1, new food; points 5 → win | Comparing positions | 1 point, food jumps, win at 5 |
 | 5 | גדלים ונפסלים | Body grows; touch body → game over | Variable (length), an end | Grows; ▶ tested "body ends the game" |
 | 6 | מכשולים | Touch obstacle → game over **or** points −1 (obstacles glow while building) | A list of places | ▶ tested "obstacle does something" |
 | 7 | הנחש מקבל מוח | Food-direction rules (autoplay) | A brain made of rules | Eats alone, 3 alone |
-| 8 | נחש זהיר | Danger → turn safe, last in the brain (▲▼ to check); win rule 15 | Order: the last rule decides | 15 points without crashing |
-| 9 | הנחש לומד ממך | Plays to collect examples, trains, lets it play (written brain switched off) | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
+| 8 | נחש זהיר | Danger → turn safe, last in the brain (▲▼ to check); win rule 15 | Order: the last rule decides | 15 points without crashing; sent to the screen |
+| ~~9~~ removed | הנחש לומד ממך | Plays to collect examples, trains, lets it play (written brain switched off) | Machine learning from examples | 12 examples, trained, 3 points with the learned brain |
 
 Each mission has: intro, predict (except 1), hint, concept, nudges for known mistakes, win line, next button (Biti covers every step).
 
@@ -55,7 +57,7 @@ Each mission has: intro, predict (except 1), hint, concept, nudges for known mis
 - P3/P4 at 1280px width and in dark mode (not built yet).
 
 ## Decided
-Missions 2–6 are taught with rules, and mission 9 is "the snake learns from you" (decided by you; `contracts/snake-rules.md` §9 and `docs/00-ACTIONS.md` updated).
+Missions 2–6 are taught with rules, and mission 9 was "the snake learns from you" (removed on Dec 15; `contracts/snake-rules.md` §9 and `docs/00-ACTIONS.md` updated).
 
 ## Freezes
 | Tag | Checks | Notes |

@@ -1,6 +1,6 @@
 # Whack-a-Mole (תפוס את החפרפרת): plan
 
-**Status:** approved (4×3 holes, lives in mission 5, play-first mission 1, new arenas) and **built** in `platform/index.html`. Rules: `contracts/whack-rules.md`. QA: `QA-log.md`.
+**Status:** **built** in `platform/index.html`. **This is the original plan, kept as a record.** What is in the system today: the missions in `QA-log.md`, the rules in `contracts/whack-rules.md`. The main changes since the plan: mission 1 is design only (no play first, no hammer choice); mission 4 has no win rule (it arrives in mission 8); on the device the 12 holes fill the whole screen (200 × 146 px each), with the score and clock in the top bar.
 **Place in the course:** decision D2 makes it the **first project**, the easiest. So it teaches the first ideas (events, score, time, chance) with as few pieces as possible, and it uses the screen's **touch**: you hit a mole by tapping it.
 
 ## 1. The game

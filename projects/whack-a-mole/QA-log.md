@@ -3,7 +3,9 @@
 System: `platform/index.html` (project "תפוס את החפרפרת", `#w=N` opens mission N). Standard: `docs/QA.md`.
 
 ## Latest run
-**Automatic: PASS, 2124 of 2124 checks for the whole platform** (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
+**Dec 16, 2026: PASS, 2653 of 2653 checks (whole platform, 3 games).**
+
+Earlier run: PASS, 2124 of 2124 checks for the whole platform (at 1366 × 900) (Snake and Whack-a-Mole together, `#selftest`).
 Every general check runs on Whack-a-Mole too: content (C1–C16), building (B1–B10), screen (P1–P9), Biti (T1–T2), sending (S1–S2), plus the new TT1 (touch targets) and FC1 (fair chance).
 
 ## The 8 missions

@@ -1,4 +1,4 @@
-# Game file format v1 (draft for review)
+# Game file format v1
 
 One game = one small JSON file, UTF-8. The platform writes it; the device reads it and runs it with its built-in template.
 Only data, never code: the file says *which* template, *which* settings and *which* rules.
@@ -20,32 +20,39 @@ Only data, never code: the file says *which* template, *which* settings and *whi
 | Field | Type | Rule |
 |---|---|---|
 | `formatVersion` | integer | This document = 1. The device rejects a version it doesn't know |
-| `template` | string | `snake` (later `whack`, `flappy`). The device rejects a template it doesn't have |
-| `templateVersion` | integer | Version of that template's rule menu (`snake-rules.md`). A higher version than the device has is rejected |
+| `template` | string | `snake`, `whack` or `fly`. The device rejects a template it doesn't have |
+| `templateVersion` | integer | Version of that template's rule menu (`snake-rules.md`, `whack-rules.md`, `fly-rules.md`). Today all are 1; any other version is rejected |
 | `id` | string | Up to 12 characters, `[a-z0-9-]`. Made by the platform; sending the same id again replaces the game |
 | `title` | string | 1–20 characters. Shown in "My games" and the top bar |
-| `seed` | integer | 1 to 4294967295. Same seed = same food order |
-| `design` | object | Per template. For Snake: `snake-rules.md` §2 |
-| `rules` | array | Per template. For Snake: `snake-rules.md` §4–5, up to 24 |
+| `seed` | integer | 1 to 4294967295. Same seed = same game |
+| `design` | object | Per template: `snake-rules.md` §2, `whack-rules.md` §5, `fly-rules.md` |
+| `rules` | array | Per template: `snake-rules.md` §4–5, `whack-rules.md` §3–4, `fly-rules.md`. Up to 24 |
 
 **No personal data**: no name, no class, no date in the file. (Kids' names stay on the platform.)
 
 ## 2. A rule
 ```json
-{ "when": "touch_food", "if": ["score_ge", 10], "do": [["score_add", 1], ["grow", 1], ["food_new"]] }
+{ "when": "touch_food", "do": [["score_add", 1], ["grow", 1], ["food_new"]] }
 ```
-- `when`: one trigger id. Triggers with a number carry it as `"n"`: `{ "when": "every_n", "n": 10, ... }`
-- `if` (optional): one condition, `[id, number]`
+- `when`: one trigger id. Triggers with a number carry it as `"n"`: `{ "when": "score_at", "n": 10, ... }`
+- `if`: **not built.** The platform never sends it and the device ignores it, so a rule with `if` would always run. Adding conditions needs a new `templateVersion`
 - `do`: 1–3 actions; each is `[id]` or `[id, number]` or, for `message`, `["message", "text"]`
 
-## 3. Validation (same checks on the platform and the device)
-A file is **valid** only if all of these hold. Otherwise the platform won't send it, and the device refuses it with a friendly screen ("המשחק הזה חדש מדי למסך" for an unknown version, "משהו במשחק לא תקין" for anything else).
-1. It parses as JSON and is at most **16,384 bytes**.
-2. `formatVersion`, `template` and `templateVersion` are known.
-3. Every field has the right type and is inside its range (texts by length in characters).
-4. Every `when`, `if` and `do` id exists in the template's rule menu, with the right kind of value.
-5. Limits: rules ≤ 24, actions per rule 1–3, one condition, obstacles ≤ 20, none in the start zone.
-6. Unknown extra fields are **ignored** (so newer platforms can add optional things).
+## 3. Validation
+The platform checks a file before sending it; the device checks it again before saving. The device answers `version` for an unknown version or template and `invalid` for anything else (`usb-protocol.md`).
+
+| Check | Platform | Device |
+|---|---|---|
+| Valid JSON, at most **16,384 bytes** | ✓ | ✓ |
+| `formatVersion`, `template`, `templateVersion` are known | ✓ | ✓ |
+| `id`: 1–12 characters of `[a-z0-9-]` | ✓ | ✓ |
+| `title` is not empty | ✓ | ✓ |
+| `title` at most 20 characters, `seed` in range | ✓ | — |
+| Rules ≤ 24, actions per rule 1–3 | ✓ | ✓ |
+| Every `when` and `do` id exists in the template's menu | ✓ | ✓ |
+| Snake obstacles ≤ 20, on the board, none in the start row | ✓ | ✓ |
+
+Not checked on the device: numbers inside rules (the platform offers only allowed values), and design values: an unknown color, food, arena or character becomes the first one in the list. Unknown extra fields are **ignored**, so newer platforms can add optional things.
 
 ## 4. Versions
 - Adding an optional field: no version change.
@@ -53,20 +60,19 @@ A file is **valid** only if all of these hold. Otherwise the platform won't send
 - Changing what an existing id does: never. Make a new id instead.
 
 ## 5. Example: a complete Snake game
-In this example the kid **added walls** (`walls: true`) and the rule that ends the game on a wall. By default walls are off and the snake comes out the other side.
+The same shape the platform builds (without the `img` pictures, see below).
 ```json
 {
   "formatVersion": 1, "template": "snake", "templateVersion": 1,
   "id": "g-demo01", "title": "הנחש המהיר", "seed": 2026,
-  "design": { "snakeColor": "cyan", "food": "apple", "shape": "round", "speed": 4, "startLength": 3, "walls": true,
+  "design": { "snakeColor": "cyan", "food": "apple", "arena": "jungle", "shape": "round", "speed": 3, "startLength": 3, "walls": false,
               "obstacles": [[6,1],[6,2],[6,7],[6,8]] },
   "rules": [
     { "when": "press_up", "do": [["turn_up"]] },
     { "when": "press_down", "do": [["turn_down"]] },
     { "when": "press_left", "do": [["turn_left"]] },
     { "when": "press_right", "do": [["turn_right"]] },
-    { "when": "touch_food", "do": [["score_add", 1], ["grow", 1], ["food_new"]] },
-    { "when": "touch_wall", "do": [["game_over"]] },
+    { "when": "touch_food", "do": [["score_add", 1], ["food_new"], ["grow", 1]] },
     { "when": "touch_obstacle", "do": [["game_over"]] },
     { "when": "touch_body", "do": [["game_over"]] },
     { "when": "score_at", "n": 10, "do": [["speed_up"], ["message", "יותר מהר!"]] },
@@ -74,8 +80,9 @@ In this example the kid **added walls** (`walls: true`) and the rule that ends t
   ]
 }
 ```
+`shape`, `speed`, `startLength` and `walls` always have these values today: the device doesn't read them (`snake-rules.md` §2).
 
 ## Additions for the device player (player-1)
 - **`id`** is `"g-"` + FNV-1a (base 36, 8 characters) of `"<project>:<title>"`. Sending the same game again keeps the id, so the device replaces its card (the card shows "עודכן"); a new name makes a new card.
-- **`img`** (optional): the device has no Hebrew font, so the platform draws the texts: `img.title` and `img.msg["<message text>"]`, each `{w, h, d}`: a 1-bit image, rows top to bottom, each row padded to whole bytes, most significant bit = leftmost pixel, `d` in base64. Title 30 px, messages 26 px, at most 760 px wide.
+- **`img`** (optional): the device has no Hebrew font, so the platform draws the texts: `img.title` and `img.msg["<message text>"]`, each `{w, h, d}`: a 1-bit image, rows top to bottom, each row padded to whole bytes, most significant bit = leftmost pixel, `d` in base64. Title 30 px, messages 26 px, at most 760 px wide. The device keeps up to **10 different message texts** per game; more are not shown.
 - **Whack-a-Mole `design.play`**: `{time, lives, peekers, specials, doublePeek}`, the mission's settings: is there a clock, are there lives, peekers, gold and bombs, double peekers.

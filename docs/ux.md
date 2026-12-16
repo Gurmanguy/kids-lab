@@ -1,5 +1,7 @@
 # Kids Lab UX: how a lesson should feel
 
+> A list of ideas. "Send to the screen" (idea 6) is built, at the end of each game.
+
 The look is close. This is about **how it works for a kid in a 45-minute lesson**. Every point is tied to the research (`research/report.md`) or to something we saw while testing.
 
 ## The 5 UX rules

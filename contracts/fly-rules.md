@@ -8,7 +8,7 @@ The platform (`flyEngineStep`) and the device (`device/player/fly_eng.h`) run th
 2. **every** (`בכל צעד`): `every_step`
 3. **move** (built in): `y += speed`; the ceiling and the ground stop the bird (speed 0). The bird never leaves the board.
 4. **pipes** (built in, when the mission has pipes): pipes slide left by the pace; a new pipe every 76 units, its gap at most 26 units from the last one; `pass_pipe` once per pipe.
-5. **touch**: `hit_pipe` (once per pipe), `hit_coin` (the coin goes away), `hit_ground` (when the bird lands).
+5. **touch**: `hit_pipe` (once per pipe), then `hit_coin` (the coin goes away), `hit_ground` (when the bird lands).
 6. **time**: `every_n` (every N seconds).
 7. **checks**: `score_at` (points reach N), `lives_at` (the last heart is lost).
 

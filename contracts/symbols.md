@@ -1,13 +1,13 @@
-# Symbol dictionary v1 (draft for review)
+# Symbol dictionary v1
 
 One idea = one symbol, everywhere: the platform, the device and Biti's messages. A kid should recognize "points" without reading.
-Icons are 32×32 on the device and use the device palette only (`device-profile.json`). The id is what game files and code use.
+Icons use the device palette only (`device-profile.json`). Game art (arenas, figures) is separate: it is exported from the platform. The id is what game files and code use.
 
 ## Ideas (fixed meaning)
 | Idea | Symbol | id | Colors (palette) |
 |---|---|---|---|
 | Score / points | Star | `star` | yellow 11, outline brown 13 |
-| Lives (later games) | Heart | `heart` | red 9 |
+| Lives (Whack-a-Mole, the bird) | Heart | `heart` | red 9 |
 | Time / countdown (Whack-a-Mole) | Clock | `clock` | cyan 5 |
 | Goal / mission | Target | `target` | yellow 11 on night 0 |
 | Question / predict | "?" badge | `question` | white on teal (platform only) |

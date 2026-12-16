@@ -1,8 +1,8 @@
 # QA standard for Kids Lab content
 
-**Every check here is general: it must work for every project and mission we will make (Snake, Whack-a-Mole, Flappy, and later ones), never a special case for one mission.** A project joins the QA by giving its missions (goals, starter, reference answer, play policies) and its engine; the checks run on that data.
+**Every check here is general: it must work for every project and mission we will make (Snake, Whack-a-Mole, the jumping bird, and later ones), never a special case for one mission.** A project joins the QA by giving its missions (goals, starter, reference answer, play policies) and its engine; the checks run on that data.
 
-Every mission (level) in every project passes this before a kid sees it. Snake is the first project to go through it.
+Every mission (level) in every project passes this before a kid sees it.
 
 A mission is **ready** only when every check below passes. The automatic checks run in the browser (`#selftest`, see §5); the manual checks are done by a person playing the mission.
 
@@ -46,7 +46,7 @@ Rules for the flow:
 | C17 One game | All the goals of a mission can be reached in **one game** by some way of playing. Never "win, then lose on purpose in another game" (goals that end the game must not fight each other) |
 | G2 Positive goals | Every goal is something the kid achieves. A kid who only plays to win (never fails on purpose) reaches every goal. A rule that punishes (game over, lose a life) is proved with a **▶ בדוק** test, never by asking the kid to fail |
 | GT1–GT2 Tests | Every ▶ test fails before the rule is built and passes after; the goal shows the ▶ button, the scene plays on the screen and Biti says the result |
-| T1 Biti tells the truth | Every fixed sentence Biti says about the rules (painting, sending) is checked against the real rule: if he says "the start row stays clear", no arena has an obstacle there and painting refuses the whole row; if he says "up to 12", the limit is 12 |
+| T1 Biti tells the truth | Every fixed sentence Biti says about the rules (painting, sending) is checked against the real rule: if he says "the start row stays clear", no arena has an obstacle there and painting refuses the whole row; if he says "up to 20", the limit is 20 |
 | T2 Numbers are real | Every number in a mission's texts (intro, hint, win, concept, nudges, guess question) is one of that mission's real numbers: a goal's number, a rule's number, or 1 |
 
 ## 3. Building checks (does every build option work?)
@@ -70,14 +70,14 @@ Rules for the flow:
 |---|---|
 | P1 Controls | Run/Stop, Step, Restart game, arrows (screen buttons and keyboard) all work |
 | P2 Autoplay missions | Arrows are off, Biti says why |
-| P3 Device screen | Board, axes, head guide lines and labels fit; nothing is cut; D-pad stays inside the frame | Automatic: every tile inside its rule box, every rule inside the build area
+| P3 Device screen | Board, axes, head guide lines and labels fit; nothing is cut. Automatic: every tile inside its rule box, every rule inside the build area |
 | P4 Icons | No icon is clipped at any size used (tile 22px, phase badge 18px, panel 24px) |
 | P5 Navigation | Every rail mission opens its mission; the project and home buttons open their screens |
 | P6 No errors | The browser console has no errors after clicking everything |
 | A1 Arenas and maps | For every arena (and the fullest map a kid can paint): the start zone and first food are clear, every free cell can be reached, the obstacle count is within limits. **All content checks run once per arena and once on a painted map**, so a design choice in mission 1 can never break a later mission |
 | P8 Painting | Painting adds and removes obstacles in the game; the start row, the food, closing off an area and going over the limit are refused; "back to the arena" and "clear" work |
 | P9 Projects | Switching projects (rail buttons, landing tabs) opens the other project with its own screen, and each project keeps its own work |
-| TT1 Touch targets | Every touchable thing on the device is at least 75 px (Snake's arrow buttons, Whack-a-Mole's holes) |
+| TT1 Touch targets | Every touch target inside a game is at least 75 px (Whack-a-Mole's holes; Snake and the bird use the whole board). The check doesn't cover the menu buttons |
 | FC1 Fair chance | When a game places things at random, every place gets its turn: over a long round every hole gets moles, none more than 3× another |
 | P10 Taps while the game runs | A tap counts the moment the finger or mouse goes down, even if the board redraws before it comes up (games redraw 10 times a second; a "click" would often be lost) |
 | P11 No placeholders | No "—" or empty value on the device or in game memory: a mission shows only what it uses (no clock before the mission that adds time) |
@@ -91,7 +91,7 @@ Rules for the flow:
 | GF1 Same game, same card | Sending a game again keeps its id (the device replaces its card); a new name makes a new id |
 | GF2 Whack settings travel | The Whack-a-Mole file carries the mission's play settings (time, lives, peekers, gold and bombs, double peekers) |
 | GF3 Hebrew as images | The game's name travels as a 1-bit image of the right size, and the file still passes the device's checks |
-| CH1 How to steer | Snake missions where the kid steers show "שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח" under the screen; hidden in design, self-playing missions and Whack-a-Mole |
+| CH1 How to steer | Snake missions where the kid steers show "שולטים בנחש עם החצים במקלדת, או בהחלקה על הלוח" under the screen; hidden in design, self-playing missions and the other games |
 | SE1 Ends on the screen | Each project's last mission asks to send the game to the screen; the goal ticks only after the device says "saved" |
 | TM1 Time settings | The round lasts exactly the seconds the kid picked (every value), and every "+5 seconds" adds exactly 5 |
 | FA1 Fair speed | At every level, the fastest a figure can ever be (after all speed-ups) stays out longer than a kid of that level needs to react |
@@ -115,9 +115,9 @@ Rules for the flow:
 - **Manual**: play each mission as a kid would, following the hint; check C4, C7, P2–P4.
 - A failing check is a bug in the content or the platform, never "the kid's fault".
 
-## 6. Snake QA log
+## 6. QA logs
 
-See `projects/snake/QA-log.md` for the latest run and the issues it found.
+See `projects/*/QA-log.md` for each project's runs and the issues they found.
 
 ## 7. The bug rule (how we keep getting it right)
 1. A bug found by a person means the QA had a hole.
