@@ -1,6 +1,7 @@
 // Kids Lab player · the game file (contracts/game-format.md): parse and validate, the same checks as the platform.
 #pragma once
 #include "common.h"
+#include "world_eng.h"
 
 // ---------- ids. Order matters: the engines switch on these indexes.
 static const char *SN_WHEN[] = {"press_up", "press_down", "press_left", "press_right", "food_dir_up", "food_dir_down", "food_dir_left", "food_dir_right",
@@ -24,7 +25,7 @@ static const char *FL_DO[] = {"gravity", "flap", "score_add", "life_sub", "faste
 enum { FD_GRAV, FD_FLAP, FD_SADD, FD_LIFE, FD_FASTER, FD_NARROW, FD_MSG, FD_OVER, FD_WIN };
 static const char *FL_ARENAS[] = {"sky", "sunset", "night", "sea"};
 static const char *FL_CHARS[] = {"bird", "bee", "robot"};
-enum { T_SNAKE, T_WHACK, T_FLY };
+enum { T_SNAKE, T_WHACK, T_FLY, T_WORLD };
 static const char *SN_COLORS[] = {"cyan", "mint", "orange", "pink", "purple", "yellow"};
 static const char *SN_FOODS[] = {"apple", "cherry", "diamond", "coin", "heart"};
 static const char *SN_ARENAS[] = {"jungle", "desert", "neon", "space"};
@@ -35,15 +36,16 @@ static const char *TIER_IDS[] = {"easy", "medium", "hard"};
 struct Act { uint8_t id; int16_t n; int8_t msg; };
 struct Rule { uint8_t when, ph; int16_t n; uint8_t na, var; Act a[3]; };
 struct Bits { uint16_t w = 0, h = 0; uint8_t *d = nullptr; };
-static const int MAXMSG = 10;
+static const int MAXMSG = 16;
 struct Game {
   bool snake; uint8_t tpl; bool usesVars; char id[16]; uint32_t seed; Rule rules[24]; uint8_t nr;
   uint8_t arena, color, food, nobs; int8_t obs[20][2];                 // Snake design
   uint8_t warena, wchar, tier; bool pTime, pLives, pPeek, pSpec, pDouble;  // Whack design
   uint8_t farena, fchar; bool fPipes, fCoins, fLives;                    // the jumping bird design
   Bits title; Bits msg[MAXMSG]; uint8_t nmsg;
+  WProg *wp;                                                            // 2.0 world: the program and the drawings (texts are msg[])
 };
-static void freeGame(Game &g) { if (g.title.d) free(g.title.d); for (int i = 0; i < g.nmsg; i++) if (g.msg[i].d) free(g.msg[i].d); g.title = Bits(); g.nmsg = 0; }
+static void freeGame(Game &g) { if (g.title.d) free(g.title.d); for (int i = 0; i < g.nmsg; i++) if (g.msg[i].d) free(g.msg[i].d); g.title = Bits(); g.nmsg = 0; if (g.wp) { free(g.wp); g.wp = nullptr; } }
 static int idx(const char *s, const char *const *list, int n) { if (!s) return -1; for (int i = 0; i < n; i++) if (!strcmp(s, list[i])) return i; return -1; }
 #define NOF(a) (int)(sizeof(a) / sizeof(a[0]))
 static bool loadBits(JsonVariantConst v, Bits &b) {
@@ -58,7 +60,13 @@ static const char *parseGame(const char *json, size_t len, Game &g, bool images 
   JsonDocument doc; if (deserializeJson(doc, json, len)) return "invalid";
   if ((doc["formatVersion"] | 0) != 1 || (doc["templateVersion"] | 0) != 1) return "version";
   const char *tpl = doc["template"]; if (!tpl) return "invalid";
-  if (!strcmp(tpl, "snake")) { g.snake = true; g.tpl = T_SNAKE; } else if (!strcmp(tpl, "whack")) g.tpl = T_WHACK; else if (!strcmp(tpl, "fly")) g.tpl = T_FLY; else return "version";
+  if (!strcmp(tpl, "snake")) { g.snake = true; g.tpl = T_SNAKE; } else if (!strcmp(tpl, "whack")) g.tpl = T_WHACK; else if (!strcmp(tpl, "fly")) g.tpl = T_FLY; else if (!strcmp(tpl, "world")) g.tpl = T_WORLD; else return "version";
+  if (g.tpl == T_WORLD) {   // 2.0: a world the kid built from blocks
+    const char *id = doc["id"]; if (!id || strlen(id) < 1 || strlen(id) > 12) return "invalid"; strcpy(g.id, id); g.seed = doc["seed"] | 1u; if (!g.seed) g.seed = 1;
+    g.wp = (WProg *)ps_malloc(sizeof(WProg)); if (!g.wp) return "invalid"; const char *e = wdParse(doc, *g.wp); if (*e) { free(g.wp); g.wp = nullptr; return e; }
+    JsonObjectConst im = doc["img"]; if (!im.isNull()) { loadBits(im["title"], g.title); for (JsonVariantConst t : im["text"].as<JsonArrayConst>()) { if (g.nmsg >= MAXMSG) break; if (!loadBits(t, g.msg[g.nmsg])) g.msg[g.nmsg] = Bits(); g.nmsg++; } }
+    return "";
+  }
   const char *id = doc["id"]; if (!id || strlen(id) < 1 || strlen(id) > 12) return "invalid";
   for (const char *c = id; *c; c++) if (!((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '-')) return "invalid";
   strcpy(g.id, id);

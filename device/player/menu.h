@@ -3,11 +3,12 @@
 #include "view_snake.h"
 #include "view_whack.h"
 #include "view_fly.h"
+#include "view_world.h"
 
 // ---------- storage: /games/<id>.json, /games/order.txt (newest first)
 static const int MAXG = 50;
 static Game *items = nullptr; static int nItems = 0; static bool sdOk = false;
-static char *fileBuf = nullptr; static const int FILEMAX = 16384;
+static char *fileBuf = nullptr; static const int FILEMAX = 49152;   // a 2.0 world (blocks, drawings, texts as pictures) can be bigger than a 1.0 game
 static String order[MAXG + 4]; static int nOrder = 0;
 static String tagId = ""; static bool tagUpdated = false;   // the last game received: its card shows "חדש" or "עודכן"
 static String path(const String &id) { return "/games/" + id + ".json"; }
@@ -22,7 +23,7 @@ static bool writeFile(const String &id, const uint8_t *d, size_t n) { File f = S
 static int readFile(const String &id) { File f = SD_MMC.open(path(id)); if (!f) return -1; int n = f.size(); if (n > FILEMAX) { f.close(); return -1; } n = f.read((uint8_t *)fileBuf, n); f.close(); return n; }
 static void loadItems() {
   for (int i = 0; i < nItems; i++) freeGame(items[i]); nItems = 0;
-  for (int i = 0; i < nOrder && nItems < MAXG; i++) { int n = readFile(order[i]); if (n <= 0) continue; if (!*parseGame(fileBuf, n, items[nItems])) nItems++; }
+  for (int i = 0; i < nOrder && nItems < MAXG; i++) { int n = readFile(order[i]); if (n <= 0) continue; if (!*parseGame(fileBuf, n, items[nItems])) { if (items[nItems].tpl == T_WORLD) dLoad(items[nItems]); nItems++; } }
 }
 static void storeInit() {
   sdOk = SD_MMC.setPins(12, 11, 13) && SD_MMC.begin("/sdcard", true);
@@ -67,14 +68,20 @@ static void miniFly(const Game &g) {   // the world at 1/4 size, a pipe and the 
     for (int x = 0; x < 21; x++) { const ArtImg &I = cap ? CP : BD; int k = (cap ? 10 : 1) * I.w + x * 4; if (I.a[k] > 128) scratch[y * bw + 120 + x] = I.c[k]; } }
   fImg(scratch, bw, bh, 0, 0, ART_FCHR[(g.fchar % 3) * 2 + 1], 32, 32, 50, 52, .3f, 0);
 }
+static void miniWorld(Game &g) {   // the world as it starts, at 1/4 size
+  static WdState T; const WProg *keep = WP; WP = g.wp; wdNewWorld(T, g.seed); wdStep(T, -1); WP = keep; const int bw = 200, bh = 110, t = 10;
+  for (int y = 0; y < 11; y++) for (int x = 0; x < 20; x++) tileBg(scratch, bw, bh, x * t, y * t, t, x, y, T.bg);
+  static const uint32_t KC[5] = {0x12b5cb, 0xe0435b, 0x8d93a6, 0x9b59d0, 0xffd84d};
+  for (int i = 0; i < T.n; i++) { const WdSpr &s = T.pool[T.order[i]]; bRound(scratch, bw, bh, s.x * t + 1, s.y * t + 1, t - 2, t - 2, 3, C(KC[s.kind])); }
+}
 static void drawCard(int slot, const Game &g, bool high) {
   int x = cardX(slot), y = CARDY; uint16_t bg = PANEL2;
   fillRect(x, y, CARDW, CARDH, high ? YEL : C(0x3a3478)); fillRect(x + 5, y + 5, CARDW - 10, CARDH - 10, bg);
-  if (g.snake) miniSnake(g); else if (g.tpl == T_FLY) miniFly(g); else miniWhack(g);
+  if (g.snake) miniSnake(g); else if (g.tpl == T_FLY) miniFly(g); else if (g.tpl == T_WORLD) miniWorld((Game &)g); else miniWhack(g);
   lcd->drawBitmap(x + 15, y + 15, 200, 110, (const uint8_t *)scratch);
   if (g.title.d) { float sc = std::min(1.0f, std::min(200.0f / g.title.w, 44.0f / g.title.h)); drawBits(x + 15, y + 140, g.title.w, g.title.h, g.title.d, sc, INK, bg, 200, 48); }
-  drawH(g.snake ? H_SNAKE : g.tpl == T_FLY ? H_FLY : H_WHACK, x + CARDW / 2, y + 200, MUTED, bg);
-  { int bw = 120, bh = 56; for (int i = 0; i < bw * bh; i++) buf[i] = bg; bRound(buf, bw, bh, 0, 0, bw, bh, 26, g.snake ? C(0x157a55) : g.tpl == T_FLY ? C(0x1f8fd6) : C(0x8b5a2b));
+  drawH(g.snake ? H_SNAKE : g.tpl == T_FLY ? H_FLY : g.tpl == T_WORLD ? H_WORLD : H_WHACK, x + CARDW / 2, y + 200, MUTED, bg);
+  { int bw = 120, bh = 56; for (int i = 0; i < bw * bh; i++) buf[i] = bg; bRound(buf, bw, bh, 0, 0, bw, bh, 26, g.snake ? C(0x157a55) : g.tpl == T_FLY ? C(0x1f8fd6) : g.tpl == T_WORLD ? C(0x6a4cff) : C(0x8b5a2b));
     for (int yy = 0; yy < bh; yy++) for (int xx = 0; xx < bw; xx++) { float px = xx + .5f - 62, py = yy + .5f - 28; if (px > -9 && px < 12 && fabsf(py) < (12 - px) * 0.62f) buf[yy * bw + xx] = INK; }
     lcd->drawBitmap(x + (CARDW - bw) / 2, y + 250, bw, bh, (const uint8_t *)buf); }
   if (tagId.length() && tagId == g.id) { const HImg &t = tagUpdated ? H_UPDATED : H_NEW; int tw = t.w + 20, th = t.h + 6; for (int i = 0; i < tw * th; i++) buf[i] = bg;
@@ -118,7 +125,7 @@ static Game *current = nullptr;
 static void openGame(const char *id) {
   Game *g = findItem(id); if (!g) { openMenu(nullptr); return; }
   current = g; screen = SC_PLAY; mHigh = "";
-  if (g->snake) snakeOpen(g, g->seed); else if (g->tpl == T_FLY) flyOpen(g, g->seed); else whackOpen(g, g->seed);
+  if (g->snake) snakeOpen(g, g->seed); else if (g->tpl == T_FLY) flyOpen(g, g->seed); else if (g->tpl == T_WORLD) worldOpen(g, g->seed); else whackOpen(g, g->seed);
 }
 // ---------- delete: a long press on a card asks first
 static int mConfirm = -1;   // the item being asked about, -1 = no question on the screen
@@ -148,7 +155,7 @@ static void drawList() {
   for (int r = 0; r < LROWS; r++) { int i = lFirst + r; if (i >= nItems) break; const Game &g = items[i]; int y = LTOP + r * LROW;
     fillRect(24, y, W - 48, LROW - 8, PANEL2);
     if (g.title.d) { float sc = std::min(1.0f, std::min(460.0f / g.title.w, 40.0f / g.title.h)); int tw = (int)(g.title.w * sc); drawBits(W - 44 - tw, y + 8, g.title.w, g.title.h, g.title.d, sc, INK, PANEL2, 0, 42); }
-    drawH(g.snake ? H_SNAKE : g.tpl == T_FLY ? H_FLY : H_WHACK, 230, y + 16, MUTED, PANEL2, 90);
+    drawH(g.snake ? H_SNAKE : g.tpl == T_FLY ? H_FLY : g.tpl == T_WORLD ? H_WORLD : H_WHACK, 230, y + 16, MUTED, PANEL2, 90);
     { int w = 70, h = 46; for (int k = 0; k < w * h; k++) buf[k] = PANEL2; bRound(buf, w, h, 0, 0, w, h, 12, C(0xd64545));   // trash can
       bRect(buf, w, h, 24, 10, 22, 4, INK); bRect(buf, w, h, 31, 6, 8, 4, INK); bRect(buf, w, h, 26, 16, 18, 22, INK); for (int k = 0; k < 3; k++) bRect(buf, w, h, 29 + k * 5, 19, 2, 16, C(0xd64545));
       lcd->drawBitmap(40, y + 6, w, h, (const uint8_t *)buf); } }

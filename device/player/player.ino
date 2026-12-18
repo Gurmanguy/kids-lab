@@ -6,26 +6,34 @@
 
 // ---------- touch: taps (every new finger), swipes (the first finger), releases
 static int tPrev = 0, tsx = 0, tsy = 0, tlx = 0, tly = 0; static bool tScrolled = false, tLong = false; static uint32_t tDownAt = 0; static int tCard = -1;
-static Screen tScreen = SC_MENU;   // the screen the touch started on: a touch never acts on the screen it opened (⌂ used to land on "ניהול")
+static Screen tScreen = SC_MENU; static bool tWMoved = false;   // a 2.0 world: did this touch slide (a swipe) or stay (a tap)   // the screen the touch started on: a touch never acts on the screen it opened (⌂ used to land on "ניהול")
 static void onPress(int x, int y, bool first) {
   if (screen == SC_PLAY) {
     if (homeHit(x, y)) { openMenu(nullptr); return; }
+    if (current && current->tpl == T_WORLD) { if (first && drawBtnHit(x, y)) drawOpen(0); return; }   // a tap is taken when the finger lifts
     if (current && current->snake) { if (first) snakeTap(); }
     else if (current && current->tpl == T_FLY) flyTap(x, y);
     else whackTap(x, y);
   } else if (screen == SC_MENU || screen == SC_LIST) { if (mConfirm >= 0) { if (first) confirmTap(x, y); tLong = true; return; } tLong = false; if (mAutoAt) { mAutoAt = 0; } }
   else if (screen == SC_GOT) { tagId = gotId; openGame(gotId.c_str()); }
+  else if (screen == SC_DRAW) { if (first) drawPress(x, y); }
 }
 static void onMove(int x, int y) {
   if (screen != tScreen) return;
   int dx = x - tsx, dy = y - tsy;
+  if (screen == SC_DRAW) { drawMove(x, y); return; }
+  if (screen == SC_PLAY && current && current->tpl == T_WORLD) {
+    if (abs(dx) > 28 || abs(dy) > 28) { tWMoved = true; worldSwipe(abs(dx) > abs(dy) ? (dx > 0 ? WD_RIGHT : WD_LEFT) : (dy > 0 ? WD_DOWN : WD_UP)); tsx = x; tsy = y; }
+    return; }
   if (screen == SC_PLAY && current && current->snake) {
     if (abs(dx) > 28 || abs(dy) > 28) { snakeSwipe(abs(dx) > abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP)); tsx = x; tsy = y; }
   } else if (screen == SC_MENU && !tScrolled && abs(dx) > 50 && abs(dx) > abs(dy)) { tScrolled = true; menuScroll(dx > 0 ? 1 : -1); }
   else if (screen == SC_LIST && !tScrolled && abs(dy) > 50 && abs(dy) > abs(dx)) { tScrolled = true; listScroll(dy < 0 ? 1 : -1); }
 }
 static void onRelease() {
+  if (screen == SC_DRAW) { drawRelease(); return; }
   if (screen != tScreen) return;
+  if (screen == SC_PLAY && current && current->tpl == T_WORLD) { if (!tWMoved && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) worldTap(tsx, tsy); return; }
   if (screen == SC_LIST && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 24 && abs(tly - tsy) < 24) { listTap(tsx, tsy); return; }
   if (screen == SC_MENU && !tScrolled && !tLong && mConfirm < 0 && abs(tlx - tsx) < 20 && abs(tly - tsy) < 20) {
     if (mHigh.length() && mAutoAt == 0) { /* the kid stopped the auto-open: a tap opens what they pick */ }
@@ -35,7 +43,7 @@ static void onRelease() {
 static void pollTouch() {
   if (!touch->readRawData(-1, -1, 0)) return;
   TouchPoint p[5]; int n = touch->getPoints(p, 5); if (n < 0) n = 0;
-  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; tScreen = screen; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU && screen != SC_LIST) break; }
+  if (n > tPrev) for (int k = tPrev; k < n; k++) { bool first = tPrev == 0 && k == 0; if (first) { tsx = tlx = p[0].x; tsy = tly = p[0].y; tScrolled = false; tWMoved = false; tScreen = screen; } onPress(p[k].x, p[k].y, first); if (screen != SC_PLAY && screen != SC_MENU && screen != SC_LIST && screen != SC_DRAW) break; }
   else if (n > 0) { tlx = p[0].x; tly = p[0].y; onMove(p[0].x, p[0].y); }
   if (n == 0 && tPrev > 0) onRelease();
 
@@ -68,7 +76,8 @@ void loop() {
   uint32_t now = millis();
   if (now - lastTouch >= 8) { lastTouch = now; if (screen != SC_RECV) pollTouch(); }
   switch (screen) {
-    case SC_PLAY: if (current && current->snake) snakeTick(); else if (current && current->tpl == T_FLY) flyTick(); else whackTick(); break;
+    case SC_PLAY: if (current && current->snake) snakeTick(); else if (current && current->tpl == T_FLY) flyTick(); else if (current && current->tpl == T_WORLD) worldTick(); else whackTick(); break;
+    case SC_DRAW: break;
     case SC_MENU: menuTick(); break;
     case SC_LIST: break;
     default: screensTick(); break;

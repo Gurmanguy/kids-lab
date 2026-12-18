@@ -92,7 +92,7 @@ let goalSeen=[], said=new Set();
 function renderGuide(){
   const t=TASKS[cur], g=$("#guide"), N=TASKS.length;
   g.innerHTML=`<div class="tcard" id="tcard">
-      <div class="ttop"><span class="ticon">◎</span><b>המטרה</b><span class="tcount" id="tcount"></span></div>
+      <div class="ttop"><span class="ticon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f1b45" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="#1f1b45"/></svg></span><b>המטרה</b><span class="tcount" id="tcount"></span></div>
       <div class="gtop"><span class="gstep">שלב ${t.n} מתוך ${N}</span><span class="dots">${TASKS.map((x,i)=>`<button type="button" class="${i===cur?"n":""} ${DONE.has(x.n)?"d":""}" data-go="${i}" title="${esc(x.title)}"></button>`).join("")}</span></div>
       <h3 class="gt">${esc(t.title)}</h3>
       <div class="learn">${t.learn.map(([c,l])=>`<span class="${l===2?"l2":""}">${esc(c)} · רמה ${l}</span>`).join("")}</div>

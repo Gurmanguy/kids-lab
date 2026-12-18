@@ -80,6 +80,7 @@ function step(S, prog, input){
       for(const [k,o] of kinds) for(const h of tw) if(h.a===a.kind && h.b===k){ ev.fired.push(h.id); ev.touch=(ev.touch||[]); ev.touch.push(a.kind+">"+k); run(S,h.body,{self:a,other:o},ev); } } }
   return ev;
 }
-function stateKey(S){ return `${S.steps}|${S.score}|${S.lives}|sp${S.speed}|${S.over?1:0}${S.won?1:0}|${S.bg}|${Object.keys(S.vars).sort().map(k=>k+"="+S.vars[k]).join(",")}|`+S.sprites.map(s=>`${s.id}${s.kind[0]}${s.x},${s.y}${s.dir[0]}${s.tail}:${s.trail.map(t=>t.join(",")).join(";")}`).join("/"); }
+// the state as text, all in plain ASCII (the screen hashes bytes, the platform characters): variables by their number in names
+function stateKey(S,names){ return `${S.steps}|${S.score}|${S.lives}|sp${S.speed}|${S.over?1:0}${S.won?1:0}|${S.bg}|${(names||Object.keys(S.vars).sort()).map(k=>S.vars[k]|0).join(",")}|`+S.sprites.map(s=>`${s.id}${s.kind[0]}${s.x},${s.y}${s.dir[0]}${s.tail}:${s.trail.map(t=>t.join(",")).join(";")}`).join("/"); }
 root.WorldEngine={W,H,RATE,DIRS,OPP,KINDS,xorshift,newWorld,step,val,run,stateKey};
 })(typeof window!=="undefined"?window:globalThis);

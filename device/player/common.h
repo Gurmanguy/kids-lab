@@ -17,7 +17,7 @@ using namespace esp_panel::drivers;
 static const int W = 800, H = 480, BAR = 40;
 static Board *board = nullptr; static LCD *lcd = nullptr; static Touch *touch = nullptr;
 
-enum Screen { SC_MENU, SC_PLAY, SC_RECV, SC_GOT, SC_FAIL, SC_LIST };
+enum Screen { SC_MENU, SC_PLAY, SC_RECV, SC_GOT, SC_FAIL, SC_LIST, SC_DRAW };
 static Screen screen = SC_MENU;
 static void openMenu(const char *highlightId);
 static void openGame(const char *id);
