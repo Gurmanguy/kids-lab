@@ -60,3 +60,13 @@ html.dark .tlv{background:#1d4a3a;color:#9ff0cf}html.dark .tlv.l2{background:#4a
 .v2build .rule{flex-wrap:wrap}.v2build .then{min-width:0;flex:1 1 220px}
 .v2build{height:auto!important;overflow:visible!important;position:static!important}
 .v2guide>*,.v2acts>*{flex:none!important}
+.varbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1.5px dashed #d6336c;border-radius:4px}
+.varbox .vl{font-weight:700;color:#d6336c;width:100%}.vname{padding:3px 10px;border-radius:3px;background:#d6336c;color:#fff;font-weight:700}
+.vnew{display:flex;gap:6px;width:100%}.vnew input{flex:1;min-width:0;height:34px;border:1.5px solid var(--line);border-radius:3px;padding:0 8px;font:500 14px var(--fb);background:var(--panel);color:var(--ink)}
+.vnew button{height:34px;padding:0 10px;border:0;border-radius:3px;background:#d6336c;color:#fff;font:700 14px var(--fb);cursor:pointer}
+.psec{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.psh{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.psh small{color:var(--muted);font-weight:400}
+.pic{width:22px;height:22px;border-radius:3px;display:grid;place-items:center}.pic svg{stroke:#fff}
+.psec .tiles{display:flex;flex-wrap:wrap;gap:6px}
+.pkw{display:flex;align-items:center;gap:8px;margin-top:6px}.pkw small{color:var(--muted)}
+.pvar .psh{color:#d6336c}

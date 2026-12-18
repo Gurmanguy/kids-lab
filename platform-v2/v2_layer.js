@@ -11,18 +11,50 @@ let OBS_N=6;
 SNAKE_T.length_at.ns=[4,5,8,10];
 // 2.0: the snake is steered by swiping (on the screen and on the board), so the event is "מחליקים"
 for(const d of ["up","down","left","right"]){ const t=SNAKE_T["press_"+d]; t.he=t.he.replace("לוחצים","מחליקים"); t.code=`swiped == "${d}"`; }
-SNAKE_PH.find(p=>p.id==="press").he="כשמחליקים";   // 2.0: a short length, so a kid reaches it before winning at 5 points                       // the step that teaches obstacles (their look before / in / after it)
-const ALL_WHEN=Object.keys(SNAKE_T).filter(k=>!SNAKE_T[k].learned), ALL_DO=Object.keys(SNAKE_A);
+SNAKE_PH.find(p=>p.id==="press").he="כשמחליקים";
+G["swipe"]='<path d="M3 12h13M12 8l4 4-4 4"/><path d="M20 5v14"/>';
+G["turn-swipe"]='<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>';
+SNAKE_T.swipe={he:"מחליקים",icon:"swipe",cat:"keys",ph:"press",code:"swiped"};
+SNAKE_A.turn_swipe={he:"פנה לכיוון ההחלקה",icon:"turn-swipe",cat:"move",code:"turn(swiped)"};
+const OLD_PRESS=["press_up","press_down","press_left","press_right"];
+/* ---------- the kid's own variables (advanced track): 3 slots, each with +1, -1, = 0 and "reaches N". A slot shows in the panel once the kid names it */
+CAT.var="#d6336c";
+const VARS=[0,1,2].map(i=>({name:"משתנה "+(i+1), on:false}));
+function varBlocks(i){ const nm=VARS[i].name;
+  SNAKE_T["v_at_"+i]={he:nm+" מגיע ל-",icon:"score-at",cat:"var",ph:"check",code:nm+" == N",ns:[1,2,3,5,10],n:2};
+  SNAKE_A["v_add_"+i]={he:nm+" ‎+1",icon:"score-add",cat:"var",code:nm+" += 1"};
+  SNAKE_A["v_sub_"+i]={he:nm+" ‎-1",icon:"score-sub",cat:"var",code:nm+" -= 1"};
+  SNAKE_A["v_zero_"+i]={he:nm+" = 0",icon:"score-sub",cat:"var",code:nm+" = 0"}; }
+[0,1,2].forEach(varBlocks);
+const isVarId=id=>/^v_(at|add|sub|zero)_\d$/.test(id), varSlot=id=>+id.slice(-1);
+function defineVar(name){ name=(name||"").trim().slice(0,12); if(!name) return null; const i=VARS.findIndex(v=>!v.on); if(i<0) return null;
+  VARS[i].name=name; VARS[i].on=true; varBlocks(i); renderPalette(); renderBuild(); renderCode(); renderMem(true); return i; }
+{ const P0=PROJECTS.snake, ns=P0.newState, cs=P0.cloneS, da=P0.doAct, rm=P0.renderMem, bf=P0.buildGameFile;
+  P0.newState=(...a)=>{ const S=ns(...a); S.vars=[0,0,0]; return S; };
+  P0.cloneS=S=>({...cs(S), vars:[...(S.vars||[0,0,0])], varsUsed:S.varsUsed});
+  P0.doAct=(S,a,ev,lvl,r)=>{ if(a==="turn_swipe"){ const d=ev&&ev.input; if(d && DIRS[d] && d!==OPP[S.dir]) S.next=d; return; } if(!isVarId(a)) return da(S,a,ev,lvl,r); const i=varSlot(a); S.vars=S.vars||[0,0,0];
+    if(a.startsWith("v_add")) S.vars[i]=Math.min(999,S.vars[i]+1); else if(a.startsWith("v_sub")) S.vars[i]=Math.max(0,S.vars[i]-1); else S.vars[i]=0; ev.varChange=true; };
+  P0.renderMem=(first,prev)=>{ rm(first,prev); const used=new Set(rules.flatMap(r=>[r.when,...r.do]).filter(isVarId).map(varSlot)); VARS.forEach((v,i)=>{ if(!v.on&&!used.has(i)) return;
+    $("#mem").insertAdjacentHTML("beforeend",`<div class="mt"><span class="n"><i style="background:${CAT.var}"></i>${esc(v.name)}</span><span class="v"><b>${(S.vars||[])[i]||0}</b></span></div>`); }); };
+  // the file: "var_at" with its variable's place, and ["var_add"|"var_sub"|"var_zero", place]; the names go in design.vars
+  P0.buildGameFile=(rs,design,seed)=>{ const f=bf(rs,design,seed);
+    for(const o of f.rules){ const m=/^v_at_(\d)$/.exec(o.when); if(m){ o.when="var_at"; o.var=+m[1]; }
+      o.do=o.do.map(d=>{ const k=/^v_(add|sub|zero)_(\d)$/.exec(d[0]); return k?["var_"+k[1],+k[2]]:d; }); }
+    if(rs.some(r=>isVarId(r.when)||r.do.some(isVarId))) f.design.vars=VARS.map(v=>v.name); return f; };
+  CONTRACT_WHEN.push("var_at","swipe"); CONTRACT_DO.push("var_add","var_sub","var_zero","turn_swipe"); }
+{ const sk=stateKey; stateKey=S=>sk(S)+(P.key==="snake"&&S.varsUsed?"|v"+S.vars.join(","):"");
+  const es=PROJECTS.snake.engineStep; PROJECTS.snake.engineStep=(S,rs,lv,inp)=>{ if(!S.varsUsed&&rs.some(r=>isVarId(r.when)||r.do.some(isVarId))) S.varsUsed=true; return es(S,rs,lv,inp); }; }   // 2.0: a short length, so a kid reaches it before winning at 5 points                       // the step that teaches obstacles (their look before / in / after it)
+const ALL_WHEN=Object.keys(SNAKE_T).filter(k=>!SNAKE_T[k].learned && !OLD_PRESS.includes(k)), ALL_DO=Object.keys(SNAKE_A);   // (the variable blocks are added after this line runs, in the advanced track only)
 function buildSnakeSteps(track){
   const H=track==="hard", steps=[], sol={};
   // each spec: lesson, base mission (1.0), title, how (the instruction), change (from the last step's rules), and overrides
   const S=[
     {ls:0, base:1, title:"המשחק שלי", learn:[["פירוק בעיה",1]], how:"תן שם למשחק, ובחר זירה, צבע לנחש ואוכל. רואים הכול מיד על המסך.", change:r=>r},
-    {ls:1, base:3, title:"תנועה", learn:[["אירועים",1],["קואורדינטות",1]], how:"ב״כשמחליקים״ בנה ארבעה כללים: ״מחליקים ↑״ עם ״פנה ↑״, וכך גם ↓, ← ו־→. ואז הרץ והחלק על הלוח.",
-      change:r=>[...r,R("press_up","turn_up"),R("press_down","turn_down"),R("press_left","turn_left"),R("press_right","turn_right")],
+    {ls:1, base:3, title:"תנועה", learn:[["אירועים",1],["קואורדינטות",1]], how:"גרור ״מחליקים״ אל ״כשמחליקים״, ולתוכו ״פנה לכיוון ההחלקה״. ואז הרץ והחלק על הלוח לכל הכיוונים.",
+      change:r=>[...r,R("swipe","turn_swipe")],
       goals:[{t:"הנחש פונה למעלה",press:"up",test:ST=>ST.dirs.has("up")},{t:"הנחש זז לכל הכיוונים",test:ST=>ST.dirs.size===4}],
-      intro:"הנחש זז רק ימינה. בנה כללים: כשמחליקים לכיוון, הנחש פונה אליו.", hint:"לכל כיוון כלל: ״מחליקים ↑״ עם ״פנה ↑״. ארבעה כללים, ארבעה כיוונים.",
-      concept:"אירוע הוא משהו שקורה, כמו החלקה. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.", win:"הנחש שלך זז לכל כיוון! בנית ארבעה כללים של אירועים.", predict:null, nudges:[]},
+      intro:"הנחש זז רק ימינה. בנה כלל אחד: כשמחליקים, הנחש פונה לכיוון ההחלקה.", hint:"״מחליקים״ אל ״כשמחליקים״, ולתוכו ״פנה לכיוון ההחלקה״. כלל אחד לכל הכיוונים.",
+      concept:"אירוע הוא משהו שקורה, כמו החלקה. לאירוע יש מידע, הכיוון, והכלל משתמש בו.", win:"כלל אחד, ארבעה כיוונים! הכלל משתמש בכיוון של ההחלקה.", predict:null, nudges:[]},
     {ls:2, base:4, title:"אוכלים", learn:[["התנגשויות",1]], how:"גרור ״הראש נוגע באוכל״ אל ״כשנוגעים״, ולתוכו ״אוכל חדש״. עכשיו תאכל!", change:r=>[...r,R("touch_food","food_new")],
       goals:[{t:"האוכל קופץ למקום חדש",test:ST=>ST.foodMoved>=1}], intro:"הנחש עובר דרך האוכל. בנה כלל: כשהראש נוגע באוכל, מופיע אוכל חדש.", predict:null, nudges:[],
       hint:"״הראש נוגע באוכל״ אל ״כשנוגעים״, ולתוכו ״אוכל חדש״.", concept:"התנגשות: בכל צעד המשחק בודק אם הראש נמצא על האוכל. זה אירוע.", win:"האוכל קופץ! בנית אירוע של נגיעה."},
@@ -45,8 +77,20 @@ function buildSnakeSteps(track){
       goals:[{t:"בדקת: נגיעה בגוף מסיימת",testId:"body",test:ST=>!!ST.tested.body}], intro:"הנחש עובר דרך עצמו. בנה כלל: נגיעה בגוף מסיימת את המשחק.", predict:null},
     {ls:3, base:6, title:"מכשולים", learn:[["התנגשויות",1],["בדיקה ודיבאג",2]], how:"גרור ״הראש נוגע במכשול״ אל ״כשנוגעים״, ובחר מה קורה: ״סוף המשחק״ או ״נקודות ‎-1״.", change:r=>[...r,R("touch_obstacle","game_over")], obs:true},
     ...(H?[
+      {ls:3, base:6, title:"שתי פגיעות", hard:true, learn:[["משתנים",2],["תנאים",2]], how:"לחץ ״+ משתנה חדש״ וקרא לו ״פגיעות״. בכלל של המכשול שים את ״+1״ שלו במקום ״סוף המשחק״. ב״בדיקות״: ״מגיע ל-״ 2 עם ״סוף המשחק״.",
+        change:r=>[...r.map(x=>x.when==="touch_obstacle"?{...x,do:["v_add_0"]}:x),Rn("v_at_0",2,"game_over")],
+        goals:[{t:"בדקת: פגיעה מוסיפה 1",testId:"strike",test:ST=>!!ST.tested.strike},{t:"בדקת: 2 פגיעות מסיימות",testId:"two",test:ST=>!!ST.tested.two}],
+        intro:"מכשול אחד מסיים את המשחק. צור משתנה משלך שסופר פגיעות, ותן לנחש עוד הזדמנות.",
+        hint:"״+ משתנה חדש״ בפעולות. אחר כך כלל המכשול עם ״+1״ שלו, ובדיקה ״מגיע ל-״ 2 עם ״סוף המשחק״.",
+        concept:"משתנה משלך: אתה נותן לו שם, ומחליט מתי הוא גדל ומה קורה כשהוא מגיע למספר.", win:"בנית משתנה משלך! עכשיו יש לנחש עוד הזדמנות.",
+        predict:null, nudges:[], alts:undefined,
+        tests:[{id:"strike", ok:"הבדיקה עברה! הראש נגע במכשול, והמשתנה עלה ב-1.", bad:"הבדיקה נכשלה: פגיעה אחת צריכה להוסיף 1 ולא לסיים.",
+            setup:()=>{ const S0=newState(null,seedOf(1)); S0.snake=[[3,3],[2,3],[1,3]]; S0.dir=S0.next="right"; S0.obs=[[4,3]]; S0.food=[10,8]; return S0; }, inputs:[null], expect:S0=>!S0.over&&S0.vars[0]===1},
+          {id:"two", ok:"הבדיקה עברה! הפגיעה השנייה סיימה את המשחק.", bad:"הבדיקה נכשלה: הפגיעה השנייה לא סיימה את המשחק.",
+            setup:()=>{ const S0=newState(null,seedOf(1)); S0.snake=[[3,3],[2,3],[1,3]]; S0.dir=S0.next="right"; S0.obs=[[4,3]]; S0.food=[10,8]; S0.vars=[1,0,0]; return S0; }, inputs:[null], expect:S0=>S0.over&&S0.vars[0]===2}],
+        qa:{runs:[{policy:"careful",steps:600}]}},
       {ls:4, base:7, title:"הנחש מקבל מוח", learn:[["אלגוריתמים",2]], hard:true, how:"ב״המוח של הנחש״ בנה ארבעה כללים: ״האוכל למעלה״ עם ״פנה ↑״, וכך גם למטה, ימינה ושמאלה.", change:r=>[...r,...BRAIN4()],
-        goals:[{t:"הנחש אוכל לבד",test:ST=>ST.autoEaten>=1},{t:"הנחש אכל לבד 2 פעמים",test:ST=>ST.autoEaten>=2}]},
+        goals:[{t:"הנחש אוכל לבד",test:ST=>ST.autoEaten>=1},{t:"הנחש אכל לבד פעמיים",test:ST=>ST.autoEaten>=2}]},
       {ls:4, base:8, title:"נחש זהיר", learn:[["סדר",2],["אלגוריתמים",2]], hard:true, last:true, how:"״יש סכנה לפניי״ עם ״פנה לכיוון בטוח״, בראש המוח. שנה את הניצחון ל-15, ואז ״שלח למסך״.",
         change:r=>[...r.map(x=>x.when==="score_at"&&x.do.includes("win")?{...x,n:15}:x),R("danger_ahead","turn_safe")]}
     ]:[
@@ -60,11 +104,12 @@ function buildSnakeSteps(track){
   let rules=[];
   S.forEach((s,i)=>{ const n=i+1, base=V1S[s.base-1]; rules=s.change(rules.map(r=>({...r,do:[...r.do]}))); const mine=rules.map(r=>({...r,do:[...r.do]}));
     sol[n]=()=>mine.map(r=>({...r,do:[...r.do]}));
-    const st={...base, ...s, n, st:s.ls, palette: base.mode==="design" ? {when:[],do:[]} : {when:ALL_WHEN.slice(), do:ALL_DO.slice()}};
+    const VW=[0,1,2].map(i=>"v_at_"+i), VD=[0,1,2].flatMap(i=>["v_add_"+i,"v_sub_"+i,"v_zero_"+i]);
+    const st={...base, ...s, n, st:s.ls, palette: base.mode==="design" ? {when:[],do:[]} : {when:[...ALL_WHEN.filter(k=>!isVarId(k)),...(H?VW:[])], do:[...ALL_DO.filter(k=>!isVarId(k)),...(H?VD:[])]}};
     delete st.ls; delete st.change; delete st.base;
     if(s.obs) OBS_N=n;
     st.solution=sol[n]; st.starter=()=>(n>1?sol[n-1]():[]);
-    if(st.alts && !s.obs) delete st.alts;
+    if(st.alts && (!s.obs || H)) delete st.alts;
     if(s.tests&&!s.tests.length) delete st.tests;
     if(st.mode!=="design" && !st.qa.runs.some(r=>r.policy)) st.qa={runs:[{policy:"careful",steps:600}]};
     steps.push(st); });
@@ -86,6 +131,23 @@ function applyTrack(t){
 { const add=snakeAddStats; PROJECTS.snake.addStats=(ST,S,ev,mode)=>{ add(ST,S,ev,mode); if(ev.msg) ST.msgAt=[...(ST.msgAt||[]),S.snake.length+S.grow]; if(ev.win&&mode==="auto") ST.autoWins=(ST.autoWins||0)+1; };
   const cst=PROJECTS.snake.cloneST; PROJECTS.snake.cloneST=st=>({...cst(st), msgAt:[...(st.msgAt||[])]}); }
 applyTrack(TRACK);
+{ const rp=renderPalette;
+  const DO_GROUPS=[["תנועה",["move"]],["משחק",["game","list"]],["ניקוד",["score"]],["משתנים שלי",["var"]],["זמן ומהירות",["time","loop"]],["הודעה",["order"]],["סוף וניצחון",["end","win"]]];
+  renderPalette=function(){ if(P.key!=="snake") return rp();
+    const pal=LV.palette, show=id=>!(isVarId(id)&&!VARS[varSlot(id)].on);
+    $("#toolbox").hidden=!pal.when.length&&!pal.do.length; if($("#toolbox").hidden){ $("#palette").innerHTML=""; return; }
+    const tile=(kind,id)=>{ const d=(kind==="do"?A:T)[id], nw=(LV.newIds||[]).includes(id);
+      return `<span class="tt ${nw?"new":""}" draggable="true" data-kind="${kind}" data-id="${id}" style="--c:${CAT[d.cat]}"><span class="s">${glyph(d.icon)}</span><span class="l">${arrowify(d.ns?d.he+d.n+(d.he2||""):d.he)}</span><span class="grip"></span></span>`; };
+    const sec=(title,sub,body,cls="")=>`<div class="psec ${cls}"><div class="psh">${title}${sub?`<small>${sub}</small>`:""}</div><div class="tiles">${body}</div></div>`;
+    let h=`<div class="pkw"><span class="kwb">כאשר</span><small>גרור לשלב בבנייה כדי להתחיל כלל</small></div>`;
+    for(const p of PH.filter(p=>!p.fixed)){ const ids=pal.when.filter(id=>T[id].ph===p.id&&show(id)); if(ids.length) h+=sec(`<span class="pic" style="background:${CAT[p.cat]}">${glyph(p.icon,"width:14px;height:14px")}</span>${esc(p.he)}`,"",ids.map(id=>tile("when",id)).join("")); }
+    h+=`<div class="pkw"><span class="kwb">אז</span><small>גרור לתוך כלל</small></div>`;
+    for(const [g,cats] of DO_GROUPS){ const ids=pal.do.filter(id=>cats.includes(A[id].cat)&&show(id));
+      let extra=""; if(g==="משתנים שלי" && TRACK==="hard" && LV.mode!=="design") extra=`<div class="varbox">${VARS.some(v=>!v.on)?`<span class="vnew"><input id="varName" maxlength="12" placeholder="שם המשתנה"><button type="button" id="varAdd">+ משתנה חדש</button></span>`:""}</div>`;
+      if(ids.length||extra) h+=sec(g,"",extra+ids.map(id=>tile("do",id)).join(""),g==="משתנים שלי"?"pvar":""); }
+    $("#palette").innerHTML=h;
+    const b=$("#varAdd"); if(b){ const go=()=>{ if(defineVar($("#varName").value)==null) say("תן למשתנה שם, ואז לחץ ״+ משתנה חדש״."); }; b.onclick=go; $("#varName").onkeydown=e=>{ if(e.key==="Enter") go(); }; }
+  }; }
 
 /* ---------- the instruction card (inside the goal card): step dots, "step X of N", the title, what to do, the blocks it takes */
 const blockByName={}; for(const [k,d] of [...Object.entries(SNAKE_T),...Object.entries(SNAKE_A)]) blockByName[d.he.replace(/[‎‏]/g,"").trim()]=d;

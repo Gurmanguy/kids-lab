@@ -11,11 +11,12 @@ static const char *DIRN[4] = {"up", "down", "left", "right"};
 
 struct SState {
   int8_t x[SMAX + 2], y[SMAX + 2]; int len;       // [0] = head
-  int8_t fx, fy; int score, speed, grow, steps; uint8_t dir, next; bool over, won; uint32_t rng;
+  int8_t fx, fy; int score, speed, grow, steps; uint8_t dir, next; bool over, won; uint32_t rng; int vars[3];   // vars: the kid's own variables (2.0)
 };
 struct SEv { bool ate, grew, over, win, hitBody, hitObs; int msg; int scoreGain; };
 
 static const Game *SG = nullptr;   // the game being run
+static int sInput = -1;            // this step's swipe (for "turn toward the swipe")
 static bool sObs(int x, int y) { for (int i = 0; i < SG->nobs; i++) if (SG->obs[i][0] == x && SG->obs[i][1] == y) return true; return false; }
 static void sAhead(const SState &S, int d, int &x, int &y) { x = (S.x[0] + DXS[d] + SW_) % SW_; y = (S.y[0] + DYS[d] + SH_) % SH_; }
 static bool sBodyAt(const SState &S, int x, int y) { int n = S.grow > 0 ? S.len : S.len - 1; for (int i = 0; i < n; i++) if (S.x[i] == x && S.y[i] == y) return true; return false; }
@@ -35,6 +36,7 @@ static void sNew(SState &S, uint32_t seed) {
 static int sMainDir(const SState &S) { int dx = S.fx - S.x[0], dy = S.fy - S.y[0]; if (!dx && !dy) return -1; return abs(dx) >= abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP); }
 static bool sTrig(const SState &S, const Rule &r, int input) {
   switch (r.when) {
+    case SW_SWIPE: return input >= 0;
     case SW_PU: return input == UP; case SW_PD: return input == DOWN; case SW_PL: return input == LEFT; case SW_PR: return input == RIGHT;
     case SW_FU: return S.fy < S.y[0]; case SW_FD: return S.fy > S.y[0]; case SW_FL: return S.fx < S.x[0]; case SW_FR: return S.fx > S.x[0];
     case SW_DANGER: { int x, y; sAhead(S, S.next, x, y); return sBodyAt(S, x, y) || sObs(x, y); }
@@ -62,6 +64,10 @@ static void sDo(SState &S, const Act &a, SEv &ev) {
     case SD_MSG: ev.msg = a.msg; break;
     case SD_OVER: S.over = true; ev.over = true; break;
     case SD_WIN: S.won = true; ev.win = true; break;
+    case SD_TSWIPE: if (sInput >= 0 && sInput != OPPD[S.dir]) S.next = sInput; break;
+    case SD_VADD: S.vars[a.n] = std::min(999, S.vars[a.n] + 1); break;
+    case SD_VSUB: S.vars[a.n] = std::max(0, S.vars[a.n] - 1); break;
+    case SD_VZERO: S.vars[a.n] = 0; break;
   }
 }
 template <typename F> static void sFire(SState &S, int ph, F test, SEv &ev) {
@@ -72,7 +78,7 @@ template <typename F> static void sFire(SState &S, int ph, F test, SEv &ev) {
 static SEv sStep(SState &S, int input) {
   SEv ev; memset(&ev, 0, sizeof ev); ev.msg = -1;
   if (S.over || S.won) return ev;
-  int score0 = S.score, len0 = S.len + S.grow;
+  int score0 = S.score, len0 = S.len + S.grow, v0[3] = {S.vars[0], S.vars[1], S.vars[2]}; sInput = input;
   sFire(S, 0, [&](const Rule &r) { return sTrig(S, r, input); }, ev); if (S.over || S.won) return ev;            // 1 press
   sFire(S, 1, [&](const Rule &r) { return sTrig(S, r, input); }, ev); if (S.over || S.won) return ev;            // 2 brain
   S.dir = S.next; int nx, ny; sAhead(S, S.dir, nx, ny);                                                         // 3 move
@@ -85,7 +91,7 @@ static SEv sStep(SState &S, int input) {
   if (S.over || S.won) return ev;
   sFire(S, 3, [&](const Rule &) { return true; }, ev); if (S.over || S.won) return ev;                          // 5 every step
   int len = S.len + S.grow;                                                                                     // 6 checks
-  sFire(S, 4, [&](const Rule &r) { return r.when == SW_SCORE ? (score0 < r.n && S.score >= r.n) : (len0 < r.n && len >= r.n); }, ev);
+  sFire(S, 4, [&](const Rule &r) { return r.when == SW_SCORE ? (score0 < r.n && S.score >= r.n) : r.when == SW_VARAT ? (v0[r.var] < r.n && S.vars[r.var] >= r.n) : (len0 < r.n && len >= r.n); }, ev);
   ev.scoreGain = S.score - score0;
   return ev;
 }
@@ -95,5 +101,6 @@ static String sKey(const SState &S) {
   for (int i = 0; i < S.len; i++) { if (i) k += ';'; k += (int)S.x[i]; k += ','; k += (int)S.y[i]; }
   k += '|'; k += (int)S.fx; k += ','; k += (int)S.fy; k += '|'; k += S.score; k += '|'; k += S.speed; k += '|'; k += S.grow; k += '|';
   k += DIRN[S.dir]; k += '|'; k += DIRN[S.next]; k += '|'; k += S.over ? '1' : '0'; k += S.won ? '1' : '0'; k += '|'; k += S.steps;
+  if (SG->usesVars) { k += "|v"; k += S.vars[0]; k += ','; k += S.vars[1]; k += ','; k += S.vars[2]; }   // as 2.0's stateKey, only for games with own variables
   return k;
 }
