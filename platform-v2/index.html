@@ -377,7 +377,7 @@ body.designing #runBtn,body.designing #stepBtn,body.designing #resetGame,body.de
 /* ---------- 2.0: one font, the floating game screen, the instruction card, the track choice */
 :root{--fb:"Varela Round",Rubik,system-ui,sans-serif}
 body{font-family:var(--fb)}
-.floatgame{position:fixed;right:18px;bottom:18px;width:min(470px,36vw);z-index:70;box-shadow:0 18px 50px rgba(20,18,60,.35);padding-top:8px!important}
+.floatgame{position:fixed;right:18px;bottom:18px;width:340px;z-index:70;box-shadow:0 18px 50px rgba(20,18,60,.35);padding-top:8px!important}
 .floatgame.folded{width:230px}.floatgame.folded > :not(.fbar){display:none!important}
 .fbar{display:flex;align-items:center;gap:8px;cursor:grab;user-select:none;touch-action:none;padding:2px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .fbar b{flex:1;font-size:14px}.fgrip{color:var(--muted);letter-spacing:-2px}
@@ -446,6 +446,10 @@ html.dark .tlv{background:#1d4a3a;color:#9ff0cf}html.dark .tlv.l2{background:#4a
 .psec .tiles{display:flex;flex-wrap:wrap;gap:6px}
 .pkw{display:flex;align-items:center;gap:8px;margin-top:6px}.pkw small{color:var(--muted)}
 .pvar .psh{color:#d6336c}
+.floatgame.expanded{width:min(470px,36vw)}.floatgame:not(.expanded) .fextra{display:none!important}
+.fmore{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font:700 13px var(--fb);color:var(--ink);cursor:pointer}
+.v2guide #predict{margin:0}
+.v2build{padding-bottom:340px!important}
 </style>
 </head>
 <body>
@@ -3279,12 +3283,14 @@ const _showHome=showHome; showHome=function(p){ const r=_showHome(p); const t=$(
 /* ---------- the game screen floats over the page, like a handheld: drag it by its top, fold it small */
 { const shell=document.querySelector("main.shell"), card=document.querySelector("main.shell > aside > section.card"), left=card.parentNode, right=$("#goal").closest("aside"), build=shell.querySelector("section.build");
   card.classList.add("floatgame"); document.body.appendChild(card);
-  const bar=document.createElement("div"); bar.className="fbar"; bar.innerHTML=`<span class="fgrip" aria-hidden="true">⋮⋮</span><b>המשחק שלי</b><button type="button" class="fmin" id="fMin" aria-label="הקטן">–</button>`; card.prepend(bar);
+  const bar=document.createElement("div"); bar.className="fbar"; bar.innerHTML=`<span class="fgrip" aria-hidden="true">⋮⋮</span><b>המשחק שלי</b><button type="button" class="fmore" id="fMore" aria-expanded="false">עוד ▾</button><button type="button" class="fmin" id="fMin" aria-label="הקטן">–</button>`; card.prepend(bar);
+  card.querySelectorAll(".sendbar,.mem,#ctlHint").forEach(el=>el.classList.add("fextra"));
+  $("#fMore").onclick=()=>{ const on=card.classList.toggle("expanded"); $("#fMore").textContent=on?"פחות ▴":"עוד ▾"; $("#fMore").setAttribute("aria-expanded",on); };
   $("#fMin").onclick=()=>{ card.classList.toggle("folded"); $("#fMin").textContent=card.classList.contains("folded")?"+":"–"; };
   let drag=null; bar.addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; const r=card.getBoundingClientRect(); drag={dx:e.clientX-r.left, dy:e.clientY-r.top}; bar.setPointerCapture(e.pointerId); });
   bar.addEventListener("pointermove",e=>{ if(!drag) return; const x=Math.max(0,Math.min(innerWidth-120,e.clientX-drag.dx)), y=Math.max(0,Math.min(innerHeight-40,e.clientY-drag.dy)); Object.assign(card.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"}); });
   bar.addEventListener("pointerup",()=>{ drag=null; });
-  const guide=document.createElement("aside"); guide.className="v2sec v2guide"; guide.append($("#goal"), $("#tut"), $("#bubble"));
+  const guide=document.createElement("aside"); guide.className="v2sec v2guide"; guide.append($("#goal"), $("#predict"), $("#tut"), $("#bubble"));   // the guess pops out right under the target
   const acts=document.createElement("aside"); acts.className="v2sec v2acts"; acts.append($("#toolbox"));
   build.classList.add("v2sec","v2build"); left.remove(); right.remove(); shell.append(guide, acts, build); shell.classList.add("v2shell");
   // the slim top bar: name, the step's place, progress, the games and the buttons that were on the rail

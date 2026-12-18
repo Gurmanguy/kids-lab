@@ -1,7 +1,7 @@
 /* ---------- 2.0: one font, the floating game screen, the instruction card, the track choice */
 :root{--fb:"Varela Round",Rubik,system-ui,sans-serif}
 body{font-family:var(--fb)}
-.floatgame{position:fixed;right:18px;bottom:18px;width:min(470px,36vw);z-index:70;box-shadow:0 18px 50px rgba(20,18,60,.35);padding-top:8px!important}
+.floatgame{position:fixed;right:18px;bottom:18px;width:340px;z-index:70;box-shadow:0 18px 50px rgba(20,18,60,.35);padding-top:8px!important}
 .floatgame.folded{width:230px}.floatgame.folded > :not(.fbar){display:none!important}
 .fbar{display:flex;align-items:center;gap:8px;cursor:grab;user-select:none;touch-action:none;padding:2px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .fbar b{flex:1;font-size:14px}.fgrip{color:var(--muted);letter-spacing:-2px}
@@ -70,3 +70,7 @@ html.dark .tlv{background:#1d4a3a;color:#9ff0cf}html.dark .tlv.l2{background:#4a
 .psec .tiles{display:flex;flex-wrap:wrap;gap:6px}
 .pkw{display:flex;align-items:center;gap:8px;margin-top:6px}.pkw small{color:var(--muted)}
 .pvar .psh{color:#d6336c}
+.floatgame.expanded{width:min(470px,36vw)}.floatgame:not(.expanded) .fextra{display:none!important}
+.fmore{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font:700 13px var(--fb);color:var(--ink);cursor:pointer}
+.v2guide #predict{margin:0}
+.v2build{padding-bottom:340px!important}

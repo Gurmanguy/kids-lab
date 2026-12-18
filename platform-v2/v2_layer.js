@@ -187,12 +187,14 @@ const _showHome=showHome; showHome=function(p){ const r=_showHome(p); const t=$(
 /* ---------- the game screen floats over the page, like a handheld: drag it by its top, fold it small */
 { const shell=document.querySelector("main.shell"), card=document.querySelector("main.shell > aside > section.card"), left=card.parentNode, right=$("#goal").closest("aside"), build=shell.querySelector("section.build");
   card.classList.add("floatgame"); document.body.appendChild(card);
-  const bar=document.createElement("div"); bar.className="fbar"; bar.innerHTML=`<span class="fgrip" aria-hidden="true">⋮⋮</span><b>המשחק שלי</b><button type="button" class="fmin" id="fMin" aria-label="הקטן">–</button>`; card.prepend(bar);
+  const bar=document.createElement("div"); bar.className="fbar"; bar.innerHTML=`<span class="fgrip" aria-hidden="true">⋮⋮</span><b>המשחק שלי</b><button type="button" class="fmore" id="fMore" aria-expanded="false">עוד ▾</button><button type="button" class="fmin" id="fMin" aria-label="הקטן">–</button>`; card.prepend(bar);
+  card.querySelectorAll(".sendbar,.mem,#ctlHint").forEach(el=>el.classList.add("fextra"));
+  $("#fMore").onclick=()=>{ const on=card.classList.toggle("expanded"); $("#fMore").textContent=on?"פחות ▴":"עוד ▾"; $("#fMore").setAttribute("aria-expanded",on); };
   $("#fMin").onclick=()=>{ card.classList.toggle("folded"); $("#fMin").textContent=card.classList.contains("folded")?"+":"–"; };
   let drag=null; bar.addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; const r=card.getBoundingClientRect(); drag={dx:e.clientX-r.left, dy:e.clientY-r.top}; bar.setPointerCapture(e.pointerId); });
   bar.addEventListener("pointermove",e=>{ if(!drag) return; const x=Math.max(0,Math.min(innerWidth-120,e.clientX-drag.dx)), y=Math.max(0,Math.min(innerHeight-40,e.clientY-drag.dy)); Object.assign(card.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"}); });
   bar.addEventListener("pointerup",()=>{ drag=null; });
-  const guide=document.createElement("aside"); guide.className="v2sec v2guide"; guide.append($("#goal"), $("#tut"), $("#bubble"));
+  const guide=document.createElement("aside"); guide.className="v2sec v2guide"; guide.append($("#goal"), $("#predict"), $("#tut"), $("#bubble"));   // the guess pops out right under the target
   const acts=document.createElement("aside"); acts.className="v2sec v2acts"; acts.append($("#toolbox"));
   build.classList.add("v2sec","v2build"); left.remove(); right.remove(); shell.append(guide, acts, build); shell.classList.add("v2shell");
   // the slim top bar: name, the step's place, progress, the games and the buttons that were on the rail
