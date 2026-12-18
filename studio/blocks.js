@@ -17,22 +17,22 @@ const DEFS=[
   {type:"ev_every",message0:"%1 כל %2 שניות %3 %4",args0:[img("every"),{type:"field_number",name:"N",value:5,min:1,max:60,precision:1},{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ev},
   {type:"ev_swipe",message0:"%1 כאשר מחליקים %2 %3",args0:[img("swipe"),{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ctrl,tooltip:"החלקה על המסך, או חץ במקלדת"},
   {type:"ev_tap",message0:"%1 כאשר נוגעים במסך %2 %3",args0:[img("tap"),{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ctrl,tooltip:"נגיעה במסך (או לחיצה בעכבר)"},
-  {type:"tap_x",message0:"x של הנגיעה",output:"Number",colour:COL.ctrl},{type:"tap_y",message0:"y של הנגיעה",output:"Number",colour:COL.ctrl},
+  {type:"tap_x",message0:"%1 של הנגיעה",args0:[{type:"field_label",text:"x"}],output:"Number",colour:COL.ctrl},{type:"tap_y",message0:"%1 של הנגיעה",args0:[{type:"field_label",text:"y"}],output:"Number",colour:COL.ctrl},
   {type:"ev_touch",message0:"%1 כאשר %2 נוגע ב- %3 %4 %5",args0:[img("touch"),{type:"field_dropdown",name:"A",options:KIND},{type:"field_dropdown",name:"B",options:[TOUCHB[1],TOUCHB[0],...TOUCHB.slice(2)]},{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ev},
   // sprites
-  {type:"spr_create",message0:"צור %1 ב- x %2 y %3",args0:[{type:"field_dropdown",name:"KIND",options:KIND},num("X"),num("Y")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_create",message0:"צור %1 ב- %2 %3 %4 %5",args0:[{type:"field_dropdown",name:"KIND",options:KIND},{type:"field_label",text:"x"},num("X"),{type:"field_label",text:"y"},num("Y")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
   {type:"spr_create_rand",message0:"צור %1 במקום אקראי",args0:[{type:"field_dropdown",name:"KIND",options:KIND}],previousStatement:null,nextStatement:null,colour:COL.sprite},
   {type:"spr_dir",message0:"כוון את %1 %2",args0:[{type:"field_dropdown",name:"SEL",options:SEL},{type:"field_dropdown",name:"DIR",options:DIR}],previousStatement:null,nextStatement:null,colour:COL.sprite},
   {type:"spr_forward",message0:"הזז את %1 צעד קדימה",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],previousStatement:null,nextStatement:null,colour:COL.sprite},
   {type:"spr_gorand",message0:"העבר את %1 למקום אקראי",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],previousStatement:null,nextStatement:null,colour:COL.sprite},
   {type:"spr_remove",message0:"הסר את %1",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],previousStatement:null,nextStatement:null,colour:COL.sprite},
-  {type:"spr_setxy",message0:"שים את %1 ב- x %2 y %3",args0:[{type:"field_dropdown",name:"SEL",options:SEL},num("X"),num("Y")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_setxy",message0:"שים את %1 ב- %2 %3 %4 %5",args0:[{type:"field_dropdown",name:"SEL",options:SEL},{type:"field_label",text:"x"},num("X"),{type:"field_label",text:"y"},num("Y")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
   {type:"spr_changexy",message0:"שנה %1 של %2 ב- %3",args0:[{type:"field_dropdown",name:"AXIS",options:[["x","x"],["y","y"]]},{type:"field_dropdown",name:"SEL",options:SEL},num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
-  {type:"spr_x",message0:"x של %1",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],output:"Number",colour:COL.sprite},
-  {type:"spr_y",message0:"y של %1",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],output:"Number",colour:COL.sprite},
+  {type:"spr_x",message0:"%1 של %2",args0:[{type:"field_label",text:"x"},{type:"field_dropdown",name:"SEL",options:SEL}],output:"Number",colour:COL.sprite},
+  {type:"spr_y",message0:"%1 של %2",args0:[{type:"field_label",text:"y"},{type:"field_dropdown",name:"SEL",options:SEL}],output:"Number",colour:COL.sprite},
   {type:"logic_touching",message0:"%1 נוגע ב- %2",args0:[{type:"field_dropdown",name:"A",options:KIND},{type:"field_dropdown",name:"B",options:TOUCHB}],output:"Boolean",colour:COL.logic},
   {type:"game_speed",message0:"קצב המשחק %1",args0:[num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.game,tooltip:"1 איטי, 10 מהיר"},
-  {type:"spr_tail",message0:"זנב ל%1 באורך %2",args0:[{type:"field_dropdown",name:"SEL",options:SEL},num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_tail",message0:"זנב ל- %1 באורך %2",args0:[{type:"field_dropdown",name:"SEL",options:SEL},num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
   // game
   {type:"game_bg",message0:"רקע %1",args0:[{type:"field_dropdown",name:"BG",options:BG}],previousStatement:null,nextStatement:null,colour:COL.game},
   {type:"game_say",message0:"הודעה %1",args0:[{type:"input_value",name:"TEXT"}],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.game},
@@ -148,7 +148,7 @@ function toWorkspaceJson(prog){
       case "posX": return {type:"spr_x",fields:{SEL:e.sel}}; case "posY": return {type:"spr_y",fields:{SEL:e.sel}};
       case "text": return {type:"text",fields:{TEXT:e.v}};
       case "join": return {type:"text_join",extraState:{itemCount:2},inputs:{ADD0:V(e.a),ADD1:V(e.b)}}; } return null; };
-  const V=e=>{ const b=E(e); return b?{block:b}:undefined; };
+  const V=e=>{ const b=E(e); if(!b) return undefined; return (e.op==="num"||e.op==="text")?{shadow:b}:{block:b}; };
   const S1=s=>{ switch(s.op){
       case "create": return {type:"spr_create",fields:{KIND:s.kind},inputs:{X:V(s.x),Y:V(s.y)}};
       case "createRand": return {type:"spr_create_rand",fields:{KIND:s.kind}};

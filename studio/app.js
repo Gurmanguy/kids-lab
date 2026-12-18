@@ -22,10 +22,15 @@ const theme=Blockly.Theme.defineTheme("kl",{base:Blockly.Themes.Classic,
 // a free workspace: it can always scroll a screen beyond its blocks (so blocks can slide out from under an open drawer)
 class KLMetrics extends Blockly.MetricsManager{ getScrollMetrics(wc,v,c){ const m=super.getScrollMetrics(wc,v,c), pad=700/(wc?this.workspace_.scale:1); return {top:m.top-pad,left:m.left-pad,width:m.width+2*pad,height:m.height+2*pad}; } }
 Blockly.registry.register(Blockly.registry.Type.METRICS_MANAGER,"klMetrics",KLMetrics,true);
-const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor/media/",toolbox:KB.TOOLBOX,rtl:true,renderer:"zelos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
+const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor/media/",toolbox:KB.TOOLBOX,rtl:true,renderer:"thrasos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
   grid:{spacing:22,length:2,colour:"#dddbea",snap:false},zoom:{controls:false,wheel:true,startScale:.9,maxScale:2,minScale:.4,scaleSpeed:1.12},
   move:{scrollbars:true,drag:true,wheel:false},toolboxPosition:"start"});
 // the drawer closes as soon as a block leaves it (the kid sees the workspace at once)
+ws.addChangeListener(e=>{ if(e.type!==Blockly.Events.BLOCK_MOVE||!e.oldParentId||e.newParentId||e.reason&&!e.reason.includes("bump")&&!e.reason.includes("disconnect")) return;
+  const b=ws.getBlockById(e.blockId); if(b&&!b.isShadow()&&["math_number","text","logic_boolean"].includes(b.type)&&!b.getParent()&&ws.getTopBlocks().includes(b)&&!(ws.isDragging&&ws.isDragging()&&Blockly.common.getSelected()===b)) setTimeout(()=>{ if(!b.getParent()&&!b.isDeadOrDying()) b.dispose(false,true); },0); });
+// a block's dropdowns can be opened in the drawer, to see the choices before dragging it out
+{ const ed=()=>{ const fl=ws.getToolbox()&&ws.getToolbox().getFlyout(); if(!fl) return; const fw=fl.getWorkspace(); for(const b of fw.getAllBlocks(false)) if(!b.isEditable()) b.setEditable(true); };
+  ws.addChangeListener(e=>{ if(e.type===Blockly.Events.TOOLBOX_ITEM_SELECT) setTimeout(ed,0); }); setInterval(ed,400); }
 ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_CREATE && !QA){ const tb=ws.getToolbox&&ws.getToolbox(); if(tb&&tb.getFlyout()&&tb.getFlyout().isVisible()) tb.clearSelection&&tb.clearSelection(); } });
 let prog={handlers:[]}, compileT=0;
 ws.addChangeListener(e=>{ if(e.isUiEvent) return; clearTimeout(compileT); compileT=setTimeout(compile, QA?0:120); });
@@ -65,13 +70,13 @@ function defaultArt(kind){ const c=document.createElement("canvas"); c.width=c.h
   const d=g.getImageData(0,0,24,24).data, out=[]; for(let i=0;i<144;i++){ const x=(i%12)*2+1, y=Math.floor(i/12)*2+1, k=(y*24+x)*4; out.push(d[k+3]>100?"#"+[d[k],d[k+1],d[k+2]].map(v=>v.toString(16).padStart(2,"0")).join(""):null); } return out; }
 function tick(){ const before=KT.snap(S), ev=E.step(S,prog,inputQ.shift()||null); KT.addStats(ST,S,ev,before);
   if(ev.msg){ const m=$("#msg"); m.textContent=ev.msg; m.classList.add("show"); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove("show"),1500); }
-  draw(); renderMem(); renderGoals(); nudge(ev); if(S.over||S.won) stop(); else if(running&&S.speed!==curSpeed) start(); }
+  draw(); renderMem(); renderGoals(); nudge(ev); judge(); if(S.over||S.won) stop(); else if(running&&S.speed!==curSpeed) start(); }
 let curSpeed=0;
 function start(){ if(S.over||S.won) restart(false); running=true; everRan=true; clearInterval(timer); curSpeed=S.speed; timer=setInterval(tick,1000/S.speed); runIcon(); }
 function stop(){ running=false; clearInterval(timer); runIcon(); }
 function restart(go){ stop(); S=E.newWorld(seed); ST=KT.newStats(Object.keys(ART)); inputQ=[]; if(go!==false) start(); else { E.step(S,{handlers:prog.handlers.filter(h=>h.ev==="start")},null); S.steps=0; draw(); } }
 function runIcon(){ $("#runBtn").classList.toggle("on",running); $("#runBtn").innerHTML=running?'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" stroke="none"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="#fff" stroke="none"/></svg>'; }
-$("#runBtn").onclick=()=>running?stop():start(); $("#restartBtn").onclick=()=>restart(true); $("#stepBtn").onclick=()=>{ stop(); if(S.over||S.won) restart(false); tick(); };
+$("#runBtn").onclick=()=>{ if(running){ stop(); return; } const t=TASKS[cur]; if(t.predict&&!predicted&&!QA){ const p=$("#pred"); if(p){ p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); } say("קודם תנחש מה יקרה, ואז ▶."); return; } start(); }; $("#restartBtn").onclick=()=>restart(true); $("#stepBtn").onclick=()=>{ stop(); if(S.over||S.won) restart(false); tick(); };
 /* ---------- the screen: connect once, then every change goes to it about a second later; drawings come back from it at once */
 const LK=window.KLLink, KF=window.KLFile; let sendT=0, sendAgain=false, sending=false;
 const worldFile=()=>KF.buildWorldFile(prog, ART, $("#wname").value, seed);
@@ -117,7 +122,7 @@ $("#wname").addEventListener("input",()=>{ scheduleSend(); draw(); });
 // ---------- the guide
 function richHow(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>"); }
 const BOT='<svg class="bot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>';
-let goalSeen=[], said=new Set();
+let goalSeen=[], said=new Set(), predicted=null, judged=null;
 function renderGuide(){
   const t=TASKS[cur], g=$("#guide"), N=TASKS.length;
   g.innerHTML=`<div class="tcard" id="tcard">
@@ -130,6 +135,7 @@ function renderGuide(){
       <div class="tdone" id="tdone" hidden><b>המשימה הושלמה!</b>${cur<N-1?'<button type="button" class="tnext" id="tnext">למשימה הבאה ←</button>':'<b>סיימת את העולם!</b>'}</div>
     </div>
     <div class="bitirow">${BOT}<div class="bubble" id="say"></div></div>
+    ${t.predict?`<div class="pred ${predicted?"done":""}" id="pred"><b>נחש לפני שמריצים</b><span>${esc(predicted?(judged?(judged===t.predict.right?"ניחשת נכון! ":"לא בדיוק. ")+"מה שקרה: "+t.predict.opts.find(o=>o.id===judged).t:"ניחשת: "+t.predict.opts.find(o=>o.id===predicted).t+". עכשיו ▶ ובדוק."):t.predict.q)}</span>${predicted?"":`<span class="popts">${t.predict.opts.map(o=>`<button type="button" data-guess="${o.id}">${esc(o.t)}</button>`).join("")}</span>`}</div>`:""}
     <div class="hint ${hintOn?"show":""}" id="hint">${TRACK==="hard"?richHow(t.how||""):"גרור בלוקים מהקטגוריות לאזור העבודה. בלוק מתחבר כשהוא קרוב: רואים איפה הוא ייכנס. ▶ מריץ את העולם."}</div>
     <div class="grow"><button type="button" class="biti" id="bitiBtn">${hintOn?"סגור רמז":"ביטי, עזרה"}</button>
       <span class="nav"><button type="button" id="prevBtn" ${cur===0?"disabled":""} aria-label="הקודם"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -137,6 +143,7 @@ function renderGuide(){
   g.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goTask(+b.dataset.go));
   $("#prevBtn").onclick=()=>goTask(cur-1); $("#nextBtn").onclick=()=>goTask(cur+1); const tn=$("#tnext"); if(tn) tn.onclick=()=>goTask(cur+1);
   $("#bitiBtn").onclick=()=>{ hintOn=!hintOn; renderGuide(); };
+  g.querySelectorAll("[data-guess]").forEach(b=>b.onclick=()=>{ predicted=b.dataset.guess; say("עכשיו לחץ ▶ ותראה מה קורה."); renderGuide(); });
   goalSeen=t.goals.map(x=>!!x.test(ST)); say(TRACK==="hard"?"המשימה כתובה למעלה. נסה לבד, ואם נתקעת, לחץ עליי.":"הכל כתוב בכרטיס. גרור את הבלוקים המודגשים, ואז ▶.",true);
   renderGoals(); progress();
 }
@@ -162,15 +169,22 @@ function renderGoals(){ const t=TASKS[cur], done=t.goals.map(x=>!!x.test(ST)), b
   if(all&&!DONE.has(t.n)){ DONE.add(t.n); progress(); $("#guide").querySelectorAll("[data-go]")[cur].classList.add("d"); confetti(); say(cur<TASKS.length-1?"כל הכבוד! המשימה הושלמה. מוכן לבאה?":"בנית עולם שלם! עכשיו הוא שלך."); } }
 // the game memory: points, lives and every variable, live; a value that just changed lights up
 let memPrev={};
+function judge(){ const t=TASKS[cur]; if(!t.predict||!predicted||judged) return; if(S.steps<30&&!S.over&&!S.won) return;
+  judged=t.predict.check(ST); say(judged===t.predict.right?"ניחשת נכון! יופי של חשיבה.":"לא בדיוק. שים לב מה קרה באמת, ועכשיו בנה את המשימה."); renderGuide(); }
 function renderMem(){ const items=[["נקודות",S.score],["חיים",S.lives],...Object.keys(S.vars).sort().map(k=>[k,S.vars[k]])];
   $("#mem").innerHTML=items.map(([n,v])=>`<span class="${memPrev[n]!==undefined&&memPrev[n]!==v?"hl":""}">${esc(n)}<b>${esc(v)}</b></span>`).join(""); memPrev=Object.fromEntries(items); }
 function progress(){ $("#pn").textContent=`${DONE.size}/${TASKS.length}`; $("#pfill").style.width=(DONE.size/TASKS.length*100)+"%"; }
-function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=new Set(); ST=KT.newStats(Object.keys(ART)); renderGuide(); const t=TASKS[cur]; if(!QA && t.draws && t.draws.length && window.KLLink && KLLink.state==="live") drawOnScreen(t.draws[0]); }
+function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=new Set(); predicted=null; judged=null; ST=KT.newStats(Object.keys(ART)); renderGuide(); const t=TASKS[cur]; if(!QA && t.draws && t.draws.length && window.KLLink && KLLink.state==="live") drawOnScreen(t.draws[0]); }
 function setTrack(t){ TRACK=t; TASKS=KT.build(t); DONE=new Set(); cur=Math.min(cur,TASKS.length-1); document.querySelectorAll("#trk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t)); renderGuide(); }
 $("#trk").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if(b&&b.dataset.t!==TRACK) setTrack(b.dataset.t); });
 $("#undoBtn").onclick=()=>ws.undo(false); $("#redoBtn").onclick=()=>ws.undo(true);
 $("#zinBtn").onclick=()=>ws.zoomCenter(1); $("#zoutBtn").onclick=()=>ws.zoomCenter(-1);
 $("#tidyBtn").onclick=()=>ws.cleanUp(); $("#fitBtn").onclick=()=>ws.zoomToFit();
+// our trash picture sits over Blockly's trash (which does the deleting): it opens up while a block is being dragged
+ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG) $("#trash").classList.toggle("drag",!!e.isStart); });
+{ const place=()=>{ const t=ws.trashcan; if(!t||!t.svgGroup) return; const r=t.svgGroup.getBoundingClientRect(), h=$("#bw").getBoundingClientRect(); if(!r.width) return;
+    $("#trash").style.left=(r.left-h.left+r.width/2-26)+"px"; $("#trash").style.bottom=(h.bottom-r.bottom+r.height/2-26)+"px"; };
+  setTimeout(place,300); addEventListener("resize",()=>setTimeout(place,100)); ws.addChangeListener(e=>{ if(e.type===Blockly.Events.VIEWPORT_CHANGE) place(); }); }
 /* ---------- ציורים: the kid draws each kind of sprite, 12 x 12; the game draws it that way */
 const ART_KINDS=[["player","שחקן"],["food","אוכל"],["wall","מכשול"],["enemy","אויב"],["coin","מטבע"]];
 const PAL=["#1d1b3a","#ffffff","#ff4d5e","#ff8a3d","#ffd84d","#2bd17e","#12b5cb","#3f8cff","#6a4cff","#d6336c","#8b5a2b","#8d93a6","#5fe0a0","#ffb3c7","#b4245b",null];
@@ -207,7 +221,7 @@ ws.addChangeListener(e=>{ if(!e.isUiEvent) renderCode(); });
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) setView(b.dataset.v); });
 setTrack(TRACK); runIcon(); draw();
 // while a drawer is open, the blocks under it slide aside (nothing hides behind the drawer), and come back when it closes
-{ let shifted=0; const fix=()=>{ const fl=ws.getToolbox().getFlyout(); const tb=ws.getToolbox(), w=fl&&tb.getSelectedItem()?Math.round(fl.getWidth()):0; if(w===shifted) return;
+{ let shifted=0; const fix=()=>{ if(ws.isDragging&&ws.isDragging()) return; const fl=ws.getToolbox().getFlyout(); const tb=ws.getToolbox(), w=fl&&tb.getSelectedItem()?Math.round(fl.getWidth()):0; if(w===shifted) return;
     const d=(ws.RTL?-1:1)*(w-shifted), x0=ws.scrollX, t0=performance.now(); shifted=w;
     if(QA){ ws.scroll(x0+d,ws.scrollY); return; }
     const anim=now=>{ const p=Math.min(1,(now-t0)/170), e=1-Math.pow(1-p,3); ws.scroll(x0+d*e,ws.scrollY); if(p<1) requestAnimationFrame(anim); }; requestAnimationFrame(anim); };
@@ -220,7 +234,7 @@ setTrack(TRACK); runIcon(); draw();
   mb.addEventListener("mouseenter",()=>clearTimeout(hideT));
   mb.onclick=e=>{ if(cur&&cur.showContextMenu) cur.showContextMenu(e); mb.classList.remove("show"); };
   ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG||e.type===Blockly.Events.VIEWPORT_CHANGE) mb.classList.remove("show"); }); }
-function loadWorld(p){ ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(p),ws); ws.cleanUp(); }
+function loadWorld(p){ ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(p),ws); ws.cleanUp(); ws.scrollCenter(); }
 // a fresh workspace starts with the event the first task asks for, so the kid sees where blocks go
 if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:[{type:"ev_start",x:40,y:40}]}},ws);
 
@@ -269,6 +283,21 @@ function selftest(){
     tb.setSelectedItem(tb.getToolboxItems()[4]); window._klFix(); const fl=tb.getFlyout(), r1=right();
     tb.clearSelection(); window._klFix(); const r2=right();
     ok(Math.abs((r0-r1)-fl.getWidth())<3 && Math.abs(r2-r0)<2, `D2 an open drawer moves the blocks aside by its width and back (${Math.round(r0)} → ${Math.round(r1)} → ${Math.round(r2)})`); }
+  // T3 the task cards name the blocks exactly as the blocks read: every highlighted name is the text of a block in the drawers
+  { const norm=t=>String(t).replace(/[‎‏?…▾]/g," ").replace(/-?\d+/g," ").replace(/\s+/g," ").trim();
+    const phrases=new Set(), words=new Set(), tb=ws.getToolbox(); ws.clear(); for(const v of ["אורך","מטבעות"]) ws.createVariable(v);
+    for(const it of tb.getToolboxItems()){ tb.setSelectedItem(it); const fl=tb.getFlyout(); if(!fl) continue;
+      for(const b of fl.getWorkspace().getTopBlocks(false)){ const dd=b.inputList.flatMap(i=>i.fieldRow).filter(f=>f instanceof Blockly.FieldDropdown);
+        const variants=[[]]; for(const f of dd){ const opts=f.getOptions(false).map(o=>o[1]).filter(o=>!/^(RENAME|DELETE)_/.test(o)); const nv=[]; for(const v of variants) for(const o of opts) nv.push([...v,[f,o]]); variants.splice(0,variants.length,...nv.slice(0,400)); }
+        for(const v of variants){ for(const [f,o] of v) f.setValue(o); const t=norm(b.toString()); phrases.add(t); t.split(" ").forEach(w=>words.add(w)); } } }
+    tb.clearSelection();
+    const extra=new Set(["ציורים","שחקן","אוכל","מכשול","אויב","מטבע",...tb.getToolboxItems().map(i=>i.getName&&i.getName())]);
+    for(const tr of ["easy","hard"]) for(const t of KT.build(tr)){ const vars=KF.varNames(t.solution()); const bad=[];
+      for(const m of (t.how||"").matchAll(/\*\*([^*]+)\*\*/g)){ const ph=norm(m[1]); if(extra.has(ph)||vars.includes(ph)) continue;
+        if([...phrases].some(x=>x.includes(ph))) continue;
+        const composite=/[≥≤=<>+]|וגם|או/.test(m[1]) && ph.split(" ").every(w=>words.has(w)||vars.includes(w)||/^[≥≤=<>+]$/.test(w));
+        if(!composite) bad.push(m[1]); }
+      ok(bad.length===0, `T3 [${tr}] ${t.n} ${t.title}: every block the card names is a real block`+(bad.length?" (not found: "+bad.join(" | ")+")":"")); } }
   // the world file the screen gets: valid for every task's answer, the same world makes the same file, drawings survive the trip
   for(const tr of ["easy","hard"]) for(const t of KT.build(tr)){ const f=KF.buildWorldFile(t.solution(),{},"בדיקה",7), c=KF.checkWorldFile(f);
     ok(c.bad.length===0 && c.bytes<KF.FILEMAX, `F1 [${tr}] ${t.n}: the world file passes the screen's checks (${c.bytes} bytes, ${c.nodes} blocks)`+(c.bad.length?" "+c.bad.join(","):"")); }
@@ -278,6 +307,10 @@ function selftest(){
     ok(art.every((c,i)=>near(c,back[i])), "F3 a drawing comes back from the screen as it went (the screen's colors are 16-bit)");
     ok(a.img.text.length===1 && a.img.title.w>8 && f3vars(a), "F4 the file carries the title and each text as pictures, and its variables by number"); }
   ok($("#scrTxt").textContent==="חבר את המסך", "L1 with no screen, the chip offers to connect it");
+  // P1 every guess is true: on the world before the task, what really happens is the answer it calls right
+  for(const tr of ["easy","hard"]){ const T=KT.build(tr); T.forEach((t,i)=>{ if(!t.predict) return; const prev=i?T[i-1].solution():{handlers:[]}, W=E.newWorld(100), st=KT.newStats(i?T[i-1].art:[]);
+      for(let k=0;k<120&&!W.over&&!W.won;k++){ const b=KT.snap(W); KT.addStats(st,W,E.step(W,prev,KT.bot(W,k)),b); }
+      ok(t.predict.check(st)===t.predict.right, `P1 [${tr}] ${t.n} ${t.title}: the guess's right answer is what happens (${t.predict.check(st)})`); }); }
   // the page: guide, track, controls
   setTrack("easy"); goTask(0); ok($("#guide .gt").textContent===KT.build("easy")[0].title && $("#guide .how b"), "G1 the guide shows the task with its blocks marked");
   $("#nextBtn").click(); ok(cur===1, "G2 'הבא' opens the next task"); $("#prevBtn").click(); ok(cur===0, "G2 the back arrow returns");
