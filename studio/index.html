@@ -137,9 +137,14 @@ button{font-family:inherit}
 #bw{--tbw:auto}#bw.tbset .blocklyToolboxDiv{width:var(--tbw)!important}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 /* the guess (as 1.0) */
-.pred{border:1.5px solid #c9c3f0;background:#fbfaff;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;font-size:13px}
-.pred b{font:400 13px var(--fd);color:#6a4cff}.pred.done{border-color:#2bc48a;background:#f3fcf8}
-.popts{display:flex;gap:6px}.popts button{flex:1;height:34px;border-radius:9px;border:1.5px solid #c9c3f0;background:#fff;color:var(--ink);font:500 13px var(--fb);cursor:pointer;transition:.15s}.popts button:hover{border-color:#6a4cff;background:#f3f0ff}
+.pred{border:2px solid #ffc94d;background:#fff9e8;border-radius:13px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;font-size:13px;box-shadow:0 3px 12px rgba(255,185,40,.18)}
+.phead{display:flex;align-items:center;gap:8px}
+.pq{width:26px;height:26px;flex:none;border-radius:50%;background:#ffb703;color:#1f1b45;display:grid;place-items:center;font:700 16px var(--fb);box-shadow:0 0 0 3px #ffe7a6;animation:pqpulse 1.8s ease-in-out infinite}
+@keyframes pqpulse{50%{box-shadow:0 0 0 6px rgba(255,183,3,.18)}}
+.pred b{font:700 14px var(--fb);color:#8a5a00}
+.ptext{font:500 14px var(--fb);color:var(--ink);line-height:1.45}
+.pred.done{border-color:#2bc48a;background:#f3fcf8;box-shadow:none}.pred.done .pq{background:#2bc48a;color:#fff;box-shadow:none;animation:none}.pred.done b{color:#1a9c6a}
+.popts{display:flex;gap:6px}.popts button{flex:1;height:36px;border-radius:9px;border:1.5px solid #ffd98a;background:#fff;color:var(--ink);font:500 13px var(--fb);cursor:pointer;transition:.15s}.popts button:hover{border-color:#6a4cff;background:#f3f0ff}
 .pred.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 /* the code view */
 .codep{position:absolute;z-index:7;top:12px;bottom:12px;left:58px;width:min(400px,40%);background:#15132b;border-radius:12px;box-shadow:0 14px 40px rgba(20,18,60,.35);display:flex;flex-direction:column;overflow:hidden;animation:codein .18s cubic-bezier(.2,.8,.3,1)}
