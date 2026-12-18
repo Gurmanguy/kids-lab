@@ -59,13 +59,13 @@ function defaultArt(kind){ const c=document.createElement("canvas"); c.width=c.h
   const d=g.getImageData(0,0,24,24).data, out=[]; for(let i=0;i<144;i++){ const x=(i%12)*2+1, y=Math.floor(i/12)*2+1, k=(y*24+x)*4; out.push(d[k+3]>100?"#"+[d[k],d[k+1],d[k+2]].map(v=>v.toString(16).padStart(2,"0")).join(""):null); } return out; }
 function tick(){ const before=KT.snap(S), ev=E.step(S,prog,inputQ.shift()||null); KT.addStats(ST,S,ev,before);
   if(ev.msg){ const m=$("#msg"); m.textContent=ev.msg; m.classList.add("show"); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove("show"),1500); }
-  draw(); renderGoals(); if(S.over||S.won) stop(); }
+  draw(); renderMem(); renderGoals(); nudge(ev); if(S.over||S.won) stop(); }
 function start(){ if(S.over||S.won) restart(false); running=true; everRan=true; clearInterval(timer); timer=setInterval(tick,1000/E.RATE); runIcon(); }
 function stop(){ running=false; clearInterval(timer); runIcon(); }
 function restart(go){ stop(); S=E.newWorld(seed); ST=KT.newStats(Object.keys(ART)); inputQ=[]; if(go!==false) start(); else { E.step(S,{handlers:prog.handlers.filter(h=>h.ev==="start")},null); S.steps=0; draw(); } }
 function runIcon(){ $("#runBtn").classList.toggle("on",running); $("#runBtn").innerHTML=running?'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" stroke="none"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="#fff" stroke="none"/></svg>'; }
 $("#runBtn").onclick=()=>running?stop():start(); $("#restartBtn").onclick=()=>restart(true); $("#stepBtn").onclick=()=>{ stop(); if(S.over||S.won) restart(false); tick(); };
-$("#bigBtn").onclick=()=>{ cv.requestFullscreen&&cv.requestFullscreen(); };
+$("#scrBtn").onclick=()=>say("חיבור למסך מגיע בשלב הבא: העולם יעבור למסך בזמן אמת.");
 // swiping on the screen, or the arrow keys
 { let sw=null, moved=false; cv.addEventListener("pointerdown",e=>{ sw=[e.clientX,e.clientY]; moved=false; if(!running) start(); });
   cv.addEventListener("pointermove",e=>{ if(!sw) return; const dx=e.clientX-sw[0], dy=e.clientY-sw[1]; if(Math.abs(dx)>18||Math.abs(dy)>18){ moved=true; inputQ.push(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); if(inputQ.length>2) inputQ.shift(); sw=[e.clientX,e.clientY]; } });
@@ -81,26 +81,56 @@ $("#bigBtn").onclick=()=>{ cv.requestFullscreen&&cv.requestFullscreen(); };
   addEventListener("keydown",e=>{ const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(!d||e.target.closest(".blocklyWidgetDiv,input")) return; if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#bw")) return; e.preventDefault(); inputQ.push(d); if(inputQ.length>2) inputQ.shift(); }); }
 // ---------- the guide
 function richHow(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>"); }
+const BOT='<svg class="bot" viewBox="0 0 52 52" aria-hidden="true"><rect x="8" y="12" width="36" height="30" rx="12" fill="#6A4CFF"/><rect x="14" y="19" width="24" height="14" rx="7" fill="#1F1B45"/><circle cx="21" cy="26" r="3" fill="#9FE8F2"/><circle cx="31" cy="26" r="3" fill="#9FE8F2"/><path d="M21 37q5 3 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="26" y1="12" x2="26" y2="5" stroke="#6A4CFF" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="5" r="3.5" fill="#FF5FA2"/></svg>';
+let goalSeen=[], said=new Set();
 function renderGuide(){
   const t=TASKS[cur], g=$("#guide"), N=TASKS.length;
-  g.innerHTML=`<div class="gtop"><span class="gstep">שלב ${t.n} מתוך ${N}</span><span class="dots">${TASKS.map((x,i)=>`<button type="button" class="${i===cur?"n":""} ${DONE.has(x.n)?"d":""}" data-go="${i}" title="${esc(x.title)}"></button>`).join("")}</span></div>
-    <h3 class="gt">${esc(t.title)}</h3>
-    <div class="learn">${t.learn.map(([c,l])=>`<span class="${l===2?"l2":""}">${esc(c)} · רמה ${l}</span>`).join("")}</div>
-    <p class="how">${TRACK==="hard"?esc(t.task):richHow(t.how||t.task)}</p>
-    <div class="goals" id="goals"></div>
-    <div class="hint ${hintOn?"show":""}" id="hint">${TRACK==="hard"?richHow(t.how||""):"גרור את הבלוקים מהקטגוריות. בלוק מתחבר כשהוא קרוב מספיק: תראה איפה הוא ייכנס. ▶ מריץ את העולם."}</div>
+  g.innerHTML=`<div class="tcard" id="tcard">
+      <div class="ttop"><span class="ticon">◎</span><b>המטרה</b><span class="tcount" id="tcount"></span></div>
+      <div class="gtop"><span class="gstep">שלב ${t.n} מתוך ${N}</span><span class="dots">${TASKS.map((x,i)=>`<button type="button" class="${i===cur?"n":""} ${DONE.has(x.n)?"d":""}" data-go="${i}" title="${esc(x.title)}"></button>`).join("")}</span></div>
+      <h3 class="gt">${esc(t.title)}</h3>
+      <div class="learn">${t.learn.map(([c,l])=>`<span class="${l===2?"l2":""}">${esc(c)} · רמה ${l}</span>`).join("")}</div>
+      <p class="how">${TRACK==="hard"?esc(t.task):richHow(t.how||t.task)}</p>
+      <div class="goals" id="goals"></div>
+      <div class="tdone" id="tdone" hidden><b>המשימה הושלמה!</b>${cur<N-1?'<button type="button" class="tnext" id="tnext">למשימה הבאה ←</button>':'<b>סיימת את העולם!</b>'}</div>
+    </div>
+    <div class="bitirow">${BOT}<div class="bubble" id="say"></div></div>
+    <div class="hint ${hintOn?"show":""}" id="hint">${TRACK==="hard"?richHow(t.how||""):"גרור בלוקים מהקטגוריות לאזור העבודה. בלוק מתחבר כשהוא קרוב: רואים איפה הוא ייכנס. ▶ מריץ את העולם."}</div>
     <div class="grow"><button type="button" class="biti" id="bitiBtn">${hintOn?"סגור רמז":"ביטי, עזרה"}</button>
       <span class="nav"><button type="button" id="prevBtn" ${cur===0?"disabled":""} aria-label="הקודם"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button type="button" class="next" id="nextBtn" ${cur>=N-1?"disabled":""}>הבא <svg viewBox="0 0 24 24" style="display:inline;vertical-align:-3px"><path d="M15 6l-6 6 6 6"/></svg></button></span></div>`;
+      <button type="button" class="next" id="nextBtn" ${cur>=N-1?"disabled":""}>הבא <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></span></div>`;
   g.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>goTask(+b.dataset.go));
-  $("#prevBtn").onclick=()=>goTask(cur-1); $("#nextBtn").onclick=()=>goTask(cur+1); $("#bitiBtn").onclick=()=>{ hintOn=!hintOn; renderGuide(); };
+  $("#prevBtn").onclick=()=>goTask(cur-1); $("#nextBtn").onclick=()=>goTask(cur+1); const tn=$("#tnext"); if(tn) tn.onclick=()=>goTask(cur+1);
+  $("#bitiBtn").onclick=()=>{ hintOn=!hintOn; renderGuide(); };
+  goalSeen=t.goals.map(x=>!!x.test(ST)); say(TRACK==="hard"?"המשימה כתובה למעלה. נסה לבד, ואם נתקעת, לחץ עליי.":"הכל כתוב בכרטיס. גרור את הבלוקים המודגשים, ואז ▶.",true);
   renderGoals(); progress();
 }
+// Biti speaks: the task, a nudge when something in the game shows a missing block, a cheer when a goal ticks
+function say(t,quiet){ const b=$("#say"); if(!b) return; b.textContent=t; if(quiet) return; b.classList.remove("glow"); void b.offsetWidth; b.classList.add("glow"); setTimeout(()=>b.classList.remove("glow"),800); }
+function nudge(ev){
+  const has=(e,f=()=>true)=>prog.handlers.some(h=>h.ev===e&&f(h)), p=S.sprites.find(s=>s.kind==="player");
+  const tell=(k,t)=>{ if(said.has(k)) return; said.add(k); say(t); };
+  if(ev.input&&String(ev.input).length<6&&!String(ev.input).startsWith("t:")&&!has("swipe")) tell("swipe","החלקת, ולא קרה כלום. איזה אירוע מקשיב להחלקה?");
+  if(ev.input&&String(ev.input).startsWith("t:")&&!has("tap")) tell("tap","נגעת במסך, ולא קרה כלום. יש אירוע לנגיעה בשליטה.");
+  if(p&&S.steps===15&&!ev.moved&&!has("step")) tell("still","השחקן עומד במקום. מה יזיז אותו בכל צעד?");
+  if(p&&S.sprites.some(s=>s.kind==="food"&&s.x===p.x&&s.y===p.y)&&!has("touch",h=>h.a==="player"&&h.b==="food")) tell("food","השחקן נגע באוכל ולא קרה כלום. איזה בלוק חסר?");
+  if(ev.over) tell("over","המשחק נגמר. לחץ ⟲ כדי לנסות שוב.");
+}
+function confetti(){ if(QA||matchMedia("(prefers-reduced-motion: reduce)").matches) return; const c=$("#tcard"), cols=["#ffd84d","#2bc48a","#ff7a59","#7c6cff","#4cc3ff"];
+  for(let i=0;i<28;i++){ const el=document.createElement("i"); el.className="conf"; el.style.left=Math.random()*100+"%"; el.style.background=cols[i%5]; c.append(el);
+    el.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${(Math.random()-.5)*80}px,${c.offsetHeight+20}px) rotate(${Math.random()*600-300}deg)`,opacity:.9}],{duration:1000+Math.random()*600,delay:Math.random()*200,easing:"cubic-bezier(.2,.6,.4,1)"}).onfinish=()=>el.remove(); } }
 function renderGoals(){ const t=TASKS[cur], done=t.goals.map(x=>!!x.test(ST)), box=$("#goals"); if(!box) return;
-  box.innerHTML=t.goals.map((x,i)=>`<div class="goal ${done[i]?"ok":""}"><span class="bx"></span>${esc(x.t)}</div>`).join("");
-  const all=done.every(Boolean); $("#guide").classList.toggle("done",all); if(all&&!DONE.has(t.n)){ DONE.add(t.n); progress(); $("#guide").querySelectorAll("[data-go]")[cur].classList.add("d"); } }
+  box.innerHTML=t.goals.map((x,i)=>`<div class="goal ${done[i]?"ok":""} ${done[i]&&!goalSeen[i]?"just":""}"><span class="bx"></span>${esc(x.t)}</div>`).join("");
+  const fresh=done.some((d,i)=>d&&!goalSeen[i]); goalSeen=done; if(fresh&&!done.every(Boolean)) say("יש! עוד מטרה אחת.");
+  $("#tcount").textContent=`${done.filter(Boolean).length}/${done.length}`;
+  const all=done.every(Boolean); $("#tcard").classList.toggle("all",all); $("#tdone").hidden=!all; $("#guide").classList.toggle("done",all);
+  if(all&&!DONE.has(t.n)){ DONE.add(t.n); progress(); $("#guide").querySelectorAll("[data-go]")[cur].classList.add("d"); confetti(); say(cur<TASKS.length-1?"כל הכבוד! המשימה הושלמה. מוכן לבאה?":"בנית עולם שלם! עכשיו הוא שלך."); } }
+// the game memory: points, lives and every variable, live; a value that just changed lights up
+let memPrev={};
+function renderMem(){ const items=[["נקודות",S.score],["חיים",S.lives],...Object.keys(S.vars).sort().map(k=>[k,S.vars[k]])];
+  $("#mem").innerHTML=items.map(([n,v])=>`<span class="${memPrev[n]!==undefined&&memPrev[n]!==v?"hl":""}">${esc(n)}<b>${esc(v)}</b></span>`).join(""); memPrev=Object.fromEntries(items); }
 function progress(){ $("#pn").textContent=`${DONE.size}/${TASKS.length}`; $("#pfill").style.width=(DONE.size/TASKS.length*100)+"%"; }
-function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; ST=KT.newStats(Object.keys(ART)); renderGuide(); }
+function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=new Set(); ST=KT.newStats(Object.keys(ART)); renderGuide(); }
 function setTrack(t){ TRACK=t; TASKS=KT.build(t); DONE=new Set(); cur=Math.min(cur,TASKS.length-1); document.querySelectorAll("#trk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t)); renderGuide(); }
 $("#trk").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if(b&&b.dataset.t!==TRACK) setTrack(b.dataset.t); });
 $("#undoBtn").onclick=()=>ws.undo(false); $("#redoBtn").onclick=()=>ws.undo(true);
@@ -131,7 +161,9 @@ function afterArt(){ ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])
   $("#acv").addEventListener("pointerdown",e=>{ down=true; $("#acv").setPointerCapture(e.pointerId); const i=cell(e); if(i>=0) artAt(i); });
   $("#acv").addEventListener("pointermove",e=>{ if(!down||aTool==="fill") return; const i=cell(e); if(i>=0) artAt(i); });
   $("#acv").addEventListener("pointerup",()=>{ if(down){ down=false; afterArt(); } }); }
-function setView(v){ document.querySelectorAll("#tabs [data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v)); $("#art").hidden=v!=="art"; $("#bw").style.display=v==="art"?"none":""; if(v==="art") renderArt(); else Blockly.svgResize(ws); }
+function codeHTML(src){ return esc(src).replace(/(\/\/.*)$/gm,'<span class="c">$1</span>').replace(/\b(let|for|while|if|else|true|false)\b/g,'<span class="k">$1</span>').replace(/\b(game|sprites|scene|info|controller)\.(\w+)/g,'<span class="f">$1.$2</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>').replace(/(&quot;[^&]*&quot;)/g,'<span class="s">$1</span>'); }
+function setView(v){ document.querySelectorAll("#tabs [data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v)); $("#art").hidden=v!=="art"; $("#codev").hidden=v!=="code"; $("#bw").style.display=v==="blocks"?"":"none";
+  if(v==="art") renderArt(); else if(v==="code"){ const src=KB.toCode(KB.toProgram(ws)); $("#codev").innerHTML=src?codeHTML(src):'<span class="c">// עוד אין בלוקים. גרור בלוק מ״אירועים״ כדי להתחיל.</span>'; } else Blockly.svgResize(ws); }
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) setView(b.dataset.v); });
 setTrack(TRACK); runIcon(); draw();
 // while a drawer is open, the blocks under it slide aside (nothing hides behind the drawer), and come back when it closes
@@ -202,6 +234,11 @@ function selftest(){
   goTask(4); restart(false); for(let i=0;i<900&&!DONE.has(5);i++){ inputQ=[KT.bot(S,i)].filter(Boolean); tick(); if(S.over||S.won) restart(false); }
   ok(DONE.has(5) && $("#goals .goal.ok"), "G5 playing the world on the screen ticks the task's goal");
   ok(!!$("#sScore").textContent.match(/\d/), "S1 the screen shows the score");
+  ok($("#mem").textContent.includes("נקודות") && $("#tcount").textContent.includes("/"), "U1 game memory and the target's count show under the screen");
+  ok(!$("#tdone").hidden && $("#tnext"), "U2 a finished task shows 'המשימה הושלמה!' with a big next button");
+  setView("code"); ok(!$("#codev").hidden && /game\.onStart|sprites\.onOverlap/.test($("#codev").textContent), "K1 the code tab shows the world as code"); setView("blocks");
+  { const S0=S; S=E.newWorld(1); prog={handlers:[{id:"x",ev:"start",body:[{op:"create",kind:"player",x:{op:"num",v:3},y:{op:"num",v:3}},{op:"create",kind:"food",x:{op:"num",v:3},y:{op:"num",v:3}}]}]}; said=new Set(); const ev=E.step(S,prog,null); nudge(ev);
+    ok($("#say").textContent.includes("אוכל"), "N1 Biti notices a missing block (the player touched food and nothing happened)"); S=S0; }
   stop();
   const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent=`QA ${fail.length?"FAIL":"PASS"} — ${out.length-fail.length}/${out.length} checks passed\n\n`+out.join("\n"); document.body.appendChild(pre);
 }

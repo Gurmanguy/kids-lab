@@ -178,8 +178,29 @@ function toWorkspaceJson(prog){
     if(h.ev==="every") b.fields={N:h.n}; if(h.ev==="touch") b.fields={A:h.a,B:h.b}; return b; });
   return {blocks:{languageVersion:0,blocks},variables:[...vars].map(([name,id])=>({name,id}))};
 }
+// the program as code, to read (the "קוד" tab)
+function toCode(prog){
+  const K={player:"Kind.Player",food:"Kind.Food",wall:"Kind.Wall",enemy:"Kind.Enemy",coin:"Kind.Coin",tail:"Kind.Tail"}, sel=s=>s==="self"?"sprite":s==="other"?"otherSprite":`sprites.all(${K[s]})`;
+  const E=e=>{ if(!e) return "0"; switch(e.op){ case "num": return String(e.v); case "bool": return e.v?"true":"false"; case "text": return JSON.stringify(e.v); case "var": return e.name;
+    case "score": return "info.score()"; case "lives": return "info.life()"; case "count": return `sprites.count(${K[e.kind]})`; case "rand": return `randint(${E(e.a)}, ${E(e.b)})`;
+    case "arith": return `(${E(e.a)} ${e.o} ${E(e.b)})`; case "cmp": return `${E(e.a)} ${e.o==="="?"==":e.o} ${E(e.b)}`; case "and": return `(${E(e.a)} && ${E(e.b)})`; case "or": return `(${E(e.a)} || ${E(e.b)})`; case "not": return `!(${E(e.a)})`;
+    case "join": return `${E(e.a)} + ${E(e.b)}`; case "touching": return `sprites.touching(${K[e.a]}, ${K[e.b]})`; case "posX": return `${sel(e.sel)}.x`; case "posY": return `${sel(e.sel)}.y`; case "tapX": return "tap.x"; case "tapY": return "tap.y"; } return "0"; };
+  const L=(list,ind)=>(list||[]).map(s=>ind+S1(s,ind)).join("\n");
+  const S1=(s,ind)=>{ switch(s.op){
+    case "bg": return `scene.setWorld("${s.name}")`; case "create": return `sprites.create(${K[s.kind]}, ${E(s.x)}, ${E(s.y)})`; case "createRand": return `sprites.createRandom(${K[s.kind]})`;
+    case "dir": return `${sel(s.sel)}.setDirection(${s.dir==="swipe"?"swipe":JSON.stringify(s.dir)})`; case "forward": return `${sel(s.sel)}.forward()`; case "goRand": return `${sel(s.sel)}.goRandom()`;
+    case "remove": return `${sel(s.sel)}.destroy()`; case "tail": return `${sel(s.sel)}.setTail(${E(s.n)})`; case "setXY": return `${sel(s.sel)}.setPosition(${E(s.x)}, ${E(s.y)})`; case "changeXY": return `${sel(s.sel)}.${s.axis} += ${E(s.n)}`;
+    case "score": return `info.changeScoreBy(${E(s.n)})`; case "lives": return `info.changeLifeBy(${E(s.n)})`; case "setVar": return `${s.name} = ${E(s.v)}`; case "changeVar": return `${s.name} += ${E(s.v)}`;
+    case "say": return `game.say(${E(s.v!=null?s.v:{op:"text",v:s.text})})`; case "speed": return `game.setSpeed(${E(s.n)})`; case "over": return "game.over(false)"; case "win": return "game.over(true)";
+    case "repeat": return `for (let i = 0; i < ${E(s.n)}; i++) {\n${L(s.body,ind+"    ")}\n${ind}}`;
+    case "while": return `while (${s.until?"!":""}(${E(s.cond)})) {\n${L(s.body,ind+"    ")}\n${ind}}`;
+    case "if": return s.cases.map((c,i)=>`${i?" else if":"if"} (${E(c.cond)}) {\n${L(c.body,ind+"    ")}\n${ind}}`).join("")+(s.else?` else {\n${L(s.else,ind+"    ")}\n${ind}}`:""); } return "//"; };
+  const head=h=>({start:"game.onStart(() => {",step:"game.onUpdate(() => {",every:`game.onUpdateInterval(${h.n*1000}, () => {`,swipe:"controller.onSwipe(swipe => {",tap:"controller.onTap(tap => {",touch:`sprites.onOverlap(${K[h.a]}, ${K[h.b]}, (sprite, otherSprite) => {`})[h.ev];
+  const vars=new Set(); JSON.stringify(prog,(k,v)=>{ if(v&&v.name&&(v.op==="var"||v.op==="setVar"||v.op==="changeVar")) vars.add(v.name); return v; });
+  return [...[...vars].map(v=>`let ${v} = 0`),...(prog.handlers||[]).map(h=>`${head(h)}\n${L(h.body,"    ")}\n})`)].join("\n\n");
+}
 // the same program without block ids (to compare two programs)
 const sortKeys=v=>Array.isArray(v)?v.map(sortKeys):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sortKeys(v[k])])):v;
 const plain=p=>JSON.stringify(sortKeys((p.handlers||[]).map(({id,...h})=>h)));
-root.KLBlocks={COL,TOOLBOX,DEFS,install,toProgram,toWorkspaceJson,plain};
+root.KLBlocks={COL,TOOLBOX,DEFS,install,toProgram,toWorkspaceJson,plain,toCode};
 })(typeof window!=="undefined"?window:globalThis);
