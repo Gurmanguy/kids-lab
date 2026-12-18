@@ -5,6 +5,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let TRACK=new URLSearchParams(location.search).get("track")==="hard"?"hard":"easy", TASKS=KT.build(TRACK), cur=0, DONE=new Set(), hintOn=false;
 // ---------- the workspace
 KB.install(Blockly);
+// generous, magnetic snapping: a block joins when it comes near, and the drop place is shown before letting go
+Blockly.config.snapRadius=48; Blockly.config.connectingSnapRadius=72; Blockly.config.currentConnectionPreference=24; Blockly.config.bumpDelay=180;
 const theme=Blockly.Theme.defineTheme("kl",{base:Blockly.Themes.Classic,
   componentStyles:{workspaceBackgroundColour:"#f7f7fb",toolboxBackgroundColour:"#ffffff",toolboxForegroundColour:"#1f1b45",flyoutBackgroundColour:"#3a3e52",flyoutForegroundColour:"#ffffff",flyoutOpacity:.97,scrollbarColour:"#c9c5e6",insertionMarkerColour:"#ffffff",insertionMarkerOpacity:.35,cursorColour:"#ffd84d"},
   fontStyle:{family:"Rubik, sans-serif",weight:"500",size:11}});
@@ -18,35 +20,54 @@ ws.addChangeListener(e=>{ if(e.isUiEvent) return; clearTimeout(compileT); compil
 function compile(){ prog=KB.toProgram(ws); if(running||everRan) restart(running); }
 // ---------- the game screen
 const cv=$("#cv"), cx=cv.getContext("2d"), TS=24;   // 20 x 11 tiles of 24 px on a 480 x 264 canvas
-let S=E.newWorld(2026), ST=KT.newStats(), running=false, everRan=false, timer=0, inputQ=[], seed=2026;
+let ART={}, S=E.newWorld(2026), ST=KT.newStats(), running=false, everRan=false, timer=0, inputQ=[], seed=2026;
 const BGS={jungle:["#1f5e3a","#246b42"],desert:["#e3bd78","#dcb26a"],night:["#15123a","#1b1747"],sea:["#0b5b8c","#0d6699"]};
+let cvx=null;
 function draw(){
   const [a,b]=BGS[S.bg]||BGS.jungle; for(let y=0;y<E.H;y++) for(let x=0;x<E.W;x++){ cx.fillStyle=(x+y)%2?a:b; cx.fillRect(x*TS,y*TS,TS,TS); }
   if(S.bg==="night"){ cx.fillStyle="rgba(255,255,255,.6)"; for(let i=0;i<30;i++) cx.fillRect((i*97)%480,(i*53)%264,2,2); }
+  drawSprites(cx);
+  $("#sScore").textContent=S.score; $("#dTitle").textContent=$("#wname").value||"העולם שלי"; $("#sLives").textContent="♥".repeat(Math.min(S.lives,6))||"♡";
+  $("#ov").classList.toggle("show",S.over||S.won); $("#ov").textContent=S.won?"ניצחת!":S.over?"סוף המשחק":"";
+}
+function drawSprites(cx){
   const rr=(x,y,w,h,r,c)=>{ cx.fillStyle=c; cx.beginPath(); cx.roundRect(x,y,w,h,r); cx.fill(); };
   for(const s of S.sprites){ const X=s.x*TS, Y=s.y*TS;
     for(const [tx,ty] of s.trail) rr(tx*TS+3,ty*TS+3,TS-6,TS-6,7,"#5fe0a0");
+    if(ART[s.kind]){ drawArt(cx,ART[s.kind],X,Y,2); continue; }
     if(s.kind==="player"){ rr(X+1,Y+1,TS-2,TS-2,8,"#2bd17e"); const [dx,dy]=E.DIRS[s.dir]; cx.fillStyle="#fff";
       for(const k of [-1,1]){ const ex=X+TS/2+dx*4+(dy?k*5:0), ey=Y+TS/2+dy*4+(dx?k*5:0); cx.beginPath(); cx.arc(ex,ey,3.4,0,7); cx.fill(); cx.fillStyle="#1d1b3a"; cx.beginPath(); cx.arc(ex+dx*1.2,ey+dy*1.2,1.7,0,7); cx.fill(); cx.fillStyle="#fff"; } }
     else if(s.kind==="food"){ cx.fillStyle="#ff4d5e"; cx.beginPath(); cx.arc(X+12,Y+13,8,0,7); cx.fill(); cx.fillStyle="#3fae5a"; cx.fillRect(X+11,Y+2,3,5); }
     else if(s.kind==="wall"){ rr(X+2,Y+3,TS-4,TS-5,6,"#8d93a6"); rr(X+5,Y+5,8,5,3,"#b4b9c8"); }
     else if(s.kind==="enemy"){ cx.fillStyle="#9b59d0"; cx.beginPath(); cx.arc(X+12,Y+11,9,Math.PI,0); cx.lineTo(X+21,Y+21); cx.lineTo(X+3,Y+21); cx.fill(); cx.fillStyle="#fff"; cx.fillRect(X+7,Y+9,3,4); cx.fillRect(X+14,Y+9,3,4); }
     else if(s.kind==="coin"){ cx.fillStyle="#ffd84d"; cx.beginPath(); cx.arc(X+12,Y+12,8,0,7); cx.fill(); cx.strokeStyle="#b07800"; cx.lineWidth=2; cx.stroke(); } }
-  $("#sScore").textContent="נקודות "+S.score; $("#sLives").textContent="♥".repeat(Math.min(S.lives,6))||"♡";
-  $("#ov").classList.toggle("show",S.over||S.won); $("#ov").textContent=S.won?"ניצחת!":S.over?"סוף המשחק":"";
 }
+// a 12 x 12 drawing (hex colors or null), at scale px per cell
+function drawArt(c,art,X,Y,px){ for(let i=0;i<144;i++){ const col=art[i]; if(!col) continue; c.fillStyle=col; c.fillRect(X+(i%12)*px,Y+Math.floor(i/12)*px,px,px); } }
+// the default look of a kind, as a 12 x 12 drawing the kid starts from
+function defaultArt(kind){ const c=document.createElement("canvas"); c.width=c.height=24; const keep=[cx,S]; const g=c.getContext("2d");
+  const W0=E.newWorld(1); W0.bg="none"; W0.sprites=[{id:1,kind,x:0,y:0,dir:"right",trail:[],tail:0}]; const saved=S; S=W0; const savedCx=cvx; cvx=g; drawSprites(g); cvx=savedCx; S=saved;
+  const d=g.getImageData(0,0,24,24).data, out=[]; for(let i=0;i<144;i++){ const x=(i%12)*2+1, y=Math.floor(i/12)*2+1, k=(y*24+x)*4; out.push(d[k+3]>100?"#"+[d[k],d[k+1],d[k+2]].map(v=>v.toString(16).padStart(2,"0")).join(""):null); } return out; }
 function tick(){ const before=KT.snap(S), ev=E.step(S,prog,inputQ.shift()||null); KT.addStats(ST,S,ev,before);
   if(ev.msg){ const m=$("#msg"); m.textContent=ev.msg; m.classList.add("show"); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove("show"),1500); }
   draw(); renderGoals(); if(S.over||S.won) stop(); }
 function start(){ if(S.over||S.won) restart(false); running=true; everRan=true; clearInterval(timer); timer=setInterval(tick,1000/E.RATE); runIcon(); }
 function stop(){ running=false; clearInterval(timer); runIcon(); }
-function restart(go){ stop(); S=E.newWorld(seed); ST=KT.newStats(); inputQ=[]; if(go!==false) start(); else { E.step(S,{handlers:prog.handlers.filter(h=>h.ev==="start")},null); S.steps=0; draw(); } }
+function restart(go){ stop(); S=E.newWorld(seed); ST=KT.newStats(Object.keys(ART)); inputQ=[]; if(go!==false) start(); else { E.step(S,{handlers:prog.handlers.filter(h=>h.ev==="start")},null); S.steps=0; draw(); } }
 function runIcon(){ $("#runBtn").classList.toggle("on",running); $("#runBtn").innerHTML=running?'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" stroke="none"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="#fff" stroke="none"/></svg>'; }
 $("#runBtn").onclick=()=>running?stop():start(); $("#restartBtn").onclick=()=>restart(true); $("#stepBtn").onclick=()=>{ stop(); if(S.over||S.won) restart(false); tick(); };
 $("#bigBtn").onclick=()=>{ cv.requestFullscreen&&cv.requestFullscreen(); };
 // swiping on the screen, or the arrow keys
-{ let sw=null; cv.addEventListener("pointerdown",e=>{ sw=[e.clientX,e.clientY]; if(!running) start(); });
-  cv.addEventListener("pointermove",e=>{ if(!sw) return; const dx=e.clientX-sw[0], dy=e.clientY-sw[1]; if(Math.abs(dx)>18||Math.abs(dy)>18){ inputQ.push(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); if(inputQ.length>2) inputQ.shift(); sw=[e.clientX,e.clientY]; } });
+{ let sw=null, moved=false; cv.addEventListener("pointerdown",e=>{ sw=[e.clientX,e.clientY]; moved=false; if(!running) start(); });
+  cv.addEventListener("pointermove",e=>{ if(!sw) return; const dx=e.clientX-sw[0], dy=e.clientY-sw[1]; if(Math.abs(dx)>18||Math.abs(dy)>18){ moved=true; inputQ.push(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); if(inputQ.length>2) inputQ.shift(); sw=[e.clientX,e.clientY]; } });
+  // x and y helpers: the numbers along the edges light up, and the place under the pointer is written below the screen
+  $("#axx").innerHTML=Array.from({length:E.W},(_,i)=>`<span>${i}</span>`).join(""); $("#axy").innerHTML=Array.from({length:E.H},(_,i)=>`<span>${i}</span>`).join("");
+  cv.addEventListener("mousemove",e=>{ const r=cv.getBoundingClientRect(), x=Math.floor((e.clientX-r.left)/r.width*E.W), y=Math.floor((e.clientY-r.top)/r.height*E.H);
+    [...$("#axx").children].forEach((el,i)=>el.classList.toggle("on",i===x)); [...$("#axy").children].forEach((el,i)=>el.classList.toggle("on",i===y));
+    const sp=S.sprites.find(s=>s.x===x&&s.y===y); $("#xy").innerHTML=`<b>x ${x}</b> · <i>y ${y}</i>${sp?` · ${({player:"שחקן",food:"אוכל",wall:"מכשול",enemy:"אויב",coin:"מטבע"})[sp.kind]}`:""}`; });
+  cv.addEventListener("mouseleave",()=>{ document.querySelectorAll(".axx span,.axy span").forEach(el=>el.classList.remove("on")); $("#xy").textContent="מצביעים על המסך כדי לראות x ו-y"; });
+  // a touch that doesn't slide is a tap, at the tile under the finger
+  cv.addEventListener("pointerup",e=>{ if(sw&&!moved){ const r=cv.getBoundingClientRect(), x=Math.floor((e.clientX-r.left)/r.width*E.W), y=Math.floor((e.clientY-r.top)/r.height*E.H); inputQ.push(`t:${x},${y}`); if(inputQ.length>2) inputQ.shift(); } });
   addEventListener("pointerup",()=>{ sw=null; });
   addEventListener("keydown",e=>{ const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key]; if(!d||e.target.closest(".blocklyWidgetDiv,input")) return; if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#bw")) return; e.preventDefault(); inputQ.push(d); if(inputQ.length>2) inputQ.shift(); }); }
 // ---------- the guide
@@ -70,11 +91,39 @@ function renderGoals(){ const t=TASKS[cur], done=t.goals.map(x=>!!x.test(ST)), b
   box.innerHTML=t.goals.map((x,i)=>`<div class="goal ${done[i]?"ok":""}"><span class="bx"></span>${esc(x.t)}</div>`).join("");
   const all=done.every(Boolean); $("#guide").classList.toggle("done",all); if(all&&!DONE.has(t.n)){ DONE.add(t.n); progress(); $("#guide").querySelectorAll("[data-go]")[cur].classList.add("d"); } }
 function progress(){ $("#pn").textContent=`${DONE.size}/${TASKS.length}`; $("#pfill").style.width=(DONE.size/TASKS.length*100)+"%"; }
-function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; ST=KT.newStats(); renderGuide(); }
+function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; ST=KT.newStats(Object.keys(ART)); renderGuide(); }
 function setTrack(t){ TRACK=t; TASKS=KT.build(t); DONE=new Set(); cur=Math.min(cur,TASKS.length-1); document.querySelectorAll("#trk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t)); renderGuide(); }
 $("#trk").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if(b&&b.dataset.t!==TRACK) setTrack(b.dataset.t); });
 $("#undoBtn").onclick=()=>ws.undo(false); $("#redoBtn").onclick=()=>ws.undo(true);
 $("#zinBtn").onclick=()=>ws.zoomCenter(1); $("#zoutBtn").onclick=()=>ws.zoomCenter(-1);
+$("#tidyBtn").onclick=()=>ws.cleanUp(); $("#fitBtn").onclick=()=>ws.zoomToFit();
+/* ---------- ציורים: the kid draws each kind of sprite, 12 x 12; the game draws it that way */
+const ART_KINDS=[["player","שחקן"],["food","אוכל"],["wall","מכשול"],["enemy","אויב"],["coin","מטבע"]];
+const PAL=["#1d1b3a","#ffffff","#ff4d5e","#ff8a3d","#ffd84d","#2bd17e","#12b5cb","#3f8cff","#6a4cff","#d6336c","#8b5a2b","#8d93a6","#5fe0a0","#ffb3c7","#b4245b",null];
+let aKind="player", aCol=PAL[2], aTool="pen", aGrid=null;
+function artThumb(kind){ const c=document.createElement("canvas"); c.width=c.height=24; const g=c.getContext("2d"); if(ART[kind]) drawArt(g,ART[kind],0,0,2); else { const sv=S; S=E.newWorld(1); S.sprites=[{id:1,kind,x:0,y:0,dir:"right",trail:[],tail:0}]; drawSprites(g); S=sv; } return c; }
+function renderArt(){
+  const ak=$("#akinds"); ak.innerHTML=""; for(const [k,he] of ART_KINDS){ const b=document.createElement("button"); b.type="button"; b.className="akind"; b.dataset.kind=k; b.setAttribute("aria-pressed",k===aKind); b.append(artThumb(k), he); b.onclick=()=>{ aKind=k; aGrid=null; renderArt(); }; ak.append(b); }
+  if(!aGrid) aGrid=(ART[aKind]||defaultArt(aKind)).slice();
+  $("#atools").innerHTML=[["pen","עיפרון"],["erase","מחק"],["fill","דלי"]].map(([t,he])=>`<button type="button" data-tool="${t}" aria-pressed="${t===aTool}">${he}</button>`).join("")+`<button type="button" id="aReset">ציור ההתחלה</button>`;
+  $("#atools").querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{ aTool=b.dataset.tool; renderArt(); });
+  $("#aReset").onclick=()=>{ delete ART[aKind]; aGrid=null; afterArt(); };
+  $("#apal").innerHTML=PAL.map((c,i)=>`<button type="button" data-c="${i}" aria-pressed="${c===aCol}" title="${c?c:"שקוף"}" style="background:${c||"repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px"}"></button>`).join("");
+  $("#apal").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ aCol=PAL[+b.dataset.c]; if(aTool==="erase") aTool="pen"; renderArt(); });
+  paintCanvas();
+}
+function paintCanvas(){ const g=$("#acv").getContext("2d"); g.clearRect(0,0,384,384); drawArt(g,aGrid,0,0,32); g.strokeStyle="rgba(31,27,69,.08)"; for(let i=1;i<12;i++){ g.beginPath(); g.moveTo(i*32,0); g.lineTo(i*32,384); g.moveTo(0,i*32); g.lineTo(384,i*32); g.stroke(); } }
+function artAt(i){ const c=aTool==="erase"?null:aCol;
+  if(aTool==="fill"){ const from=aGrid[i]; if(from===c) return; const q=[i]; while(q.length){ const j=q.pop(); if(aGrid[j]!==from) continue; aGrid[j]=c; const x=j%12, y=Math.floor(j/12); if(x>0) q.push(j-1); if(x<11) q.push(j+1); if(y>0) q.push(j-12); if(y<11) q.push(j+12); } }
+  else aGrid[i]=c;
+  ART[aKind]=aGrid.slice(); paintCanvas(); }
+function afterArt(){ ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])); renderArt(); draw(); renderGoals(); }
+{ let down=false; const cell=e=>{ const r=$("#acv").getBoundingClientRect(); const x=Math.floor((e.clientX-r.left)/r.width*12), y=Math.floor((e.clientY-r.top)/r.height*12); return x>=0&&x<12&&y>=0&&y<12?y*12+x:-1; };
+  $("#acv").addEventListener("pointerdown",e=>{ down=true; $("#acv").setPointerCapture(e.pointerId); const i=cell(e); if(i>=0) artAt(i); });
+  $("#acv").addEventListener("pointermove",e=>{ if(!down||aTool==="fill") return; const i=cell(e); if(i>=0) artAt(i); });
+  $("#acv").addEventListener("pointerup",()=>{ if(down){ down=false; afterArt(); } }); }
+function setView(v){ document.querySelectorAll("#tabs [data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v)); $("#art").hidden=v!=="art"; $("#bw").style.display=v==="art"?"none":""; if(v==="art") renderArt(); else Blockly.svgResize(ws); }
+$("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) setView(b.dataset.v); });
 setTrack(TRACK); runIcon(); draw();
 // a fresh workspace starts with the event the first task asks for, so the kid sees where blocks go
 if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:[{type:"ev_start",x:40,y:40}]}},ws);
@@ -82,30 +131,47 @@ if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:
 /* ---------- self-test (open with #selftest): blocks ↔ program, every task in both tracks, the page */
 function selftest(){
   const out=[], fail=[]; const ok=(c,m)=>{ out.push((c?"PASS ":"FAIL ")+m); if(!c) fail.push(m); };
-  ok(!!ws && ws.getToolbox().getToolboxItems().length===9, "W1 the workspace opens with its 9 categories");
+  ok(!!ws && ws.getToolbox().getToolboxItems().length===10, "W1 the workspace opens with its 10 categories");
   ok(Blockly.Msg.NEW_VARIABLE && /[א-ת]/.test(Blockly.Msg.NEW_VARIABLE), "W2 Blockly speaks Hebrew");
-  for(const tr of ["easy","hard"]){ const T=KT.build(tr); let prev={handlers:[]};
+  for(const tr of ["easy","hard"]){ const T=KT.build(tr); let prev={handlers:[]}, prevArt=[];
     for(const t of T){ const tag=`[${tr}] ${t.n} ${t.title}:`, sol=t.solution();
       ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(sol),ws); const back=KB.toProgram(ws);
       ok(KB.plain(back)===KB.plain(sol), tag+" B1 the answer as blocks is the same program (blocks ↔ engine)"+(KB.plain(back)===KB.plain(sol)?"":" GOT "+KB.plain(back).slice(0,300)+" WANT "+KB.plain(sol).slice(0,300)));
-      const reach=p=>{ for(let g=0;g<4;g++){ const W=E.newWorld(100+g), st=KT.newStats(); for(let i=0;i<1500&&!W.over&&!W.won;i++){ const b=KT.snap(W); KT.addStats(st,W,E.step(W,p,KT.bot(W,i)),b); if(t.goals.every(x=>x.test(st))) return true; } } return false; };
-      ok(reach(back), tag+" C2 the answer, built from blocks, reaches every goal");
-      ok(!reach(prev), tag+" C1 the world before this task does not already reach its goals");
+      const reach=(p,art)=>{ for(let g=0;g<4;g++){ const W=E.newWorld(100+g), st=KT.newStats(art); for(let i=0;i<1500&&!W.over&&!W.won;i++){ const b=KT.snap(W); KT.addStats(st,W,E.step(W,p,KT.bot(W,i)),b); if(t.goals.every(x=>x.test(st))) return true; } } return false; };
+      ok(reach(back,t.art), tag+" C2 the answer, built from blocks, reaches every goal");
+      ok(!reach(prev,prevArt), tag+" C1 the world before this task does not already reach its goals");
       ok(/[א-ת]/.test(t.task)&&t.task.length<=140&&t.goals.every(g=>g.t.length<=30), tag+" C6 Hebrew task, short goals");
       ok(tr==="hard"||!!t.how, tag+" C8 the regular track says how, with the blocks to use");
-      prev=sol; } }
+      prev=sol; prevArt=t.art; } }
   // the same seed and taps give the same game (the screen will run it the same way)
   { const p=KT.build("hard").at(-1).solution(), run=()=>{ const W=E.newWorld(9); const keys=[]; for(let i=0;i<600&&!W.over&&!W.won;i++){ E.step(W,p,KT.bot(W,i)); if(i%25===0) keys.push(E.stateKey(W)); } return keys.join("#"); };
     ok(run()===run(), "D1 the engine is deterministic: the same game twice gives the same states"); }
+  // every block turns into the engine's program and back the same way (a program that uses every kind of block)
+  { const N=v=>({op:"num",v}), all={handlers:[
+      {id:"a",ev:"start",body:[{op:"bg",name:"sea"},{op:"create",kind:"player",x:N(1),y:N(2)},{op:"createRand",kind:"coin"},{op:"speed",n:N(7)},{op:"setVar",name:"ק",v:{op:"rand",a:N(1),b:N(6)}},
+        {op:"while",until:true,cond:{op:"cmp",o:">=",a:{op:"var",name:"ק"},b:N(9)},body:[{op:"changeVar",name:"ק",v:{op:"arith",o:"%",a:N(7),b:N(4)}}]},{op:"repeat",n:N(2),body:[{op:"createRand",kind:"wall"}]}]},
+      {id:"b",ev:"tap",body:[{op:"setXY",sel:"player",x:{op:"tapX"},y:{op:"tapY"}},{op:"changeXY",sel:"player",axis:"y",n:N(-1)},{op:"say",v:{op:"join",a:{op:"text",v:"y "},b:{op:"posY",sel:"player"}}}]},
+      {id:"c",ev:"swipe",body:[{op:"dir",sel:"player",dir:"swipe"}]},
+      {id:"d",ev:"every",n:3,body:[{op:"setXY",sel:"coin",x:{op:"posX",sel:"player"},y:N(0)},{op:"goRand",sel:"wall"}]},
+      {id:"e",ev:"step",body:[{op:"forward",sel:"player"},{op:"if",cases:[{cond:{op:"or",a:{op:"touching",a:"player",b:"coin"},b:{op:"not",a:{op:"bool",v:true}}},body:[{op:"score",n:{op:"arith",o:"*",a:N(2),b:N(3)}}]},{cond:{op:"and",a:{op:"cmp",o:"<",a:{op:"lives"},b:N(1)},b:{op:"cmp",o:"!=",a:{op:"count",kind:"wall"},b:N(0)}},body:[{op:"over"}]}],else:[{op:"tail",sel:"player",n:{op:"arith",o:"-",a:{op:"score"},b:N(1)}}]}]},
+      {id:"f",ev:"touch",a:"player",b:"wall",body:[{op:"lives",n:N(-1)},{op:"remove",sel:"other"},{op:"win"}]}]};
+    ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(all),ws); const back=KB.toProgram(ws);
+    { const g=KB.plain(back), w=KB.plain(all); let i=0; while(i<g.length&&g[i]===w[i]) i++; ok(g===w, "B2 every kind of block turns into the same program and back"+(g===w?"":" AT "+i+" GOT …"+g.slice(Math.max(0,i-80),i+120)+" WANT …"+w.slice(Math.max(0,i-80),i+120))); }
+    const W=E.newWorld(5); E.step(W,back,null); E.step(W,back,"t:4,7"); ok(W.msg==="y 6" && W.speed===7 && W.vars["ק"]>=9, "E1 a tap with its place, text, speed and a while loop run in the engine ("+W.msg+")"); }
+  // ציורים: drawing the player changes how the game draws it, and ticks the drawing task
+  { setView("art"); ok(!$("#art").hidden && document.querySelectorAll(".akind").length===5, "A1 the ציורים tab opens with the 5 kinds to draw");
+    aKind="player"; aGrid=null; renderArt(); aCol="#ff8a3d"; aTool="pen"; artAt(0); afterArt();
+    ok(ART.player && ART.player[0]==="#ff8a3d", "A2 painting a cell changes the player's drawing");
+    setView("blocks"); setTrack("easy"); goTask(1); ok($("#goals .goal.ok"), "A3 the 'draw your player' task ticks once the player is drawn"); delete ART.player; afterArt(); setView("blocks"); }
   // the page: guide, track, controls
   setTrack("easy"); goTask(0); ok($("#guide .gt").textContent===KT.build("easy")[0].title && $("#guide .how b"), "G1 the guide shows the task with its blocks marked");
   $("#nextBtn").click(); ok(cur===1, "G2 'הבא' opens the next task"); $("#prevBtn").click(); ok(cur===0, "G2 the back arrow returns");
   $("#bitiBtn").click(); ok($("#hint").classList.contains("show"), "G3 Biti shows help");
-  setTrack("hard"); ok(TASKS.length===9 && !$("#guide .how b"), "G4 the advanced track has 9 tasks and states only the task");
+  setTrack("hard"); ok(TASKS.length===10 && !$("#guide .how b"), "G4 the advanced track has 10 tasks and states only the task");
   setTrack("easy");
-  ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(KT.build("easy")[3].solution()),ws); compile();
-  goTask(3); restart(false); for(let i=0;i<900&&!DONE.has(4);i++){ inputQ=[KT.bot(S,i)].filter(Boolean); tick(); if(S.over||S.won) restart(false); }
-  ok(DONE.has(4) && $("#goals .goal.ok"), "G5 playing the world on the screen ticks the task's goal");
+  ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(KT.build("easy")[4].solution()),ws); compile();
+  goTask(4); restart(false); for(let i=0;i<900&&!DONE.has(5);i++){ inputQ=[KT.bot(S,i)].filter(Boolean); tick(); if(S.over||S.won) restart(false); }
+  ok(DONE.has(5) && $("#goals .goal.ok"), "G5 playing the world on the screen ticks the task's goal");
   ok(!!$("#sScore").textContent.match(/\d/), "S1 the screen shows the score");
   stop();
   const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent=`QA ${fail.length?"FAIL":"PASS"} — ${out.length-fail.length}/${out.length} checks passed\n\n`+out.join("\n"); document.body.appendChild(pre);

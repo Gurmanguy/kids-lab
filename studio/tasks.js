@@ -7,12 +7,17 @@ const add=(prog,...hs)=>({handlers:[...prog.handlers.map(h=>({...h,body:[...h.bo
 const push=(prog,ev,stmts,match=()=>true)=>({handlers:prog.handlers.map(h=>h.ev===ev&&match(h)?{...h,body:[...h.body,...stmts]}:{...h,body:[...h.body]})});
 function build(track){
   const hard=track==="hard", T=[]; let p={handlers:[]}, hid=1; const H=(ev,body,x={})=>({id:"h"+(hid++),ev,body,...x});
-  const task=(t,next)=>{ p=next(p); const sol=JSON.parse(JSON.stringify(p)); T.push({...t, n:T.length+1, solution:()=>JSON.parse(JSON.stringify(sol))}); };
+  const ART=new Set();   // the sprites the kid has drawn so far (the ציורים tab)
+  const task=(t,next)=>{ p=next(p); (t.draws||[]).forEach(k=>ART.add(k)); const sol=JSON.parse(JSON.stringify(p)), art=[...ART]; T.push({...t, n:T.length+1, art, solution:()=>JSON.parse(JSON.stringify(sol))}); };
   task({title:"עולם חדש", learn:[["אירועים",1],["פירוק בעיה",1]],
     how:"גרור **כאשר המשחק מתחיל** מ״אירועים״. בתוכו שים **רקע** ובחר עולם, ו**צור שחקן** ב-x 2, y 5.",
     task:"בנה עולם: רקע לבחירתך, ושחקן שמופיע כשהמשחק מתחיל.",
     goals:[{t:"בחרת רקע",test:s=>s.bgSet},{t:"יש שחקן בעולם",test:s=>s.made.player>=1}]},
     q=>add(q,H("start",[{op:"bg",name:"desert"},{op:"create",kind:"player",x:N(2),y:N(5)}])));
+  task({title:"הדמות שלי", learn:[["עיצוב",1]], draws:["player"],
+    how:"עבור ללשונית **ציורים** למעלה, בחר **שחקן**, וצייר אותו כמו שאתה רוצה. הוא יופיע כך במשחק.",
+    task:"צייר את השחקן שלך בלשונית ״ציורים״.",
+    goals:[{t:"ציירת את השחקן",test:s=>!!(s.art&&s.art.player)}]}, q=>q);
   task({title:"תנועה", learn:[["הלולאה של המשחק",1]],
     how:"גרור **בכל צעד**, ובתוכו **הזז את השחקן צעד קדימה**. לחץ ▶ ותראה אותו זז.",
     task:"השחקן עומד במקום. גרום לו לזוז כל הזמן.",
@@ -59,11 +64,11 @@ function build(track){
     task:"כל 5 שניות מופיע מטבע. סופרים מטבעות במשתנה. כשאספת 2 מטבעות וגם יש לך לפחות 2 חיים: הודעה ו-5 נקודות בונוס.",
     goals:[{t:"אספת 2 מטבעות",test:s=>(s.coins||0)>=2}]},
     q=>add(q,H("every",[{op:"createRand",kind:"coin"}],{n:5}),
-      H("touch",[{op:"changeVar",name:"מטבעות",v:N(1)},{op:"remove",sel:"other"},{op:"if",cases:[{cond:{op:"and",a:{op:"cmp",o:"=",a:V("מטבעות"),b:N(2)},b:{op:"cmp",o:">=",a:{op:"lives"},b:N(2)}},body:[{op:"say",text:"אוצר!"},{op:"score",n:N(5)}]}]}],{a:"player",b:"coin"})));
+      H("touch",[{op:"changeVar",name:"מטבעות",v:N(1)},{op:"remove",sel:"other"},{op:"if",cases:[{cond:{op:"and",a:{op:"cmp",o:"=",a:V("מטבעות"),b:N(2)},b:{op:"cmp",o:">=",a:{op:"lives"},b:N(2)}},body:[{op:"say",v:{op:"text",v:"אוצר!"}},{op:"score",n:N(5)}]}]}],{a:"player",b:"coin"})));
   return T;
 }
 // what a game has shown so far (goals are checked on this, never on which blocks exist)
-function newStats(){ return {bgSet:false, made:{}, moves:0, dirs:new Set(), maxScore:0, maxTail:0, maxWalls:0, enemyMoves:0, coins:0, won:false, over:false, steps:0}; }
+function newStats(art){ return {art:Object.fromEntries((art||[]).map(k=>[k,true])), bgSet:false, made:{}, moves:0, dirs:new Set(), maxScore:0, maxTail:0, maxWalls:0, enemyMoves:0, coins:0, won:false, over:false, steps:0}; }
 function addStats(st, S, ev, before){
   const p=S.sprites.find(s=>s.kind==="player"), e=S.sprites.find(s=>s.kind==="enemy");
   if(S.bg!=="jungle"||ev.bg) st.bgSet=st.bgSet||S.bg!=="jungle";

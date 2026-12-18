@@ -14,6 +14,7 @@ button{font-family:inherit}
 .logo{width:26px;height:26px;border-radius:7px;background:var(--acc);display:grid;place-items:center}.logo svg{width:16px;height:16px}
 .tb .nm{font:400 16px var(--fd)}.tb .sub{opacity:.7;font-size:13px}
 .trk{display:flex;background:#2e2862;border-radius:7px;padding:2px;margin-inline-start:10px}.trk button{border:0;background:none;color:#cfcaf5;padding:5px 12px;border-radius:5px;font-size:13px;cursor:pointer}.trk button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.tabs{display:flex;background:#2e2862;border-radius:7px;padding:2px;margin-inline-start:14px}.tabs button{border:0;background:none;color:#cfcaf5;padding:5px 14px;border-radius:5px;font-size:13px;cursor:pointer}.tabs button[aria-pressed=true]{background:#fff;color:var(--ink)}
 .prog{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cfcaf5;margin-inline-start:auto}.prog .tube{width:140px;height:7px;border-radius:9px;background:#3a3478;overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2bc48a,#12b5cb);transition:width .5s}
 .tb a{color:#cfcaf5;font-size:12.5px;text-decoration:none;border:1px solid #3a3478;padding:4px 10px;border-radius:6px}
 .bb{height:42px;flex:none;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px}
@@ -23,13 +24,20 @@ button{font-family:inherit}
 .main{flex:1;display:flex;min-height:0}
 /* the left column (right in Hebrew): the game screen and the guide */
 .col{width:286px;flex:none;background:#fff;border-left:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-.hand{background:linear-gradient(180deg,#2fc8b8,#22a99b);border-radius:16px;padding:9px 9px 10px;box-shadow:0 6px 18px rgba(34,169,155,.3)}
+.grid2{display:grid;grid-template-columns:12px 1fr;grid-template-rows:11px auto;gap:2px;direction:ltr}
+.axx{display:grid;grid-template-columns:repeat(20,1fr)}.axy{display:grid;grid-template-rows:repeat(11,1fr)}
+.axx span,.axy span{font:700 7.5px/11px ui-monospace,monospace;color:#8f8ac0;text-align:center;border-radius:3px}.axy span{display:grid;place-items:center}
+.axx span.on{background:#ff8a3d;color:#fff}.axy span.on{background:#3f8cff;color:#fff}
+.xy{font:500 11px var(--fb);color:#cfcaf5;text-align:center;padding-top:4px;direction:rtl}.xy b{color:#ffb37a}.xy i{font-style:normal;color:#8cc4ff;font-weight:700}
+.dev{background:#15132b;border-radius:12px;padding:7px;box-shadow:0 6px 18px rgba(20,18,60,.3),inset 0 0 0 2px #2a2560}
+.dbar{height:18px;display:flex;align-items:center;gap:6px;padding:0 4px 4px;color:#fff;font:700 11px var(--fb)}.dbar .dtitle{flex:1;opacity:.85}.dbar .dhome{opacity:.7}.dbar #sScore{color:#ffd84d}
+.dbar .hearts{color:#ff5a7a;letter-spacing:1px}
 .shead{display:flex;justify-content:space-between;align-items:center;color:#063b35;font:700 12px var(--fb);padding:0 3px 5px}
 .shead .hearts{letter-spacing:1px;color:#c8164b}
 #cv{width:100%;aspect-ratio:20/11;display:block;border-radius:6px;background:#173b2a;touch-action:none;cursor:pointer}
 .hrow{display:flex;justify-content:space-between;align-items:center;margin-top:7px}
 .dpad{width:44px;height:44px;border-radius:50%;background:#1d978a;position:relative}.dpad::before,.dpad::after{content:"";position:absolute;background:#16786d;border-radius:3px}.dpad::before{inset:16px 6px}.dpad::after{inset:6px 16px}
-.ab{display:flex;gap:6px}.ab span{width:22px;height:22px;border-radius:50%;background:#1d978a;color:#bff3ec;font:700 10px var(--fb);display:grid;place-items:center}
+.ab{display:flex;gap:7px}.abtn{width:28px;height:28px;border-radius:50%;border:0;background:#1d978a;color:#dffaf6;font:700 12px var(--fb);cursor:pointer;box-shadow:0 3px 0 #15786d;transition:transform .08s,box-shadow .08s}.abtn:active,.abtn.hit{transform:translateY(2px);box-shadow:0 1px 0 #15786d}
 .ctl{display:flex;gap:4px}.ctl button{flex:1;height:30px;border-radius:7px;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;cursor:pointer}.ctl button svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ctl .run.on{background:#e0435b}
 .overlay{position:absolute;inset:0;display:none;place-items:center;color:#fff;font:400 22px var(--fd);background:rgba(15,12,41,.55);border-radius:6px}.overlay.show{display:grid}
 .scrwrap{position:relative}
@@ -68,6 +76,22 @@ button{font-family:inherit}
 .blocklyScrollbarHandle{fill:#c9c5e6!important}
 .blocklyTrash{opacity:.75}
 .blocklyWidgetDiv .blocklyMenu,.blocklyDropDownDiv{font-family:var(--fb)!important}
+/* drag and drop: the drawer slides in, blocks lift and glow, snapping is generous */
+.blocklyFlyout{animation:flyin .16s cubic-bezier(.2,.8,.3,1)}
+@keyframes flyin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.blocklyDraggable:not(.blocklyDragging):hover>.blocklyPath{filter:brightness(1.07)}
+.blocklyTreeRow{transition:background .12s}
+.wsbtns{position:absolute;z-index:5;left:14px;top:12px;display:flex;flex-direction:column;gap:6px}
+/* ציורים: draw your own sprites */
+.art{flex:1;min-width:0;display:flex;gap:18px;padding:18px;background:#f7f7fb;overflow:auto}
+.art[hidden]{display:none}
+.akinds{display:flex;flex-direction:column;gap:8px;width:170px}
+.akind{display:flex;align-items:center;gap:10px;padding:8px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:500 14px var(--fb);color:var(--ink)}
+.akind[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px #6a4cff22}.akind canvas{width:40px;height:40px;image-rendering:pixelated;border-radius:6px;background:#173b2a}
+.aed{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#acv{width:384px;height:384px;image-rendering:pixelated;border-radius:10px;cursor:crosshair;touch-action:none;box-shadow:0 6px 20px rgba(31,27,69,.15);background:repeating-conic-gradient(#e8e6f3 0 25%,#fff 0 50%) 0 0/32px 32px}
+.atools{display:flex;gap:6px}.atools button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font:500 13px var(--fb);cursor:pointer;color:var(--ink)}.atools button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.apal{display:grid;grid-template-columns:repeat(8,34px);gap:6px}.apal button{width:34px;height:34px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}.apal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
 #qaOut{position:fixed;inset:60px 40px;background:#fff;z-index:9;overflow:auto;padding:10px;font-size:11px;direction:ltr;text-align:left}
 </style>
 </head>
@@ -75,16 +99,18 @@ button{font-family:inherit}
 <header class="tb">
   <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="4"/></svg></span>
   <span class="nm">סדנת הבונים</span><span class="sub">עולם משלי</span>
+  <span class="tabs" id="tabs"><button type="button" data-v="blocks" aria-pressed="true">בלוקים</button><button type="button" data-v="art" aria-pressed="false">ציורים</button></span>
   <span class="trk" id="trk"><button type="button" data-t="easy">רגיל</button><button type="button" data-t="hard">מתקדם</button></span>
   <span class="prog"><span class="tube"><i id="pfill"></i></span><span dir="ltr" id="pn">0/0</span></span>
   <a href="../platform/">גרסה 1.0</a>
 </header>
 <div class="main">
   <aside class="col">
-    <div class="hand">
-      <div class="shead"><span id="sScore">נקודות 0</span><span class="hearts" id="sLives">♥♥♥</span></div>
-      <div class="scrwrap"><canvas id="cv" width="480" height="264" aria-label="מסך המשחק"></canvas><div class="msg" id="msg"></div><div class="overlay" id="ov"></div></div>
-      <div class="hrow"><span class="dpad" aria-hidden="true"></span><span class="ab" aria-hidden="true"><span>B</span><span>A</span></span></div>
+    <div class="dev" title="המסך שלנו: מגע בלבד, החלקה ונגיעה">
+      <div class="dbar"><span class="dhome">⌂</span><span class="dtitle" id="dTitle">העולם שלי</span><span id="sScore">0</span><span class="hearts" id="sLives">♥♥♥</span></div>
+      <div class="grid2"><span></span><div class="axx" id="axx"></div><div class="axy" id="axy"></div>
+      <div class="scrwrap"><canvas id="cv" width="480" height="264" aria-label="מסך המשחק"></canvas><div class="msg" id="msg"></div><div class="overlay" id="ov"></div></div></div>
+      <div class="xy" id="xy">מצביעים על המסך כדי לראות x ו-y</div>
     </div>
     <div class="ctl">
       <button type="button" class="run" id="runBtn" title="הרץ / עצור"></button>
@@ -94,7 +120,11 @@ button{font-family:inherit}
     </div>
     <section class="guide" id="guide" aria-live="polite"></section>
   </aside>
-  <div id="bw"></div>
+  <div id="bw"><div class="wsbtns"><button type="button" class="ib" id="tidyBtn" title="סדר את הבלוקים"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h7"/></svg></button><button type="button" class="ib" id="fitBtn" title="הכל במבט אחד"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+  <section id="art" class="art" hidden aria-label="ציורים">
+    <div class="akinds" id="akinds"></div>
+    <div class="aed"><div class="atools" id="atools"></div><canvas id="acv" width="384" height="384" aria-label="לוח הציור"></canvas><div class="apal" id="apal"></div></div>
+  </section>
 </div>
 <footer class="bb">
   <button type="button" class="send" title="בקרוב: המסך ילמד את העולמות החדשים">שלח למסך · בקרוב</button>
