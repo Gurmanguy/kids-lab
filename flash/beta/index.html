@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סדנת הבונים · עדכון המסך (בטא 2.0)</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+body{margin:0;font:17px/1.6 Rubik,system-ui,sans-serif;background:#eef0fb;color:#1d1b3a;display:grid;place-items:center;min-height:100vh}
+.card{background:#fff;border-radius:20px;padding:32px 36px;max-width:560px;box-shadow:0 14px 34px rgba(20,18,60,.12)}
+h1{margin:0 0 6px;font-size:26px}.v{color:#5d5a85;font-size:14px;margin-bottom:18px}
+ol{padding-inline-start:20px;margin:0 0 22px}li{margin:6px 0}
+esp-web-install-button button{font:700 18px Rubik,system-ui,sans-serif;background:#157a55;color:#fff;border:0;border-radius:14px;padding:12px 26px;cursor:pointer}
+.warn{background:#fff4d6;border-radius:12px;padding:10px 14px;font-size:15px;margin-top:18px}
+a{color:#5b3fe6}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>עדכון המסך לגרסת בטא 2.0</h1>
+  <p style="background:#fff4d6;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;line-height:1.6">זו גרסת הבדיקה של 2.0: עולמות מבלוקים, ציור על המסך וחיבור חי לסטודיו. משחקי 1.0 ממשיכים לעבוד. כדי לחזור לגרסה הרגילה: <a href="../">דף העדכון הרגיל</a>.</p>
+  <div class="v" id="ver">גרסה: …</div>
+  <ol>
+    <li>חבר את המסך למחשב בכבל USB-C.</li>
+    <li>סגור את לשונית הפלטפורמה, אם היא פתוחה (היא משתמשת באותו כבל).</li>
+    <li>לחץ על הכפתור, בחר את המסך ברשימה (<b>USB JTAG/serial debug unit</b>), ואשר.</li>
+    <li>חכה כדקה עד שכתוב שההתקנה הסתיימה. המשחקים שעל כרטיס הזיכרון נשארים.</li>
+  </ol>
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">עדכן את המסך</button>
+    <span slot="unsupported">הדפדפן הזה לא יכול לעדכן את המסך. פתח את הדף ב-Chrome או ב-Edge במחשב.</span>
+    <span slot="not-allowed">הדף צריך להיפתח בכתובת מאובטחת (https).</span>
+  </esp-web-install-button>
+  <div class="warn">אם העדכון לא מתחיל: החזק את כפתור <b>BOOT</b> בגב המסך, לחץ ושחרר <b>RESET</b>, שחרר את BOOT, ונסה שוב. בסוף לחץ RESET.</div>
+  <p><a href="../platform/">לפלטפורמה ←</a></p>
+</div>
+<script>fetch("manifest.json").then(r=>r.json()).then(m=>{ document.getElementById("ver").textContent="גרסה: "+m.version; }).catch(()=>{});</script>
+</body>
+</html>

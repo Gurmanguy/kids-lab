@@ -115,7 +115,7 @@ button{font-family:inherit}
 .akind[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px #6a4cff22}.akind canvas{width:40px;height:40px;image-rendering:pixelated;border-radius:6px;background:#173b2a}
 .aed{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 #acv{width:384px;height:384px;image-rendering:pixelated;border-radius:10px;cursor:crosshair;touch-action:none;box-shadow:0 6px 20px rgba(31,27,69,.15);background:repeating-conic-gradient(#e8e6f3 0 25%,#fff 0 50%) 0 0/32px 32px}
-.atools{display:flex;gap:6px}.atools button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font:500 13px var(--fb);cursor:pointer;color:var(--ink)}.atools button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.atools{display:flex;gap:6px;flex-wrap:wrap}.atools .ascreen{background:#6a4cff;color:#fff;border-color:#6a4cff}.atools .ascreen:disabled{opacity:.45;cursor:not-allowed}.atools button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font:500 13px var(--fb);cursor:pointer;color:var(--ink)}.atools button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .apal{display:grid;grid-template-columns:repeat(8,34px);gap:6px}.apal button{width:34px;height:34px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}.apal button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
 #qaOut{position:fixed;inset:60px 40px;background:#fff;z-index:9;overflow:auto;padding:10px;font-size:11px;direction:ltr;text-align:left}
 </style>
@@ -169,6 +169,8 @@ button{font-family:inherit}
 <script src="engine.js"></script>
 <script src="blocks.js"></script>
 <script src="tasks.js"></script>
+<script src="file.js"></script>
+<script src="link.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

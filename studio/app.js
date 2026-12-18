@@ -29,7 +29,7 @@ const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor
 ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_CREATE && !QA){ const tb=ws.getToolbox&&ws.getToolbox(); if(tb&&tb.getFlyout()&&tb.getFlyout().isVisible()) tb.clearSelection&&tb.clearSelection(); } });
 let prog={handlers:[]}, compileT=0;
 ws.addChangeListener(e=>{ if(e.isUiEvent) return; clearTimeout(compileT); compileT=setTimeout(compile, QA?0:120); });
-function compile(){ prog=KB.toProgram(ws); if(running||everRan) restart(running); }
+function compile(){ prog=KB.toProgram(ws); if(running||everRan) restart(running); scheduleSend(); }
 // ---------- the game screen
 const cv=$("#cv"), cx=cv.getContext("2d"), TS=24;   // 20 x 11 tiles of 24 px on a 480 x 264 canvas
 let ART={}, S=E.newWorld(2026), ST=KT.newStats(), running=false, everRan=false, timer=0, inputQ=[], seed=2026;
@@ -65,13 +65,42 @@ function defaultArt(kind){ const c=document.createElement("canvas"); c.width=c.h
   const d=g.getImageData(0,0,24,24).data, out=[]; for(let i=0;i<144;i++){ const x=(i%12)*2+1, y=Math.floor(i/12)*2+1, k=(y*24+x)*4; out.push(d[k+3]>100?"#"+[d[k],d[k+1],d[k+2]].map(v=>v.toString(16).padStart(2,"0")).join(""):null); } return out; }
 function tick(){ const before=KT.snap(S), ev=E.step(S,prog,inputQ.shift()||null); KT.addStats(ST,S,ev,before);
   if(ev.msg){ const m=$("#msg"); m.textContent=ev.msg; m.classList.add("show"); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove("show"),1500); }
-  draw(); renderMem(); renderGoals(); nudge(ev); if(S.over||S.won) stop(); }
-function start(){ if(S.over||S.won) restart(false); running=true; everRan=true; clearInterval(timer); timer=setInterval(tick,1000/E.RATE); runIcon(); }
+  draw(); renderMem(); renderGoals(); nudge(ev); if(S.over||S.won) stop(); else if(running&&S.speed!==curSpeed) start(); }
+let curSpeed=0;
+function start(){ if(S.over||S.won) restart(false); running=true; everRan=true; clearInterval(timer); curSpeed=S.speed; timer=setInterval(tick,1000/S.speed); runIcon(); }
 function stop(){ running=false; clearInterval(timer); runIcon(); }
 function restart(go){ stop(); S=E.newWorld(seed); ST=KT.newStats(Object.keys(ART)); inputQ=[]; if(go!==false) start(); else { E.step(S,{handlers:prog.handlers.filter(h=>h.ev==="start")},null); S.steps=0; draw(); } }
 function runIcon(){ $("#runBtn").classList.toggle("on",running); $("#runBtn").innerHTML=running?'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff" stroke="none"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="#fff" stroke="none"/></svg>'; }
 $("#runBtn").onclick=()=>running?stop():start(); $("#restartBtn").onclick=()=>restart(true); $("#stepBtn").onclick=()=>{ stop(); if(S.over||S.won) restart(false); tick(); };
-$("#scrBtn").onclick=()=>say("חיבור למסך מגיע בשלב הבא: העולם יעבור למסך בזמן אמת.");
+/* ---------- the screen: connect once, then every change goes to it about a second later; drawings come back from it at once */
+const LK=window.KLLink, KF=window.KLFile; let sendT=0, sendAgain=false, sending=false;
+const worldFile=()=>KF.buildWorldFile(prog, ART, $("#wname").value, seed);
+function chip(){ const s=LK.state, b=$("#scrBtn"); b.classList.toggle("on",s==="live"); $("#scrTxt").textContent= sending?"שולח למסך…" : s==="live"?"המסך מחובר · חי" : s==="lost"?"המסך לא עונה" : "חבר את המסך"; }
+LK.L.onState=()=>chip();
+function scheduleSend(){ if(LK.state!=="live") return; clearTimeout(sendT); sendT=setTimeout(sendNow, 900); }
+async function sendNow(){
+  if(LK.state!=="live") return; if(sending){ sendAgain=true; return; }
+  const f=worldFile(), chk=KF.checkWorldFile(f); if(chk.bad.length){ say("העולם גדול מדי למסך. נסה פחות בלוקים או טקסטים."); return; }
+  sending=true; chip(); try{ await LK.sendFile(f,true); }catch(e){ say("השליחה למסך נכשלה. בדוק את הכבל."); } sending=false; chip();
+  if(sendAgain){ sendAgain=false; sendNow(); } }
+async function connectScreen(){
+  try{ $("#scrTxt").textContent="מתחבר…"; await LK.connect(true);
+    // drawings made on the screen while the platform was away come back first (the screen's drawing wins), then the world goes to the screen
+    try{ const r=await LK.ask({t:"artq",id:worldFile().id}); for(const [k,b64] of Object.entries(r.art||{})) ART[k]=unpackArt(b64); if(Object.keys(r.art||{}).length) afterArt(); }catch(e){}
+    say("המסך מחובר! כל שינוי עובר אליו לבד, ותוכל לצייר עליו."); await sendNow(); }
+  catch(e){ say(e==="noserial"?"הדפדפן הזה לא מתחבר למסך. פתח ב-Chrome או ב-Edge.":"המסך לא ענה. בדוק שהכבל מחובר, ונסה שוב."); }
+  chip(); renderArtBtns(); }
+$("#scrBtn").onclick=()=>{ if(LK.state!=="live") connectScreen(); else say("המסך מחובר. כל שינוי בבלוקים או בציורים עובר אליו לבד."); };
+const hex565=c=>{ if(c===0xF81F) return null; const r=(c>>11)&31, g=(c>>5)&63, b=c&31; return "#"+[r*255/31,g*255/63,b*255/31].map(v=>Math.round(v).toString(16).padStart(2,"0")).join(""); };
+function unpackArt(b64){ const s=atob(b64), a=[]; for(let i=0;i<144;i++) a.push(hex565(s.charCodeAt(i*2)|(s.charCodeAt(i*2+1)<<8))); return a; }
+const KIND_HE={player:"השחקן",food:"האוכל",wall:"המכשול",enemy:"האויב",coin:"המטבע"};
+// a cell drawn on the screen: the drawing here follows at once
+LK.L.onMsg=m=>{ if(m.t!=="art"||m.id!==worldFile().id) return; const a=ART[m.kind]||defaultArt(m.kind); a[m.i]=hex565(m.c); ART[m.kind]=a;
+  if(m.kind===aKind) aGrid=a.slice(); ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])); draw(); renderGoals(); if(!$("#art").hidden) renderArt();
+  if(!said.has("drew-"+m.kind)){ said.add("drew-"+m.kind); say(`${KIND_HE[m.kind]} מצויר על המסך ✓`); } };
+async function drawOnScreen(kind){ if(LK.state!=="live"){ say("חבר את המסך כדי לצייר עליו."); return; } await sendNow(); try{ await LK.ask({t:"draw",id:worldFile().id,kind}); say(`המסך מוכן, צייר עליו את ${KIND_HE[kind]}!`); }catch(e){ say("המסך לא פתח ציור. נסה שוב."); } }
+function renderArtBtns(){ const b=$("#aScreen"); if(b){ b.disabled=LK.state!=="live"; b.title=LK.state==="live"?"":"חבר את המסך כדי לצייר עליו"; } }
+$("#wname").addEventListener("input",()=>{ scheduleSend(); draw(); });
 // swiping on the screen, or the arrow keys
 { let sw=null, moved=false; cv.addEventListener("pointerdown",e=>{ sw=[e.clientX,e.clientY]; moved=false; if(!running) start(); });
   cv.addEventListener("pointermove",e=>{ if(!sw) return; const dx=e.clientX-sw[0], dy=e.clientY-sw[1]; if(Math.abs(dx)>18||Math.abs(dy)>18){ moved=true; inputQ.push(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up")); if(inputQ.length>2) inputQ.shift(); sw=[e.clientX,e.clientY]; } });
@@ -136,7 +165,7 @@ let memPrev={};
 function renderMem(){ const items=[["נקודות",S.score],["חיים",S.lives],...Object.keys(S.vars).sort().map(k=>[k,S.vars[k]])];
   $("#mem").innerHTML=items.map(([n,v])=>`<span class="${memPrev[n]!==undefined&&memPrev[n]!==v?"hl":""}">${esc(n)}<b>${esc(v)}</b></span>`).join(""); memPrev=Object.fromEntries(items); }
 function progress(){ $("#pn").textContent=`${DONE.size}/${TASKS.length}`; $("#pfill").style.width=(DONE.size/TASKS.length*100)+"%"; }
-function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=new Set(); ST=KT.newStats(Object.keys(ART)); renderGuide(); }
+function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=new Set(); ST=KT.newStats(Object.keys(ART)); renderGuide(); const t=TASKS[cur]; if(!QA && t.draws && t.draws.length && window.KLLink && KLLink.state==="live") drawOnScreen(t.draws[0]); }
 function setTrack(t){ TRACK=t; TASKS=KT.build(t); DONE=new Set(); cur=Math.min(cur,TASKS.length-1); document.querySelectorAll("#trk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t)); renderGuide(); }
 $("#trk").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if(b&&b.dataset.t!==TRACK) setTrack(b.dataset.t); });
 $("#undoBtn").onclick=()=>ws.undo(false); $("#redoBtn").onclick=()=>ws.undo(true);
@@ -150,7 +179,8 @@ function artThumb(kind){ const c=document.createElement("canvas"); c.width=c.hei
 function renderArt(){
   const ak=$("#akinds"); ak.innerHTML=""; for(const [k,he] of ART_KINDS){ const b=document.createElement("button"); b.type="button"; b.className="akind"; b.dataset.kind=k; b.setAttribute("aria-pressed",k===aKind); b.append(artThumb(k), he); b.onclick=()=>{ aKind=k; aGrid=null; renderArt(); }; ak.append(b); }
   if(!aGrid) aGrid=(ART[aKind]||defaultArt(aKind)).slice();
-  $("#atools").innerHTML=[["pen","עיפרון"],["erase","מחק"],["fill","דלי"]].map(([t,he])=>`<button type="button" data-tool="${t}" aria-pressed="${t===aTool}">${he}</button>`).join("")+`<button type="button" id="aReset">ציור ההתחלה</button>`;
+  $("#atools").innerHTML=[["pen","עיפרון"],["erase","מחק"],["fill","דלי"]].map(([t,he])=>`<button type="button" data-tool="${t}" aria-pressed="${t===aTool}">${he}</button>`).join("")+`<button type="button" id="aReset">ציור ההתחלה</button><button type="button" id="aScreen" class="ascreen">✏️ צייר על המסך</button>`;
+  $("#aScreen").onclick=()=>drawOnScreen(aKind); renderArtBtns();
   $("#atools").querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{ aTool=b.dataset.tool; renderArt(); });
   $("#aReset").onclick=()=>{ delete ART[aKind]; aGrid=null; afterArt(); };
   $("#apal").innerHTML=PAL.map((c,i)=>`<button type="button" data-c="${i}" aria-pressed="${c===aCol}" title="${c?c:"שקוף"}" style="background:${c||"repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px"}"></button>`).join("");
@@ -162,7 +192,7 @@ function artAt(i){ const c=aTool==="erase"?null:aCol;
   if(aTool==="fill"){ const from=aGrid[i]; if(from===c) return; const q=[i]; while(q.length){ const j=q.pop(); if(aGrid[j]!==from) continue; aGrid[j]=c; const x=j%12, y=Math.floor(j/12); if(x>0) q.push(j-1); if(x<11) q.push(j+1); if(y>0) q.push(j-12); if(y<11) q.push(j+12); } }
   else aGrid[i]=c;
   ART[aKind]=aGrid.slice(); paintCanvas(); }
-function afterArt(){ ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])); renderArt(); draw(); renderGoals(); }
+function afterArt(){ ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])); renderArt(); draw(); renderGoals(); scheduleSend(); }
 { let down=false; const cell=e=>{ const r=$("#acv").getBoundingClientRect(); const x=Math.floor((e.clientX-r.left)/r.width*12), y=Math.floor((e.clientY-r.top)/r.height*12); return x>=0&&x<12&&y>=0&&y<12?y*12+x:-1; };
   $("#acv").addEventListener("pointerdown",e=>{ down=true; $("#acv").setPointerCapture(e.pointerId); const i=cell(e); if(i>=0) artAt(i); });
   $("#acv").addEventListener("pointermove",e=>{ if(!down||aTool==="fill") return; const i=cell(e); if(i>=0) artAt(i); });
@@ -195,6 +225,7 @@ function loadWorld(p){ ws.clear(); Blockly.serialization.workspaces.load(KB.toWo
 if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:[{type:"ev_start",x:40,y:40}]}},ws);
 
 /* ---------- self-test (open with #selftest): blocks ↔ program, every task in both tracks, the page */
+const f3vars=f=>f.vars===2 && !JSON.stringify(f.program).includes("מטבעות");
 function selftest(){
   const out=[], fail=[]; const ok=(c,m)=>{ out.push((c?"PASS ":"FAIL ")+m); if(!c) fail.push(m); };
   ok(!!ws && ws.getToolbox().getToolboxItems().length===10, "W1 the workspace opens with its 10 categories");
@@ -238,6 +269,15 @@ function selftest(){
     tb.setSelectedItem(tb.getToolboxItems()[4]); window._klFix(); const fl=tb.getFlyout(), r1=right();
     tb.clearSelection(); window._klFix(); const r2=right();
     ok(Math.abs((r0-r1)-fl.getWidth())<3 && Math.abs(r2-r0)<2, `D2 an open drawer moves the blocks aside by its width and back (${Math.round(r0)} → ${Math.round(r1)} → ${Math.round(r2)})`); }
+  // the world file the screen gets: valid for every task's answer, the same world makes the same file, drawings survive the trip
+  for(const tr of ["easy","hard"]) for(const t of KT.build(tr)){ const f=KF.buildWorldFile(t.solution(),{},"בדיקה",7), c=KF.checkWorldFile(f);
+    ok(c.bad.length===0 && c.bytes<KF.FILEMAX, `F1 [${tr}] ${t.n}: the world file passes the screen's checks (${c.bytes} bytes, ${c.nodes} blocks)`+(c.bad.length?" "+c.bad.join(","):"")); }
+  { const p=KT.build("hard").at(-1).solution(), a=KF.buildWorldFile(p,{player:defaultArt("player")},"x",3), b=KF.buildWorldFile(p,{player:defaultArt("player")},"x",3);
+    ok(JSON.stringify(a)===JSON.stringify(b), "F2 the same world always makes the same file");
+    const art=defaultArt("player"), back=unpackArt(KF.packArt(art)), near=(x,y)=>x===y||(x&&y&&[1,3,5].every(i=>Math.abs(parseInt(x.slice(i,i+2),16)-parseInt(y.slice(i,i+2),16))<=8));
+    ok(art.every((c,i)=>near(c,back[i])), "F3 a drawing comes back from the screen as it went (the screen's colors are 16-bit)");
+    ok(a.img.text.length===1 && a.img.title.w>8 && f3vars(a), "F4 the file carries the title and each text as pictures, and its variables by number"); }
+  ok($("#scrTxt").textContent==="חבר את המסך", "L1 with no screen, the chip offers to connect it");
   // the page: guide, track, controls
   setTrack("easy"); goTask(0); ok($("#guide .gt").textContent===KT.build("easy")[0].title && $("#guide .how b"), "G1 the guide shows the task with its blocks marked");
   $("#nextBtn").click(); ok(cur===1, "G2 'הבא' opens the next task"); $("#prevBtn").click(); ok(cur===0, "G2 the back arrow returns");

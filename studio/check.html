@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סדנת הבונים · בדיקת מסך</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Rubik:wght@400;500;700&display=swap">
+<style>
+body{margin:0;font-family:"Varela Round",Rubik,sans-serif;background:#f4f3fa;color:#1f1b45}
+main{max-width:760px;margin:30px auto;padding:0 20px}
+h1{font-weight:400;margin:0 0 6px}p{color:#6b6790;line-height:1.6;margin:0 0 14px}
+.steps{display:flex;gap:10px;margin:18px 0}
+button{height:46px;padding:0 22px;border-radius:12px;border:0;font:700 16px Rubik;cursor:pointer;background:#6a4cff;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}#go{background:#2bc48a}#copy{background:#fff;color:#1f1b45;border:1px solid #e3e1f0}
+.info{font-size:14px;color:#6b6790;margin:6px 0}
+#sum{font:400 26px "Varela Round";margin:14px 0}#sum.ok{color:#1a9c6a}#sum.bad{color:#d43a4f}
+ul{list-style:none;padding:0;margin:0;background:#fff;border-radius:12px;border:1px solid #e3e1f0}
+li{display:flex;gap:10px;padding:8px 14px;border-bottom:1px solid #f0eef8;font-size:14px}li:last-child{border:0}
+li b{width:44px}.p{color:#1a9c6a}.f{color:#d43a4f}.w{color:#9a8fd0}
+pre{white-space:pre-wrap;direction:ltr;text-align:left;font-size:11px;background:#fff;border:1px solid #e3e1f0;border-radius:10px;padding:10px;display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>בדיקת מסך</h1>
+  <p>הבדיקה שולחת למסך עולמות בדיקה, מריצה כל אחד גם על המסך וגם כאן, ומשווה צעד אחרי צעד. בסוף היא מוחקת את עולמות הבדיקה מהמסך. זה לוקח בערך דקה.</p>
+  <div class="steps"><button id="con">1 · חבר את המסך</button><button id="go" disabled>2 · בדוק</button><button id="copy" disabled>העתק תוצאות</button></div>
+  <div class="info" id="info">המסך לא מחובר.</div>
+  <div id="sum"></div>
+  <ul id="list"></ul>
+  <pre id="log"></pre>
+</main>
+<script src="engine.js"></script>
+<script src="tasks.js"></script>
+<script src="file.js"></script>
+<script src="link.js"></script>
+<script>
+const $=s=>document.querySelector(s), E=WorldEngine, KT=KLTasks, KF=KLFile, LK=KLLink, EVERY=25, STEPS=400;
+const N=v=>({op:"num",v});
+// a world that uses every kind of block, so the check covers the whole engine
+const ALL={handlers:[
+  {ev:"start",body:[{op:"bg",name:"space"},{op:"create",kind:"player",x:N(1),y:N(2)},{op:"createRand",kind:"coin"},{op:"createRand",kind:"food"},{op:"speed",n:N(7)},{op:"setVar",name:"ק",v:{op:"rand",a:N(1),b:N(6)}},
+    {op:"while",until:true,cond:{op:"cmp",o:">=",a:{op:"var",name:"ק"},b:N(9)},body:[{op:"changeVar",name:"ק",v:{op:"arith",o:"%",a:N(7),b:N(4)}}]},{op:"repeat",n:N(3),body:[{op:"createRand",kind:"wall"}]},{op:"createRand",kind:"enemy"},{op:"tail",sel:"player",n:N(4)}]},
+  {ev:"tap",body:[{op:"setXY",sel:"player",x:{op:"tapX"},y:{op:"tapY"}},{op:"changeXY",sel:"player",axis:"y",n:N(-1)},{op:"say",v:{op:"join",a:{op:"text",v:"y "},b:{op:"posY",sel:"player"}}}]},
+  {ev:"swipe",body:[{op:"dir",sel:"player",dir:"swipe"}]},
+  {ev:"every",n:2,body:[{op:"dir",sel:"enemy",dir:"random"},{op:"forward",sel:"enemy"},{op:"goRand",sel:"coin"}]},
+  {ev:"step",body:[{op:"forward",sel:"player"},{op:"if",cases:[{cond:{op:"or",a:{op:"touching",a:"player",b:"coin"},b:{op:"not",a:{op:"bool",v:true}}},body:[{op:"score",n:{op:"arith",o:"*",a:N(2),b:N(3)}}]},{cond:{op:"and",a:{op:"cmp",o:"<",a:{op:"lives"},b:N(1)},b:{op:"cmp",o:"!=",a:{op:"count",kind:"wall"},b:N(0)}},body:[{op:"over"}]}],else:[{op:"changeVar",name:"ב",v:{op:"arith",o:"-",a:{op:"posX",sel:"player"},b:N(1)}}]}]},
+  {ev:"touch",a:"player",b:"food",body:[{op:"score",n:N(1)},{op:"goRand",sel:"other"},{op:"tail",sel:"self",n:{op:"arith",o:"+",a:{op:"score"},b:N(3)}}]},
+  {ev:"touch",a:"player",b:"wall",body:[{op:"lives",n:N(-1)},{op:"remove",sel:"other"}]},
+  {ev:"touch",a:"player",b:"tail",body:[{op:"lives",n:N(-1)}]},
+  {ev:"touch",a:"enemy",b:"player",body:[{op:"goRand",sel:"self"},{op:"say",v:{op:"text",v:"אוי!"}}]}]};
+function cases(){ const out=[]; for(const tr of ["easy","hard"]) KT.build(tr).forEach(t=>out.push({name:`${tr==="hard"?"מתקדם":"רגיל"} ${t.n} · ${t.title}`, prog:t.solution()}));
+  out.push({name:"כל הבלוקים", prog:ALL}); return out; }
+// the platform's run: the same taps and swipes the screen will get, and a fingerprint every 25 steps
+function runHere(prog, seed){
+  const S=E.newWorld(seed), names=KF.varNames(prog), hashes=[]; let inputs="";
+  for(let i=1;i<=STEPS;i++){ let inp=S.over||S.won?null:KT.bot(S,i); if(i%37===0&&!S.over&&!S.won){ const x=(i*7)%20, y=(i*3)%11; inp=`t:${x},${y}`; }
+    inputs+= !inp?"." : inp.startsWith("t:")?"t"+String(Number(inp.slice(2).split(",")[1])*20+Number(inp.slice(2).split(",")[0])).padStart(3,"0") : inp[0];
+    E.step(S,prog,inp); if(i%EVERY===0) hashes.push(KF.fnv(E.stateKey(S,names))); }
+  return {inputs, hashes, key:E.stateKey(S,names), score:S.score};
+}
+let report="";
+$("#con").onclick=async()=>{ try{ $("#info").textContent="מתחבר…"; const hi=await LK.connect(true); $("#info").textContent=`מחובר: ${hi.device||"מסך"} · גרסה ${hi.version||hi.fw} · ${hi.templates&&hi.templates.world?"מכיר עולמות ✓":"לא מכיר עולמות: עדכן קודם מדף העדכון (בטא)"}`; $("#go").disabled=!(hi.templates&&hi.templates.world); }
+  catch(e){ $("#info").textContent=e==="noserial"?"פתח את הדף ב-Chrome או ב-Edge.":"המסך לא ענה. בדוק את הכבל, וסגור לשוניות אחרות שמחוברות למסך."; } };
+$("#go").onclick=async()=>{
+  $("#go").disabled=true; $("#list").innerHTML=""; let pass=0, fail=0; const C=cases(); report=`version ${LK.L.info&&LK.L.info.version}\n`;
+  for(const [i,c] of C.entries()){
+    const li=document.createElement("li"); li.innerHTML=`<b class="w">…</b><span>${c.name}</span>`; $("#list").append(li);
+    const seed=1000+i, f=KF.buildWorldFile(c.prog,{},"בדיקה "+(i+1),seed), here=runHere(c.prog,seed); let res="";
+    try{ await LK.sendFile(f,true); const r=await LK.ask({t:"sim",id:f.id,inputs:here.inputs,every:EVERY},15000);
+      const bad=here.hashes.findIndex((h,k)=>(r.hashes||[])[k]!==h);
+      if(r.t==="simr"&&bad<0&&(r.hashes||[]).length===here.hashes.length){ pass++; li.firstChild.className="p"; li.firstChild.textContent="PASS"; res="PASS"; }
+      else { fail++; li.firstChild.className="f"; li.firstChild.textContent="FAIL"; res=`FAIL at step ${(bad+1)*EVERY}\n  here:   ${here.key}\n  screen: ${r.key||JSON.stringify(r)}`; }
+      try{ await LK.ask({t:"delete",id:f.id}); }catch(e){} }
+    catch(e){ fail++; li.firstChild.className="f"; li.firstChild.textContent="FAIL"; res="FAIL "+e; }
+    report+=`${res.startsWith("PASS")?"PASS":"FAIL"} ${c.name}${res.startsWith("PASS")?"":"\n"+res}\n`; }
+  $("#sum").textContent= fail ? `${fail} בדיקות נכשלו מתוך ${pass+fail}` : `הכל עבר! ${pass} מתוך ${pass} ✓`; $("#sum").className=fail?"bad":"ok";
+  report=`KIDS LAB SCREEN CHECK: ${fail?"FAIL":"PASS"} ${pass}/${pass+fail}\n`+report; $("#log").textContent=report; $("#log").style.display="block"; $("#copy").disabled=false; $("#go").disabled=false; };
+$("#copy").onclick=()=>{ navigator.clipboard.writeText(report); $("#copy").textContent="הועתק ✓"; };
+</script>
+</body>
+</html>
