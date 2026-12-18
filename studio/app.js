@@ -50,10 +50,25 @@ Blockly.config.snapRadius=48; Blockly.config.connectingSnapRadius=72; Blockly.co
 const theme=Blockly.Theme.defineTheme("kl",{base:Blockly.Themes.Classic,
   componentStyles:{workspaceBackgroundColour:"#f7f7fb",toolboxBackgroundColour:"#ffffff",toolboxForegroundColour:"#1f1b45",flyoutBackgroundColour:"#3a3e52",flyoutForegroundColour:"#ffffff",flyoutOpacity:.97,scrollbarColour:"#c9c5e6",insertionMarkerColour:"#ffffff",insertionMarkerOpacity:.35,cursorColour:"#ffd84d"},
   fontStyle:{family:"Rubik, sans-serif",weight:"500",size:11}});
+// the puzzle tab tells the type: numbers round (as before), true/false pointed, text square; a slot that takes anything
+// wears the tab of what is in it. Two pieces look like they fit only when they really do.
+class KLConstants extends Blockly.blockRendering.ConstantProvider{
+  init(){ super.init(); const w=this.TAB_WIDTH, h=this.TAB_HEIGHT, T=this.SHAPES.PUZZLE;
+    const hex=f=>` l ${-w},${f*h/2} l ${w},${f*h/2}`, sq=f=>` v ${f*2} h ${-w} v ${f*(h-4)} h ${w} v ${f*2}`;
+    this.BOOL_TAB={type:T,width:w,height:h,pathDown:hex(1),pathUp:hex(-1)}; this.TEXT_TAB={type:T,width:w,height:h,pathDown:sq(1),pathUp:sq(-1)}; }
+  shapeFor(c){ const V=[Blockly.ConnectionType.INPUT_VALUE,Blockly.ConnectionType.OUTPUT_VALUE];
+    if(!V.includes(c.type)) return super.shapeFor(c);
+    let k=c.getCheck(); if(!k&&c.type===Blockly.ConnectionType.INPUT_VALUE&&c.targetConnection) k=c.targetConnection.getCheck();
+    if(k&&k.length===1&&k[0]==="Boolean") return this.BOOL_TAB; if(k&&k.length===1&&k[0]==="String") return this.TEXT_TAB; return this.PUZZLE_TAB; } }
+class KLRenderer extends Blockly.thrasos.Renderer{ makeConstants_(){ return new KLConstants(); } }
+Blockly.blockRendering.register("kl",KLRenderer);
+// a variable keeps a whole number (the engine's numbers), so it is a number piece
+{ const g=Blockly.Blocks.variables_get, gi=g.init; g.init=function(){ gi.call(this); this.setOutput(true,"Number"); };
+  const s=Blockly.Blocks.variables_set, si=s.init; s.init=function(){ si.call(this); this.getInput("VALUE").setCheck("Number"); }; }
 // a free workspace: it can always scroll a screen beyond its blocks (so blocks can slide out from under an open drawer)
 class KLMetrics extends Blockly.MetricsManager{ getScrollMetrics(wc,v,c){ const m=super.getScrollMetrics(wc,v,c), pad=700/(wc?this.workspace_.scale:1); return {top:m.top-pad,left:m.left-pad,width:m.width+2*pad,height:m.height+2*pad}; } }
 Blockly.registry.register(Blockly.registry.Type.METRICS_MANAGER,"klMetrics",KLMetrics,true);
-const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor/media/",toolbox:KB.TOOLBOX,rtl:true,renderer:"thrasos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
+const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor/media/",toolbox:KB.TOOLBOX,rtl:true,renderer:"kl",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
   grid:{spacing:22,length:2,colour:"#dddbea",snap:false},zoom:{controls:false,wheel:true,startScale:.9,maxScale:2,minScale:.4,scaleSpeed:1.12},
   move:{scrollbars:true,drag:true,wheel:false},toolboxPosition:"start"});
 // the drawer closes as soon as a block leaves it (the kid sees the workspace at once)
@@ -487,6 +502,14 @@ function selftest(){
     const b=A.getInputTargetBlock("DO"); b.pathObject.svgPath.dispatchEvent(new MouseEvent("mouseover",{bubbles:true}));
     const m=$(".bmenu").getBoundingClientRect(), r=b.pathObject.svgPath.getBoundingClientRect(), cx=m.left+m.width/2, cy=m.top+m.height/2;
     ok(Math.abs(cx-r.left)<14 && Math.abs(cy-r.top)<14, `Q1 a block's ⋯ sits on its own corner (${Math.round(cx-r.left)}, ${Math.round(cy-r.top)} px off)`); $(".bmenu").classList.remove("show"); ws.clear(); }
+  // H1 tab shapes tell the types apart: two blocks show the same tab only if they really connect (numbers round, true/false pointed, text square)
+  { const tb=ws.getToolbox(), cs=ws.getRenderer().getConstants(), ck=ws.connectionChecker, outs=[], ins=[];
+    for(const it of tb.getToolboxItems()){ tb.setSelectedItem(it); const fl=tb.getFlyout(); if(!fl) continue;
+      for(const b of fl.getWorkspace().getAllBlocks(false)){ if(b.outputConnection&&b.outputConnection.getCheck()) outs.push([b.type,b.outputConnection]);
+        for(const inp of b.inputList) if(inp.connection&&inp.connection.type===Blockly.ConnectionType.INPUT_VALUE&&inp.connection.getCheck()) ins.push([b.type+"."+inp.name,inp.connection]); } }
+    tb.clearSelection(); const bad=[];
+    for(const [on,o] of outs) for(const [iname,i] of ins){ const fits=ck.doTypeChecks(o,i), same=cs.shapeFor(o)===cs.shapeFor(i); if(fits!==same) bad.push(`${on}→${iname}`); }
+    ok(outs.length>5 && ins.length>5 && !bad.length, `H1 a value block's tab matches a slot's only when it fits (${bad.length} mismatches${bad.length?": "+[...new Set(bad)].slice(0,4).join(", "):""})`); }
   // X1 a chosen block shows its name and options in the bar; שכפל makes a copy in a free place, מחק removes it, and the bar goes
   { loadWorld(KT.build("easy")[4].solution()); const b=ws.getTopBlocks(true)[0].getInputTargetBlock("DO"); Blockly.common.setSelected(b); selShow(); const shown=!$("#selbar").hidden&&$("#selName").textContent.includes("רקע");
     const n0=ws.getAllBlocks(false).length; $("#selDup").click(); const n1=ws.getAllBlocks(false).length; Blockly.renderManagement.triggerQueuedRenders(ws);
