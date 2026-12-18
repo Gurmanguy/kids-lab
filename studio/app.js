@@ -28,6 +28,31 @@ const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor
 // the drawer closes as soon as a block leaves it (the kid sees the workspace at once)
 ws.addChangeListener(e=>{ if(e.type!==Blockly.Events.BLOCK_MOVE||!e.oldParentId||e.newParentId||e.reason&&!e.reason.includes("bump")&&!e.reason.includes("disconnect")) return;
   const b=ws.getBlockById(e.blockId); if(b&&!b.isShadow()&&["math_number","text","logic_boolean"].includes(b.type)&&!b.getParent()&&ws.getTopBlocks().includes(b)&&!(ws.isDragging&&ws.isDragging()&&Blockly.common.getSelected()===b)) setTimeout(()=>{ if(!b.getParent()&&!b.isDeadOrDying()) b.dispose(false,true); },0); });
+// blocks never lie on top of each other. A block dropped loose on another slides to the nearest free place (to the right,
+// toward the drawers, only if nothing closer is free); a stack that grew over its neighbour stays put and pushes the
+// neighbour aside. It glides there, and one undo takes back the drag and the slide together.
+function settle(b, group){
+  if(!b||b.isDeadOrDying()||b.workspace!==ws) return; Blockly.renderManagement.triggerQueuedRenders(ws);
+  const G=20, tops=ws.getTopBlocks(false).filter(x=>!x.isDeadOrDying()), root=b.getRootBlock();
+  const V=new Map(tops.map(x=>{ const r=x.getBoundingRectangle(); return [x,{l:r.left,r:r.right,t:r.top,b:r.bottom}]; }));
+  const hit=(a,c)=>a.l<c.r+G&&c.l<a.r+G&&a.t<c.b+G&&c.t<a.b+G, sh=(r,x,y)=>({l:r.l+x,r:r.r+x,t:r.t+y,b:r.b+y});
+  const placed=[], queue=[], moves=new Map();
+  if(root===b){ queue.push(b); placed.push(...tops.filter(x=>x!==b)); }
+  else { placed.push(root); for(const x of tops) if(x!==root) (hit(V.get(x),V.get(root))?queue:placed).push(x); }
+  for(let guard=0; queue.length&&guard<80; guard++){ const m=queue.shift(); let r=V.get(m), dx=0, dy=0;
+    for(let k=0;k<24;k++){ const o=placed.map(p=>V.get(p)).find(p=>hit(r,p)); if(!o) break;
+      const c=[[0,o.b+G-r.t],[0,o.t-G-r.b],[o.l-G-r.r,0],[o.r+G-r.l,0]].map(([x,y])=>({x,y,cost:Math.abs(y)+Math.abs(x)*(x>0?2.5:1)})).sort((p,q)=>p.cost-q.cost);
+      const v=c.find(v=>!placed.some(p=>hit(sh(r,v.x,v.y),V.get(p))))||c.find(v=>v.y>0);
+      r=sh(r,v.x,v.y); dx+=v.x; dy+=v.y; }
+    V.set(m,r); placed.push(m); if(dx||dy) moves.set(m,[dx,dy]); }
+  if(!moves.size) return;
+  const N=QA?1:9, ease=t=>1-Math.pow(1-t,3); let i=0;
+  const step=()=>{ i++; const f=ease(i/N)-ease((i-1)/N); Blockly.Events.setGroup(group||true);
+    for(const [m,[x,y]] of moves) if(!m.isDeadOrDying()) m.moveBy(x*f,y*f);
+    Blockly.Events.setGroup(false); if(i<N) requestAnimationFrame(step); };
+  step(); }
+ws.addChangeListener(e=>{ if(e.type!==Blockly.Events.BLOCK_DRAG||e.isStart||QA) return; const b=ws.getBlockById(e.blockId), g=e.group;
+  setTimeout(()=>{ if(!(ws.isDragging&&ws.isDragging())) settle(b,g); }, Blockly.config.bumpDelay+90); });
 // a block's dropdowns can be opened in the drawer, to see the choices before dragging it out
 { const ed=()=>{ const fl=ws.getToolbox()&&ws.getToolbox().getFlyout(); if(!fl) return; const fw=fl.getWorkspace(); for(const b of fw.getAllBlocks(false)) if(!b.isEditable()) b.setEditable(true); };
   ws.addChangeListener(e=>{ if(e.type===Blockly.Events.TOOLBOX_ITEM_SELECT) setTimeout(ed,0); }); setInterval(ed,400); }
@@ -384,6 +409,17 @@ function selftest(){
   showCode(true); ok(!$("#codep").hidden && /game\.onStart|sprites\.onOverlap/.test($("#codev").textContent), "K1 the code button opens a panel with the world as code"); showCode(false); ok($("#codep").hidden, "K1 and closes it");
   { const S0=S; S=E.newWorld(1); prog={handlers:[{id:"x",ev:"start",body:[{op:"create",kind:"player",x:{op:"num",v:3},y:{op:"num",v:3}},{op:"create",kind:"food",x:{op:"num",v:3},y:{op:"num",v:3}}]}]}; said=new Set(); const ev=E.step(S,prog,null); nudge(ev);
     ok($("#say").textContent.includes("אוכל"), "N1 Biti notices a missing block (the player touched food and nothing happened)"); S=S0; }
+  // O1-O2 blocks never lie on top of each other: a block dropped loose on a stack slides to a free place; a stack that grew over its neighbour pushes the neighbour aside
+  { ws.clear(); const ap=j=>Blockly.serialization.blocks.append(j,ws), rq=()=>Blockly.renderManagement.triggerQueuedRenders(ws), C=Blockly.utils.Coordinate;
+    const overlaps=()=>{ rq(); const R=ws.getTopBlocks(false).map(b=>b.getBoundingRectangle()); let h=0; for(let i=0;i<R.length;i++) for(let j=i+1;j<R.length;j++){ const a=R[i],b=R[j]; if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom) h++; } return h; };
+    const st=typeof settle==="function"?settle:()=>{};
+    const A=ap({type:"ev_start",x:0,y:0,inputs:{DO:{block:{type:"spr_create_rand",next:{block:{type:"spr_dir"}}}}}}); rq(); const a0=A.getRelativeToSurfaceXY();
+    const L=ap({type:"info_lives"}); L.moveTo(new C(a0.x-40,a0.y+22)); const o1=overlaps(); st(L);
+    ok(o1===1 && overlaps()===0, `O1 a block dropped loose on a stack slides off it (${o1} → ${overlaps()} overlaps)`);
+    L.dispose(); rq(); const B=ap({type:"ev_step"}); B.moveTo(new C(a0.x, A.getBoundingRectangle().bottom+6)); rq(); const g=ap({type:"spr_forward"});
+    A.getInputTargetBlock("DO").getNextBlock().nextConnection.connect(g.previousConnection); const o2=overlaps(); st(g); const a1=A.getRelativeToSurfaceXY();
+    ok(o2===1 && overlaps()===0 && a1.x===a0.x && a1.y===a0.y, `O2 a stack that grows over its neighbour pushes the neighbour aside, and stays put (${o2} → ${overlaps()} overlaps)`);
+    ws.clear(); }
   // V1-V3 the variables drawer says what a box is, offers a big button on the right side, then the three things a box can do
   { ws.clear(); lastVar=null; const tb=ws.getToolbox(), it=tb.getToolboxItems().find(i=>i.getName&&i.getName()==="משתנים"); tb.setSelectedItem(it); const fl=tb.getFlyout();
     const btn=(fl.buttons_||[]).find(b=>!b.isLabel()), W=fl.getWidth()/fl.getWorkspace().scale, labels=(fl.buttons_||[]).filter(b=>b.isLabel()).map(b=>b.getButtonText()).join(" ");
