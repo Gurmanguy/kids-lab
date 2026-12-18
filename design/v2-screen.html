@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סדנת הבונים 2.0 · המסך: לוח ציור ואזור משחק</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#1f1b45;--muted:#6b6790;--acc:#6a4cff;--ok:#2bc48a}
+*{box-sizing:border-box}body{margin:0;background:#ecebf6;font-family:"Varela Round",Rubik,sans-serif;color:var(--ink)}
+h1{font-weight:400;margin:22px 28px 4px}.lead{margin:0 28px 20px;color:var(--muted);max-width:980px;line-height:1.6}
+.row{display:flex;gap:26px;flex-wrap:wrap;margin:0 28px 34px;align-items:flex-start}
+.cap{width:500px}.cap h2{font-weight:400;font-size:19px;margin:10px 0 4px}.cap p{margin:0;color:var(--muted);line-height:1.6;font-size:14px}
+/* the device: 800 x 480 shown at 0.6 */
+.dev{width:500px;height:300px;background:#0b0a1f;border-radius:14px;padding:10px;box-shadow:0 10px 30px rgba(31,27,69,.25)}
+.scr{width:480px;height:280px;background:#1f1b45;border-radius:4px;overflow:hidden;position:relative;color:#fff}
+.bar{height:24px;background:#1f1b45;display:flex;align-items:center;gap:8px;padding:0 8px;font:700 12px Rubik}
+.bar .h{width:22px;height:18px;border-radius:5px;background:#2a2560;display:grid;place-items:center;font-size:11px}
+.bar .t{flex:1}.bar .sc{color:#ffd84d}.bar .lv{color:#ff5a7a}.live{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #2bc48a44}
+.pen{height:18px;padding:0 8px;border-radius:5px;background:#6a4cff;font-size:11px;display:flex;align-items:center}
+.board{position:absolute;top:24px;left:0;right:0;bottom:0;background:repeating-conic-gradient(#1e4d2b 0 25%,#235a33 0 50%) 0 0/24px 24px}
+.board i{position:absolute;width:24px;height:24px}
+.toast{position:absolute;top:30px;left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:9px;padding:3px 10px;font:700 11px Rubik;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+/* menu */
+.menu{padding:10px 14px}.menu h3{margin:4px 0 10px;font-weight:400;font-size:17px}
+.cards{display:flex;gap:10px}.card{width:130px;background:#2a2560;border-radius:8px;padding:6px;font-size:11px;text-align:center}.card .pv{height:72px;border-radius:5px;margin-bottom:6px}
+.card.new{outline:2px solid #ffd84d}
+/* draw mode */
+.draw{position:absolute;inset:24px 0 0 0;display:flex;gap:8px;padding:8px;background:#15132b}
+.kinds{display:flex;flex-direction:column;gap:5px;width:70px}.kinds span{height:38px;border-radius:7px;background:#2a2560;display:flex;align-items:center;justify-content:center;font-size:10px;gap:4px}.kinds span.on{outline:2px solid #ffd84d}
+.grid{width:228px;height:228px;display:grid;grid-template-columns:repeat(12,1fr);gap:1px;background:#2a2560;border-radius:6px;overflow:hidden;padding:1px}.grid b{background:#0b0a1f}
+.pal{display:grid;grid-template-columns:repeat(4,30px);gap:5px;align-content:start}.pal b{width:30px;height:30px;border-radius:7px}.pal b.on{outline:3px solid #fff}
+.tools{display:flex;flex-direction:column;gap:5px;margin-inline-start:auto}.tools span{width:58px;height:34px;border-radius:7px;background:#2a2560;font-size:10px;display:grid;place-items:center}.tools .done{background:var(--ok);height:48px;font-size:12px}
+/* platform side */
+.plat{width:500px;height:300px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(31,27,69,.15);padding:12px;display:flex;gap:10px;position:relative}
+.pcol{width:180px;display:flex;flex-direction:column;gap:6px}.pscr{height:100px;border-radius:7px;background:#1e4d2b}.pbar{display:flex;gap:4px;align-items:center}.pbar span{height:22px;border-radius:5px;background:#6a4cff;flex:1}.chip{display:flex;align-items:center;gap:5px;border:1px solid #e5e3f1;border-radius:7px;padding:3px 8px;font-size:11px}
+.pws{flex:1;border-radius:8px;background:#f7f7fb;position:relative}
+.ptoast{position:absolute;bottom:14px;right:14px;background:#1f1b45;color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.ptoast .th{width:28px;height:28px;border-radius:5px;background:#ffd84d}
+.flow{margin:0 28px 30px;background:#fff;border-radius:12px;padding:16px 20px;max-width:1050px;line-height:1.75;font-size:14.5px}
+.flow b{color:var(--acc)}
+</style>
+</head>
+<body>
+<h1>המסך ב-2.0: לוח ציור ואזור משחק</h1>
+<p class="lead">ארבעה מצבים במסך, ומה קורה בפלטפורמה בכל אחד. העיקרון: המסך והפלטפורמה הם אותו עולם. מה שבונים בפלטפורמה רץ מיד על המסך, ומה שמציירים על המסך מופיע מיד בפלטפורמה. בלי כפתורי "שלח" ובלי לחכות.</p>
+
+<div class="row">
+  <div><div class="dev"><div class="scr"><div class="bar"><span class="h">⌂</span><span class="t">המשחקים שלי</span><span class="live"></span><span style="font-size:10px">מחובר</span></div>
+    <div class="menu"><div class="cards">
+      <div class="card new"><div class="pv" style="background:repeating-conic-gradient(#1e4d2b 0 25%,#235a33 0 50%) 0 0/12px 12px"></div>העולם של נועה · <b style="color:#ffd84d">חי</b></div>
+      <div class="card"><div class="pv" style="background:#e2b56c"></div>המדבר שלי</div>
+      <div class="card"><div class="pv" style="background:#8b5a2b"></div>חפרפרות (1.0)</div>
+    </div></div></div></div>
+    <div class="cap"><h2>1 · המשחקים שלי</h2><p>כמו היום, עם כרטיס לכל עולם. העולם שמחובר עכשיו לפלטפורמה מסומן <b>חי</b> בצהוב, ונפתח בנגיעה. גם משחקי 1.0 נשארים כאן ועובדים.</p></div></div>
+
+  <div><div class="dev"><div class="scr"><div class="bar"><span class="h">⌂</span><span class="t">העולם של נועה</span><span class="pen">✏️ צייר</span><span class="sc">★ 4</span><span class="lv">♥♥♥</span><span class="live"></span></div>
+    <div class="board"><i style="left:96px;top:120px;background:#12b5cb;border-radius:6px"></i><i style="left:72px;top:120px;background:#12b5cb;border-radius:6px;opacity:.85"></i><i style="left:288px;top:48px;background:#e0435b;border-radius:50%"></i><i style="left:200px;top:170px;background:#2f9e44;border-radius:50%"></i></div>
+    <div class="toast">עודכן מהפלטפורמה ✓</div></div></div>
+    <div class="cap"><h2>2 · משחקים</h2><p>מחליקים ונוגעים, בדיוק כמו בפלטפורמה. כשהילד משנה בלוק בפלטפורמה, אחרי שנייה מופיע כאן "עודכן מהפלטפורמה ✓" והעולם מתחיל מחדש עם הבלוקים החדשים. הנקודה הירוקה אומרת שהמסך מחובר. בפס העליון יש כפתור <b>✏️ צייר</b>.</p></div></div>
+</div>
+
+<div class="row">
+  <div><div class="dev"><div class="scr"><div class="bar"><span class="h">◀</span><span class="t">מצייר: שחקן</span><span class="live"></span></div>
+    <div class="draw">
+      <div class="kinds"><span class="on">🟦 שחקן</span><span>🍎 אוכל</span><span>🌳 מכשול</span><span>👾 אויב</span><span>🪙 מטבע</span></div>
+      <div class="grid"></div>
+      <div class="pal"><b style="background:#1d1b3a"></b><b style="background:#fff"></b><b style="background:#ff4d5e"></b><b style="background:#ff8a3d"></b><b class="on" style="background:#ffd84d"></b><b style="background:#2bd17e"></b><b style="background:#12b5cb"></b><b style="background:#3f8cff"></b><b style="background:#6a4cff"></b><b style="background:#d6336c"></b><b style="background:#8b5a2b"></b><b style="background:#8d93a6"></b><b style="background:#5fe0a0"></b><b style="background:#ffb3c7"></b><b style="background:#b4245b"></b><b style="background:repeating-conic-gradient(#555 0 25%,#999 0 50%) 0 0/10px 10px"></b></div>
+      <div class="tools"><span>✏️ עיפרון</span><span>🪣 דלי</span><span>⌫ מחק</span><span>↶ בטל</span><span class="done">סיימתי ▶</span></div>
+    </div></div></div>
+    <div class="cap"><h2>3 · מציירים על המסך</h2><p>המסך הופך ללוח ציור: הדמויות מימין, רשת 12×12 גדולה באמצע (משבצת של 30 פיקסלים, נוחה לאצבע), 16 צבעים גדולים וכלים. גוררים אצבע כדי לצייר. <b>כל משיכה מופיעה מיד גם בפלטפורמה.</b> "סיימתי ▶" חוזר למשחק עם הציור החדש.</p></div></div>
+
+  <div><div class="plat">
+      <div class="pcol"><div class="pscr"></div><div class="pbar"><span></span><span></span><span></span><span class="chip" style="background:#fff;flex:none"><i class="live"></i>המסך מחובר · חי</span></div>
+        <div style="background:#1f1b45;border-radius:8px;height:110px;color:#fff;font-size:11px;padding:8px">◎ המטרה · ציירת את השחקן ✓</div></div>
+      <div class="pws"><div class="ptoast"><span class="th"></span>השחקן צויר על המסך ✓ <u>פתח בציורים</u></div></div>
+    </div>
+    <div class="cap"><h2>4 · באותו רגע, בפלטפורמה</h2><p>הציור מגיע תוך כדי ציור: מסך המשחק בפלטפורמה מתעדכן, וחלונית קטנה מראה "השחקן צויר על המסך ✓". מטרת "צייר את השחקן" מסומנת. בצ'יפ של המסך כתוב "מחובר · חי". אם הכבל מתנתק, הצ'יפ הופך ל"לא מחובר", ושום עבודה לא הולכת לאיבוד: כשמתחברים שוב, הכל מסתנכרן.</p></div></div>
+</div>
+
+<div class="flow">
+<b>הזרימה בשיעור:</b> הילד מחבר את המסך פעם אחת (צ'יפ "חבר את המסך" מתחת למסך המשחק בפלטפורמה). מאותו רגע, <b>כל שינוי בבלוקים עובר למסך תוך שנייה</b>, והמסך מראה "עודכן ✓" ומתחיל את העולם מחדש. כשמשימה אומרת "צייר את השחקן", הילד לוקח את המסך ביד, לוחץ ✏️, מצייר באצבע, ו<b>הציור קופץ בפלטפורמה תוך כדי</b>. "סיימתי ▶" מחזיר אותו לשחק עם הדמות שהוא צייר. גם בפלטפורמה אפשר לצייר עם העכבר, ואז הציור עובר למסך באותה דרך.<br>
+<b>מה נשמר איפה:</b> העולם (בלוקים + ציורים) נשמר על כרטיס הזיכרון של המסך, וגם בפלטפורמה. משחקי 1.0 ממשיכים לעבוד.<br>
+<b>בדיקה:</b> דף "בדיקת מסך" באתר: רון מחבר, לוחץ "בדוק", המסך מריץ עולמות בדיקה ומשווה לפלטפורמה, ומקבלים PASS או FAIL.
+</div>
+<script>document.querySelector(".grid").innerHTML=Array.from({length:144},(_,i)=>{const x=i%12,y=Math.floor(i/12);const on=(x>2&&x<9&&y>2&&y<9);const eye=(y===4&&(x===4||x===7));return `<b style="background:${eye?"#fff":on?"#12b5cb":"#0b0a1f"}"></b>`}).join("");</script>
+</body>
+</html>
