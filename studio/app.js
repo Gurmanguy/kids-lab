@@ -301,7 +301,7 @@ setTrack(TRACK); runIcon(); draw();
   window._klFix=fix; setInterval(fix,120);   // follows the drawer however it opens or closes (a click, a drag, a key)
   ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_CREATE||e.type===Blockly.Events.CLICK) setTimeout(fix,0); }); }
 { const mb=document.createElement("button"); mb.type="button"; mb.className="bmenu"; mb.title="אפשרויות"; mb.innerHTML="⋯"; $("#bw").append(mb); let cur=null, hideT=0;
-  const place=b=>{ const r=b.getSvgRoot().getBoundingClientRect(), host=$("#bw").getBoundingClientRect(); mb.style.top=(r.top-host.top-10)+"px"; mb.style.left=(r.left-host.left-10)+"px"; mb.classList.add("show"); };
+  const place=b=>{ const r=((b.pathObject&&b.pathObject.svgPath)||b.getSvgRoot()).getBoundingClientRect(),   /* the block's own shape, not the stack under it */ host=$("#bw").getBoundingClientRect(); mb.style.top=(r.top-host.top-10)+"px"; mb.style.left=(r.left-host.left-10)+"px"; mb.classList.add("show"); };
   $("#bw").addEventListener("mouseover",e=>{ const g=e.target.closest&&e.target.closest(".blocklyDraggable"); if(!g) return; const b=ws.getBlockById(g.getAttribute("data-id")); if(!b||b.isInFlyout) return; clearTimeout(hideT); cur=b.getRootBlock()===b?b:b; place(b); });
   $("#bw").addEventListener("mouseout",e=>{ if(e.relatedTarget===mb) return; hideT=setTimeout(()=>mb.classList.remove("show"),350); });
   mb.addEventListener("mouseenter",()=>clearTimeout(hideT));
@@ -468,6 +468,13 @@ function selftest(){
     ok(!gear && s1 && s2 && s3, `M1 "אם" has + / − instead of a gear window (gear:${gear}, +:${s1}, +:${s2}, −:${s3})`);
     const j=ap({type:"text_join"}); click(F(j,"KLP")); const t3=!!j.getInput("ADD2"); click(F(j,"KLM")); const t2=!j.getInput("ADD2")&&!!j.getInput("ADD1");
     ok(t3 && t2 && !F(j,"KLM"), `M2 "חבר" adds a slot with + and removes it with −, never fewer than two (${t3},${t2})`); ws.clear(); }
+  // Q1 the ⋯ button of a block sits on that block's own top corner, even when a wider block follows it in the stack
+  { ws.clear(); const ap=j=>Blockly.serialization.blocks.append(j,ws);
+    const N=v=>({shadow:{type:"math_number",fields:{NUM:v}}}), XB={block:{type:"math_arithmetic",inputs:{A:N(1),B:N(1)}}}, SC={type:"spr_create",inputs:{X:XB,Y:N(5)}};
+    const A=ap({type:"ev_start",x:0,y:0,inputs:{DO:{block:{type:"spr_create_rand",next:{block:SC}}}}}); Blockly.renderManagement.triggerQueuedRenders(ws);
+    const b=A.getInputTargetBlock("DO"); b.pathObject.svgPath.dispatchEvent(new MouseEvent("mouseover",{bubbles:true}));
+    const m=$(".bmenu").getBoundingClientRect(), r=b.pathObject.svgPath.getBoundingClientRect(), cx=m.left+m.width/2, cy=m.top+m.height/2;
+    ok(Math.abs(cx-r.left)<14 && Math.abs(cy-r.top)<14, `Q1 a block's ⋯ sits on its own corner (${Math.round(cx-r.left)}, ${Math.round(cy-r.top)} px off)`); $(".bmenu").classList.remove("show"); ws.clear(); }
   // X1 a chosen block shows its name and options in the bar; שכפל makes a copy in a free place, מחק removes it, and the bar goes
   { loadWorld(KT.build("easy")[4].solution()); const b=ws.getTopBlocks(true)[0].getInputTargetBlock("DO"); Blockly.common.setSelected(b); selShow(); const shown=!$("#selbar").hidden&&$("#selName").textContent.includes("רקע");
     const n0=ws.getAllBlocks(false).length; $("#selDup").click(); const n1=ws.getAllBlocks(false).length; Blockly.renderManagement.triggerQueuedRenders(ws);

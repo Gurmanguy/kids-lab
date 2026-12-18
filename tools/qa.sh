@@ -11,6 +11,16 @@ s=open(sys.argv[1],encoding='utf-8').read()
 m=re.findall(r'<script>(.*?)</script>',s,re.S); open(sys.argv[2],'w',encoding='utf-8').write(m[0] if m else '')   # a page with only script files has nothing to pre-check here
 EOF
 if ! node --check "$OUT/chk.js" 2> "$OUT/syntax.txt"; then echo "QA FAIL - SYNTAX ERROR: $(head -5 "$OUT/syntax.txt" | tr '\n' ' ')" | tee "$OUT/qa.txt"; exit 1; fi
+# every local script file the page loads (not vendor/) must parse too: a syntax error there would only show as "NO REPORT"
+python - "$PAGE" > "$OUT/scripts.txt" <<'EOF'
+import re,sys,os
+s=open(sys.argv[1],encoding='utf-8').read(); d=os.path.dirname(os.path.abspath(sys.argv[1]))
+for f in re.findall(r'<script src="([^":]+\.js)"',s):
+    if not f.startswith('vendor/'): print(os.path.join(d,f))
+EOF
+while IFS= read -r js; do js="${js%$'\r'}"
+  if ! node --check "$js" 2> "$OUT/syntax.txt"; then echo "QA FAIL - SYNTAX ERROR in $(basename "$js"): $(head -5 "$OUT/syntax.txt" | tr '\n' ' ')" | tee "$OUT/qa.txt"; exit 1; fi
+done < "$OUT/scripts.txt"
 URL="file:///$(cygpath -m "$PAGE" 2>/dev/null || echo "$PAGE")${QA_QS:-}#selftest"
 EDGE="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 "$EDGE" --headless=new --disable-gpu --no-first-run --user-data-dir="$OUT/prof-$RANDOM" --window-size=1366,900 --virtual-time-budget=120000 --dump-dom "$URL" > "$OUT/dom.html" 2>/dev/null
