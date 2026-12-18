@@ -326,13 +326,23 @@ $("#codeBtn").onclick=()=>showCode($("#codep").hidden); $("#codeX").onclick=()=>
 ws.addChangeListener(e=>{ if(!e.isUiEvent) renderCode(); });
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) setView(b.dataset.v); });
 setTrack(TRACK); runIcon(); draw();
-// while a drawer is open, the blocks under it slide aside (nothing hides behind the drawer), and come back when it closes
-{ let shifted=0; const fix=()=>{ if(ws.isDragging&&ws.isDragging()) return; const fl=ws.getToolbox().getFlyout(); const tb=ws.getToolbox(), w=fl&&tb.getSelectedItem()?Math.round(fl.getWidth()):0; if(w===shifted) return;
-    const d=(ws.RTL?-1:1)*(w-shifted), x0=ws.scrollX, t0=performance.now(); shifted=w;
+// a drawer never hides a block: when one opens over blocks, the board slides just enough for them to clear it (and back when it
+// closes). Over empty space nothing moves; hopping between drawers never slides back and forth; after a block is dragged out of
+// a drawer the board stays where it is, so the dropped block does not jump.
+{ let shifted=0, keep=false; const tbDiv=()=>document.querySelector("#bw .blocklyToolboxDiv");
+  const need=()=>{ const tb=ws.getToolbox(), fl=tb.getFlyout(); if(!fl||!tb.getSelectedItem()||!fl.isVisible()) return 0;
+    const tl=tbDiv().getBoundingClientRect().left, W=fl.getWidth(), edge=tl-W, view=$("#bw").getBoundingClientRect(); let n=0;
+    for(const b of ws.getTopBlocks(false)){ const r=b.getSvgRoot().getBoundingClientRect(), left=r.left+shifted, right=r.right+shifted;   // where it sits with the board unslid
+      if(r.bottom<view.top||r.top>view.bottom||left>=tl||right<=edge) continue; n=Math.max(n,right-edge+14); }
+    return Math.round(Math.min(n,W+14)); };
+  const go=to=>{ const d=(ws.RTL?-1:1)*(to-shifted), x0=ws.scrollX, t0=performance.now(); shifted=to;
     if(QA){ ws.scroll(x0+d,ws.scrollY); return; }
     const anim=now=>{ const p=Math.min(1,(now-t0)/170), e=1-Math.pow(1-p,3); ws.scroll(x0+d*e,ws.scrollY); if(p<1) requestAnimationFrame(anim); }; requestAnimationFrame(anim); };
-  window._klFix=fix; setInterval(fix,120);   // follows the drawer however it opens or closes (a click, a drag, a key)
-  ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_CREATE||e.type===Blockly.Events.CLICK) setTimeout(fix,0); }); }
+  const fix=()=>{ if(ws.isDragging&&ws.isDragging()) return; const tb=ws.getToolbox(), open=!!(tb.getSelectedItem()&&tb.getFlyout()&&tb.getFlyout().isVisible());
+    if(!open){ if(keep){ keep=false; shifted=0; return; } if(shifted) go(0); return; }
+    const n=need(); if(n>shifted) go(n); };   // while open it only grows, so moving between drawers never rocks the board
+  window._klFix=fix; window._klDropped=()=>{ if(shifted) keep=true; }; setInterval(fix,120);   // follows the drawer however it opens or closes
+  ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_CREATE&&shifted&&!e.isUiEvent) keep=true; if(e.type===Blockly.Events.BLOCK_CREATE||e.type===Blockly.Events.CLICK) setTimeout(fix,0); }); }
 { const mb=document.createElement("button"); mb.type="button"; mb.className="bmenu"; mb.title="אפשרויות"; mb.innerHTML="⋯"; $("#bw").append(mb); let cur=null, hideT=0;
   const place=b=>{ const r=((b.pathObject&&b.pathObject.svgPath)||b.getSvgRoot()).getBoundingClientRect(),   /* the block's own shape, not the stack under it */ host=$("#bw").getBoundingClientRect(); mb.style.top=(r.top-host.top-10)+"px"; mb.style.left=(r.left-host.left-10)+"px"; mb.classList.add("show"); };
   $("#bw").addEventListener("mouseover",e=>{ const g=e.target.closest&&e.target.closest(".blocklyDraggable"); if(!g) return; const b=ws.getBlockById(g.getAttribute("data-id")); if(!b||b.isInFlyout) return; clearTimeout(hideT); cur=b.getRootBlock()===b?b:b; place(b); });
@@ -428,12 +438,18 @@ function selftest(){
   { loadWorld(KT.build("hard").at(-1).solution()); const R=ws.getTopBlocks(true).map(b=>b.getBoundingRectangle()); let hit=0;
     for(let i=0;i<R.length;i++) for(let j=i+1;j<R.length;j++){ const a=R[i], b=R[j]; if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom) hit++; }
     ok(hit===0, `L1 a loaded world's blocks never overlap (${hit} overlaps)`); }
-  // D2 an open drawer never hides blocks: they slide aside while it is open, and come back when it closes
-  { loadWorld(KT.build("easy")[3].solution()); window._klFix();
-    const b=ws.getTopBlocks(true)[0], right=()=>b.getSvgRoot().getBoundingClientRect().right, tb=ws.getToolbox(), r0=right();
-    tb.setSelectedItem(tb.getToolboxItems()[4]); window._klFix(); const fl=tb.getFlyout(), r1=right();
-    tb.clearSelection(); window._klFix(); const r2=right();
-    ok(Math.abs((r0-r1)-fl.getWidth())<3 && Math.abs(r2-r0)<2, `D2 an open drawer moves the blocks aside by its width and back (${Math.round(r0)} → ${Math.round(r1)} → ${Math.round(r2)})`); }
+  // D2 the board moves only when it must: a drawer that covers no block moves nothing; one that covers a block slides it just clear,
+  // and back when it closes; after a block is dragged out of a drawer, nothing jumps back
+  { ws.clear(); const tb=ws.getToolbox(), it=tb.getToolboxItems()[4], tl=()=>document.querySelector("#bw .blocklyToolboxDiv").getBoundingClientRect().left;
+    const b=Blockly.serialization.blocks.append({type:"ev_start",x:0,y:40},ws); Blockly.renderManagement.triggerQueuedRenders(ws); window._klFix();
+    tb.setSelectedItem(it); const W=tb.getFlyout().getWidth(); tb.clearSelection(); window._klFix();
+    const R=()=>b.getSvgRoot().getBoundingClientRect(), put=x=>ws.scroll(ws.scrollX+(x-R().right),ws.scrollY+($("#bw").getBoundingClientRect().top+120-R().top)), drop=window._klDropped||(()=>{});
+    put(tl()-W-120); const a0=R().right; tb.setSelectedItem(it); window._klFix(); const a1=R().right; tb.clearSelection(); window._klFix();
+    put(tl()-W/2); const b0=R().right; tb.setSelectedItem(it); window._klFix(); const b1=R().right, edge=tl()-tb.getFlyout().getWidth(); tb.clearSelection(); window._klFix(); const b2=R().right;
+    tb.setSelectedItem(it); window._klFix(); const c1=R().right; drop(); tb.clearSelection(); window._klFix(); const c2=R().right;
+    ok(Math.abs(a1-a0)<1, `D2 a drawer over empty space moves nothing (${Math.round(a1-a0)} px)`);
+    ok(b1<=edge-6 && b1>edge-40 && Math.abs(b2-b0)<2, `D2 a drawer over a block slides it just clear and back (${Math.round(b0)} → ${Math.round(b1)}, edge ${Math.round(edge)} → ${Math.round(b2)})`);
+    ok(Math.abs(c2-c1)<1, `D2 after a block is dragged out of a drawer nothing jumps back (${Math.round(c2-c1)} px)`); ws.clear(); }
   // T3 the task cards name the blocks exactly as the blocks read: every highlighted name is the text of a block in the drawers
   { const norm=t=>String(t).replace(/[‎‏?…▾]/g," ").replace(/-?\d+/g," ").replace(/\s+/g," ").trim();
     const phrases=new Set(), words=new Set(), tb=ws.getToolbox(); ws.clear(); for(const v of ["אורך","מטבעות"]) ws.createVariable(v);
