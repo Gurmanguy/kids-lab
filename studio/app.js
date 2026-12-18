@@ -6,6 +6,12 @@ let TRACK=new URLSearchParams(location.search).get("track")==="hard"?"hard":"eas
 // ---------- the workspace
 KB.install(Blockly);
 // the menus: only what a kid needs, in plain Hebrew
+Object.assign(Blockly.Msg,{   // the built-in blocks in the same plain Hebrew as ours
+  CONTROLS_IF_MSG_IF:"אם",CONTROLS_IF_MSG_THEN:"אז",CONTROLS_IF_MSG_ELSE:"אחרת",CONTROLS_IF_MSG_ELSEIF:"אחרת אם",
+  CONTROLS_REPEAT_TITLE:"חזור %1 פעמים",CONTROLS_REPEAT_INPUT_DO:"",CONTROLS_WHILEUNTIL_OPERATOR_WHILE:"חזור כל עוד",CONTROLS_WHILEUNTIL_OPERATOR_UNTIL:"חזור עד ש",CONTROLS_WHILEUNTIL_INPUT_DO:"",
+  LOGIC_OPERATION_AND:"וגם",LOGIC_OPERATION_OR:"או",LOGIC_NEGATE_TITLE:"לא %1",LOGIC_BOOLEAN_TRUE:"אמת",LOGIC_BOOLEAN_FALSE:"שקר",
+  VARIABLES_SET:"קבע %1 ל- %2",MATH_CHANGE_TITLE:"שנה %1 ב- %2",MATH_RANDOM_INT_TITLE:"מספר אקראי בין %1 ל- %2",MATH_MODULO_TITLE:"השארית של %1 ÷ %2",
+  TEXT_JOIN_TITLE_CREATEWITH:"חבר",TEXT_CREATE_JOIN_TITLE_JOIN:"חבר"});
 Object.assign(Blockly.Msg,{DUPLICATE_BLOCK:"שכפל",DELETE_BLOCK:"מחק",DELETE_X_BLOCKS:"מחק (%1 בלוקים)",CLEAN_UP:"סדר את הבלוקים",DELETE_ALL_BLOCKS:"למחוק את כל %1 הבלוקים?",UNDO:"בטל",REDO:"בצע שוב",NEW_VARIABLE:"משתנה חדש",NEW_VARIABLE_TITLE:"שם המשתנה:",RENAME_VARIABLE:"שנה שם",DELETE_VARIABLE:"מחק את המשתנה ״%1״"});
 for(const id of ["blockComment","blockInline","blockCollapseExpand","blockDisable","blockHelp","collapseWorkspace","expandWorkspace","undoWorkspace","redoWorkspace"]){ try{ Blockly.ContextMenuRegistry.registry.unregister(id); }catch(e){} }
 // generous, magnetic snapping: a block joins when it comes near, and the drop place is shown before letting go
@@ -180,6 +186,7 @@ setTrack(TRACK); runIcon(); draw();
   mb.addEventListener("mouseenter",()=>clearTimeout(hideT));
   mb.onclick=e=>{ if(cur&&cur.showContextMenu) cur.showContextMenu(e); mb.classList.remove("show"); };
   ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG||e.type===Blockly.Events.VIEWPORT_CHANGE) mb.classList.remove("show"); }); }
+function loadWorld(p){ ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(p),ws); ws.cleanUp(); }
 // a fresh workspace starts with the event the first task asks for, so the kid sees where blocks go
 if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:[{type:"ev_start",x:40,y:40}]}},ws);
 
@@ -190,7 +197,7 @@ function selftest(){
   ok(Blockly.Msg.NEW_VARIABLE && /[א-ת]/.test(Blockly.Msg.NEW_VARIABLE), "W2 Blockly speaks Hebrew");
   for(const tr of ["easy","hard"]){ const T=KT.build(tr); let prev={handlers:[]}, prevArt=[];
     for(const t of T){ const tag=`[${tr}] ${t.n} ${t.title}:`, sol=t.solution();
-      ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(sol),ws); const back=KB.toProgram(ws);
+      loadWorld(sol); const back=KB.toProgram(ws);
       ok(KB.plain(back)===KB.plain(sol), tag+" B1 the answer as blocks is the same program (blocks ↔ engine)"+(KB.plain(back)===KB.plain(sol)?"":" GOT "+KB.plain(back).slice(0,300)+" WANT "+KB.plain(sol).slice(0,300)));
       const reach=(p,art)=>{ for(let g=0;g<4;g++){ const W=E.newWorld(100+g), st=KT.newStats(art); for(let i=0;i<1500&&!W.over&&!W.won;i++){ const b=KT.snap(W); KT.addStats(st,W,E.step(W,p,KT.bot(W,i)),b); if(t.goals.every(x=>x.test(st))) return true; } } return false; };
       ok(reach(back,t.art), tag+" C2 the answer, built from blocks, reaches every goal");
@@ -210,7 +217,7 @@ function selftest(){
       {id:"d",ev:"every",n:3,body:[{op:"setXY",sel:"coin",x:{op:"posX",sel:"player"},y:N(0)},{op:"goRand",sel:"wall"}]},
       {id:"e",ev:"step",body:[{op:"forward",sel:"player"},{op:"if",cases:[{cond:{op:"or",a:{op:"touching",a:"player",b:"coin"},b:{op:"not",a:{op:"bool",v:true}}},body:[{op:"score",n:{op:"arith",o:"*",a:N(2),b:N(3)}}]},{cond:{op:"and",a:{op:"cmp",o:"<",a:{op:"lives"},b:N(1)},b:{op:"cmp",o:"!=",a:{op:"count",kind:"wall"},b:N(0)}},body:[{op:"over"}]}],else:[{op:"tail",sel:"player",n:{op:"arith",o:"-",a:{op:"score"},b:N(1)}}]}]},
       {id:"f",ev:"touch",a:"player",b:"wall",body:[{op:"lives",n:N(-1)},{op:"remove",sel:"other"},{op:"win"}]}]};
-    ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(all),ws); const back=KB.toProgram(ws);
+    loadWorld(all); const back=KB.toProgram(ws);
     { const g=KB.plain(back), w=KB.plain(all); let i=0; while(i<g.length&&g[i]===w[i]) i++; ok(g===w, "B2 every kind of block turns into the same program and back"+(g===w?"":" AT "+i+" GOT …"+g.slice(Math.max(0,i-80),i+120)+" WANT …"+w.slice(Math.max(0,i-80),i+120))); }
     const W=E.newWorld(5); E.step(W,back,null); E.step(W,back,"t:4,7"); ok(W.msg==="y 6" && W.speed===7 && W.vars["ק"]>=9, "E1 a tap with its place, text, speed and a while loop run in the engine ("+W.msg+")"); }
   // ציורים: drawing the player changes how the game draws it, and ticks the drawing task
@@ -218,8 +225,11 @@ function selftest(){
     aKind="player"; aGrid=null; renderArt(); aCol="#ff8a3d"; aTool="pen"; artAt(0); afterArt();
     ok(ART.player && ART.player[0]==="#ff8a3d", "A2 painting a cell changes the player's drawing");
     setView("blocks"); setTrack("easy"); goTask(1); ok($("#goals .goal.ok"), "A3 the 'draw your player' task ticks once the player is drawn"); delete ART.player; afterArt(); setView("blocks"); }
+  { loadWorld(KT.build("hard").at(-1).solution()); const R=ws.getTopBlocks(true).map(b=>b.getBoundingRectangle()); let hit=0;
+    for(let i=0;i<R.length;i++) for(let j=i+1;j<R.length;j++){ const a=R[i], b=R[j]; if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom) hit++; }
+    ok(hit===0, `L1 a loaded world's blocks never overlap (${hit} overlaps)`); }
   // D2 an open drawer never hides blocks: they slide aside while it is open, and come back when it closes
-  { ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(KT.build("easy")[3].solution()),ws); window._klFix();
+  { loadWorld(KT.build("easy")[3].solution()); window._klFix();
     const b=ws.getTopBlocks(true)[0], right=()=>b.getSvgRoot().getBoundingClientRect().right, tb=ws.getToolbox(), r0=right();
     tb.setSelectedItem(tb.getToolboxItems()[4]); window._klFix(); const fl=tb.getFlyout(), r1=right();
     tb.clearSelection(); window._klFix(); const r2=right();
@@ -230,7 +240,7 @@ function selftest(){
   $("#bitiBtn").click(); ok($("#hint").classList.contains("show"), "G3 Biti shows help");
   setTrack("hard"); ok(TASKS.length===10 && !$("#guide .how b"), "G4 the advanced track has 10 tasks and states only the task");
   setTrack("easy");
-  ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(KT.build("easy")[4].solution()),ws); compile();
+  loadWorld(KT.build("easy")[4].solution()); compile();
   goTask(4); restart(false); for(let i=0;i<900&&!DONE.has(5);i++){ inputQ=[KT.bot(S,i)].filter(Boolean); tick(); if(S.over||S.won) restart(false); }
   ok(DONE.has(5) && $("#goals .goal.ok"), "G5 playing the world on the screen ticks the task's goal");
   ok(!!$("#sScore").textContent.match(/\d/), "S1 the screen shows the score");
