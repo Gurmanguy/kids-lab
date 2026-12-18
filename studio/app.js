@@ -5,6 +5,29 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let TRACK=new URLSearchParams(location.search).get("track")==="hard"?"hard":"easy", TASKS=KT.build(TRACK), cur=0, DONE=new Set(), hintOn=false;
 // ---------- the workspace
 KB.install(Blockly);
+// "אם" and "חבר" grow and shrink with + / − buttons on the block itself (as MakeCode Arcade), instead of Blockly's gear and its window
+{ const IC=d=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><!--klpm--><circle cx='10' cy='10' r='8.6' fill='#ffffff' fill-opacity='.25' stroke='#ffffff' stroke-width='1.6'/><path d='${d}' stroke='#ffffff' stroke-width='2.3' stroke-linecap='round'/></svg>`);
+  const PLUS=IC("M10 5.6v8.8M5.6 10h8.8"), MINUS=IC("M5.6 10h8.8");
+  const state=b=>{ const s=b.saveExtraState&&b.saveExtraState(); return s?JSON.stringify(s):""; };
+  const change=(b,fn)=>{ if(b.isInFlyout||!b.workspace||b.workspace.isFlyout) return; const before=state(b); Blockly.Events.setGroup(true);
+    try{ fn(); const after=state(b); if(before!==after) Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE))(b,"mutation",null,before,after)); } finally{ Blockly.Events.setGroup(false); } };
+  const row=(b,canMinus,plus,minus,tp,tm)=>{ if(b.getInput("KLPM")) b.removeInput("KLPM"); const r=b.appendDummyInput("KLPM");
+    const p=new Blockly.FieldImage(PLUS,19,19,tp,()=>change(b,plus)); p.setTooltip(tp); r.appendField(p,"KLP");
+    if(canMinus){ const m=new Blockly.FieldImage(MINUS,19,19,tm,()=>change(b,minus)); m.setTooltip(tm); r.appendField(m,"KLM"); } };
+  const noGear=b=>{ try{ if(b.hasIcon(Blockly.icons.IconType.MUTATOR)) b.removeIcon(Blockly.icons.IconType.MUTATOR); }catch(e){} };
+  const IF=Blockly.Blocks.controls_if, ifInit=IF.init;
+  IF.init=function(){ ifInit.call(this); noGear(this); const b=this, up=b.updateShape_;
+    const keep=()=>{ const vc=[null], sc=[null]; for(let i=1;i<=b.elseifCount_;i++){ vc.push(b.getInput("IF"+i).connection.targetConnection); sc.push(b.getInput("DO"+i).connection.targetConnection); }
+      return [vc,sc,b.getInput("ELSE")?b.getInput("ELSE").connection.targetConnection:null]; };
+    b.updateShape_=function(){ up.call(b); row(b, b.elseifCount_+b.elseCount_>0,
+      ()=>{ const k=keep(); if(!b.elseCount_) b.elseCount_=1; else b.elseifCount_++; b.updateShape_(); b.reconnectChildBlocks_(...k); },
+      ()=>{ const k=keep(); if(b.elseifCount_) b.elseifCount_--; else b.elseCount_=0; b.updateShape_(); b.reconnectChildBlocks_(...k); },
+      "הוסף ״אחרת״ (ואז ״אחרת אם״)", "הסר את השורה שנוספה אחרונה"); };
+    b.updateShape_(); };
+  const TJ=Blockly.Blocks.text_join, tjInit=TJ.init;
+  TJ.init=function(){ tjInit.call(this); noGear(this); const b=this, up=b.updateShape_;
+    b.updateShape_=function(){ up.call(b); row(b, b.itemCount_>2, ()=>{ b.itemCount_++; b.updateShape_(); }, ()=>{ if(b.itemCount_>2){ b.itemCount_--; b.updateShape_(); } }, "הוסף עוד חלק", "הסר את החלק האחרון"); };
+    b.updateShape_(); }; }
 // the menus: only what a kid needs, in plain Hebrew
 Object.assign(Blockly.Msg,{   // the built-in blocks in the same plain Hebrew as ours
   CONTROLS_IF_MSG_IF:"אם",CONTROLS_IF_MSG_THEN:"אז",CONTROLS_IF_MSG_ELSE:"אחרת",CONTROLS_IF_MSG_ELSEIF:"אחרת אם",
@@ -211,6 +234,8 @@ function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=n
 function setTrack(t){ TRACK=t; TASKS=KT.build(t); DONE=new Set(); cur=Math.min(cur,TASKS.length-1); document.querySelectorAll("#trk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t)); renderGuide(); }
 $("#trk").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if(b&&b.dataset.t!==TRACK) setTrack(b.dataset.t); });
 $("#undoBtn").onclick=()=>ws.undo(false); $("#redoBtn").onclick=()=>ws.undo(true);
+// undo / redo look off when there is nothing to take back or bring back
+{ const st=()=>{ $("#undoBtn").disabled=!ws.getUndoStack().length; $("#redoBtn").disabled=!ws.getRedoStack().length; }; ws.addChangeListener(()=>setTimeout(st,0)); st(); }
 $("#zinBtn").onclick=()=>ws.zoomCenter(1); $("#zoutBtn").onclick=()=>ws.zoomCenter(-1);
 $("#tidyBtn").onclick=()=>ws.cleanUp(); $("#fitBtn").onclick=()=>ws.zoomToFit();
 // the dividers: the column of the game screen and the guide (240-560 px), and the categories (120-260 px)
@@ -226,6 +251,10 @@ $("#tidyBtn").onclick=()=>ws.cleanUp(); $("#fitBtn").onclick=()=>ws.zoomToFit();
   setTimeout(placeSplit2,200); addEventListener("resize",()=>setTimeout(placeSplit2,50)); }
 // our trash picture sits over Blockly's trash (which does the deleting): it opens up while a block is being dragged
 ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG) $("#trash").classList.toggle("drag",!!e.isStart); });
+{ const t=ws.trashcan; if(t){ const W=190, M=18;   // the open trash is 190 px wide (see .trash.drag); its whole area, and a little around it, deletes
+    t.getClientRect=()=>{ const r=$("#trash").getBoundingClientRect(); if(!r.width) return null; return new Blockly.utils.Rect(r.top-M, r.bottom+M, r.left-M, r.left+W+M); };
+    const en=t.onDragEnter.bind(t), ex=t.onDragExit.bind(t), dr=t.onDrop.bind(t);
+    t.onDragEnter=d=>{ en(d); $("#trash").classList.add("over"); }; t.onDragExit=d=>{ ex(d); $("#trash").classList.remove("over"); }; t.onDrop=d=>{ dr(d); $("#trash").classList.remove("over"); }; } }
 { const place=()=>{ const t=ws.trashcan; if(!t||!t.svgGroup) return; const r=t.svgGroup.getBoundingClientRect(), h=$("#bw").getBoundingClientRect(); if(!r.width) return;
     $("#trash").style.left=(r.left-h.left+r.width/2-26)+"px"; $("#trash").style.bottom=(h.bottom-r.bottom+r.height/2-26)+"px"; };
   setTimeout(place,300); addEventListener("resize",()=>setTimeout(place,100)); ws.addChangeListener(e=>{ if(e.type===Blockly.Events.VIEWPORT_CHANGE) place(); }); }
@@ -278,6 +307,12 @@ setTrack(TRACK); runIcon(); draw();
   mb.addEventListener("mouseenter",()=>clearTimeout(hideT));
   mb.onclick=e=>{ if(cur&&cur.showContextMenu) cur.showContextMenu(e); mb.classList.remove("show"); };
   ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG||e.type===Blockly.Events.VIEWPORT_CHANGE) mb.classList.remove("show"); }); }
+// the chosen block: its name and its options (שכפל, מחק) show in the bottom bar while it is chosen
+const chosen=()=>{ const s=Blockly.common.getSelected(); return s&&s.workspace===ws&&s.type&&!s.isDeadOrDying()&&!s.isInFlyout?s:null; };
+function selShow(){ const b=chosen(), bar=$("#selbar"); bar.hidden=!b; if(!b) return; $("#selName").textContent=b.toString(26).replace(/[‎‏]/g,""); $("#selDot").style.background=b.getColour(); }
+ws.addChangeListener(e=>{ if(e.type===Blockly.Events.SELECTED||e.type===Blockly.Events.BLOCK_DELETE||e.type===Blockly.Events.BLOCK_CHANGE) setTimeout(selShow,0); });
+$("#selDup").onclick=()=>{ const s=chosen(); if(!s) return; Blockly.Events.setGroup(true); const n=Blockly.clipboard.paste(s.toCopyData(),ws); Blockly.Events.setGroup(false); if(n){ n.select&&n.select(); settle(n); selShow(); } };
+$("#selDel").onclick=()=>{ const s=chosen(); if(!s) return; s.checkAndDelete(); Blockly.common.setSelected(null); selShow(); };
 function loadWorld(p){ ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(p),ws); ws.cleanUp(); ws.scrollCenter(); }
 // ---------- variables: a box with a name that keeps a number. The drawer says so in one line, offers a big "new variable"
 // button, then the three things a box can do, each with a short title; the box itself shows under the game screen, live.
@@ -420,6 +455,25 @@ function selftest(){
     A.getInputTargetBlock("DO").getNextBlock().nextConnection.connect(g.previousConnection); const o2=overlaps(); st(g); const a1=A.getRelativeToSurfaceXY();
     ok(o2===1 && overlaps()===0 && a1.x===a0.x && a1.y===a0.y, `O2 a stack that grows over its neighbour pushes the neighbour aside, and stays put (${o2} → ${overlaps()} overlaps)`);
     ws.clear(); }
+  // TR1 the whole trash a kid sees while dragging deletes: its delete area covers the open trash, words included
+  { const tr=$("#trash"); tr.style.transition="none"; tr.classList.add("drag"); const r=tr.getBoundingClientRect(); ws.recordDragTargets(); const pts=[[r.left+8,r.top+r.height/2],[r.left+r.width/2,r.top+r.height/2],[r.right-8,r.top+r.height/2]];
+    const got=pts.map(([x,y])=>ws.getDragTarget({clientX:x,clientY:y})===ws.trashcan); tr.classList.remove("drag"); tr.style.transition="";
+    ok(r.width>150 && got.every(Boolean), `TR1 dropping anywhere on the open trash deletes (${got.join(",")})`); }
+  // M1-M2 "אם" and "חבר" grow and shrink with + / − on the block (no gear window): + adds אחרת, then אחרת אם; − takes the last off; blocks inside stay
+  { ws.clear(); const ap=j=>Blockly.serialization.blocks.append(j,ws), F=(b,n)=>b.getField(n), click=f=>f&&f.clickHandler&&f.clickHandler(f);
+    const b=ap({type:"controls_if",inputs:{DO0:{block:{type:"game_win"}}}}); const gear=b.getIcons?b.getIcons().some(i=>i.getType&&String(i.getType())==="mutator"):true;
+    click(F(b,"KLP")); const s1=!!b.getInput("ELSE"); b.getInput("ELSE")&&b.getInput("ELSE").connection.connect(ap({type:"game_over"}).previousConnection);
+    click(F(b,"KLP")); const s2=!!b.getInput("IF1")&&b.getInputTargetBlock("ELSE")&&b.getInputTargetBlock("ELSE").type==="game_over";
+    click(F(b,"KLM")); const s3=!b.getInput("IF1")&&!!b.getInput("ELSE")&&b.getInputTargetBlock("ELSE")&&b.getInputTargetBlock("DO0").type==="game_win";
+    ok(!gear && s1 && s2 && s3, `M1 "אם" has + / − instead of a gear window (gear:${gear}, +:${s1}, +:${s2}, −:${s3})`);
+    const j=ap({type:"text_join"}); click(F(j,"KLP")); const t3=!!j.getInput("ADD2"); click(F(j,"KLM")); const t2=!j.getInput("ADD2")&&!!j.getInput("ADD1");
+    ok(t3 && t2 && !F(j,"KLM"), `M2 "חבר" adds a slot with + and removes it with −, never fewer than two (${t3},${t2})`); ws.clear(); }
+  // X1 a chosen block shows its name and options in the bar; שכפל makes a copy in a free place, מחק removes it, and the bar goes
+  { loadWorld(KT.build("easy")[4].solution()); const b=ws.getTopBlocks(true)[0].getInputTargetBlock("DO"); Blockly.common.setSelected(b); selShow(); const shown=!$("#selbar").hidden&&$("#selName").textContent.includes("רקע");
+    const n0=ws.getAllBlocks(false).length; $("#selDup").click(); const n1=ws.getAllBlocks(false).length; Blockly.renderManagement.triggerQueuedRenders(ws);
+    const R=ws.getTopBlocks(false).map(x=>x.getBoundingRectangle()); let h=0; for(let i=0;i<R.length;i++) for(let j=i+1;j<R.length;j++){ const p=R[i],q=R[j]; if(p.left<q.right&&q.left<p.right&&p.top<q.bottom&&q.top<p.bottom) h++; }
+    $("#selDel").click(); const n2=ws.getAllBlocks(false).length; Blockly.common.setSelected(null); selShow();
+    ok(shown && n1>n0 && h===0 && n2<n1 && $("#selbar").hidden, `X1 a chosen block's options show in the bar: duplicate (${n0}→${n1}, ${h} overlaps), delete (→${n2}), then the bar hides`); ws.clear(); }
   // V1-V3 the variables drawer says what a box is, offers a big button on the right side, then the three things a box can do
   { ws.clear(); lastVar=null; const tb=ws.getToolbox(), it=tb.getToolboxItems().find(i=>i.getName&&i.getName()==="משתנים"); tb.setSelectedItem(it); const fl=tb.getFlyout();
     const btn=(fl.buttons_||[]).find(b=>!b.isLabel()), W=fl.getWidth()/fl.getWorkspace().scale, labels=(fl.buttons_||[]).filter(b=>b.isLabel()).map(b=>b.getButtonText()).join(" ");

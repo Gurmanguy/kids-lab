@@ -23,6 +23,22 @@ button{font-family:inherit}
 .wn svg{width:15px;height:15px;fill:none;stroke:#6a4cff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.wn span{font:700 12.5px var(--fb);color:#6a4cff;white-space:nowrap}
 .wn input{height:26px;width:180px;border:0;background:#fff;border-radius:6px;padding:0 8px;font:500 14px var(--fb);color:var(--ink);outline:none}
 .hintx{font-size:11.5px;color:var(--muted)}
+/* the chosen block's options, in the bar (as its menu has them) */
+.selbar{display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 10px;border-radius:10px;background:#f4f2ff;border:1px solid #e4e0fb;animation:selin .16s ease-out}
+.selbar[hidden]{display:none}@keyframes selin{from{opacity:0;transform:translateY(4px)}}
+.sdot{width:10px;height:10px;border-radius:3px;flex:none}.sname{font:500 12.5px var(--fb);color:var(--ink);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-inline-end:4px}
+.selbar .tb2{height:26px;padding:0 9px}
+/* every button in the bottom bar has its own color: undo orange, redo blue, duplicate purple, delete red */
+.bb .tb2{font-weight:600;transition:background .15s,color .15s,border-color .15s,opacity .15s}
+#undoBtn{background:#fff4e0;border-color:#ffd9a3;color:#c26a00}#undoBtn:hover{background:#f59e0b;border-color:#f59e0b;color:#fff}
+#redoBtn{background:#e8f4ff;border-color:#b9dcfb;color:#1673b8}#redoBtn:hover{background:#2f80ed;border-color:#2f80ed;color:#fff}
+#selDup{background:#efeaff;border-color:#d6ccff;color:#5b3df5}#selDup:hover{background:#6a4cff;border-color:#6a4cff;color:#fff}
+#selDel{background:#ffecef;border-color:#f6c6cf;color:#d43a4f}#selDel:hover{background:#e0435b;border-color:#e0435b;color:#fff}
+.bb .tb2:disabled{opacity:.4;cursor:default;pointer-events:none}
+/* the block menu (right click, or the ⋯ button): roomy, rounded, never a scrollbar for two lines */
+.blocklyWidgetDiv .blocklyMenu{overflow:visible!important;max-height:none!important;border-radius:11px!important;padding:5px!important;border:1px solid var(--line)!important;box-shadow:0 10px 28px rgba(20,16,60,.18)!important;min-width:150px}
+.blocklyWidgetDiv .blocklyMenuItem{border-radius:7px;padding:7px 14px!important;font:500 13.5px var(--fb)!important;color:var(--ink)!important;cursor:pointer}
+.blocklyWidgetDiv .blocklyMenuItemHighlight{background:#f1eeff!important}
 .grp{display:flex;gap:4px}.tb2{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:5px;font:500 12.5px var(--fb);color:var(--ink);cursor:pointer}.tb2:hover{background:#f4f2ff}
 .tb2 svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* the trash: our own picture over Blockly's (which still does the deleting), it grows and says what it does while a block is dragged */
@@ -30,6 +46,8 @@ button{font-family:inherit}
 .trash{position:absolute;z-index:4;left:22px;bottom:30px;width:52px;height:52px;border-radius:16px;background:#fff;border:1.5px solid var(--line);box-shadow:0 4px 12px rgba(31,27,69,.1);display:flex;align-items:center;justify-content:center;gap:8px;pointer-events:none;transition:all .18s cubic-bezier(.2,.8,.3,1);color:#8d89b0}
 .trash svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}.trash span{display:none;font:700 13px var(--fb);white-space:nowrap}
 .trash.drag{width:190px;background:#fff1f3;border-color:#f3b5c0;color:#d43a4f}.trash.drag span{display:inline}
+.trash.drag.over{background:#e0435b;border-color:#e0435b;color:#fff;transform:scale(1.06);box-shadow:0 8px 22px rgba(224,67,91,.35)}
+#bw image[href*="klpm"]{cursor:pointer;transition:opacity .12s}#bw image[href*="klpm"]:hover{opacity:.75}
 .bb .sp{flex:1}.ib{width:32px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ib:hover{background:#f1f0fa}.ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .main{flex:1;display:flex;min-height:0}
 /* the left column (right in Hebrew): the game screen and the guide */
@@ -222,6 +240,10 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 <footer class="bb">
   <label class="wn" for="wname"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg><span>שם העולם</span><input id="wname" value="העולם שלי" maxlength="20"></label>
   <span class="hintx">השם מופיע גם על המסך</span>
+  <span class="sp"></span>
+  <span class="selbar" id="selbar" hidden aria-live="polite"><span class="sdot" id="selDot"></span><span class="sname" id="selName"></span>
+    <button type="button" class="tb2" id="selDup" title="שכפל את הבלוק (Ctrl+C, Ctrl+V)"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>שכפל</span></button>
+    <button type="button" class="tb2 del" id="selDel" title="מחק את הבלוק (Delete)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span>מחק</span></button></span>
   <span class="sp"></span>
   <span class="grp"><button type="button" class="tb2" id="undoBtn" title="בטל את הפעולה האחרונה"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>בטל</span></button>
   <button type="button" class="tb2" id="redoBtn" title="בצע שוב"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span>בצע שוב</span></button></span>
