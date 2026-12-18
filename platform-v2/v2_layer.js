@@ -8,17 +8,21 @@
 const V1S=SNAKE_LEVELS.slice();   // the 1.0 missions, reused as the base of the steps
 let TRACK=(typeof location!=="undefined" && new URLSearchParams(location.search).get("track")==="hard") ? "hard" : "easy";
 let OBS_N=6;
-SNAKE_T.length_at.ns=[4,5,8,10];   // 2.0: a short length, so a kid reaches it before winning at 5 points                       // the step that teaches obstacles (their look before / in / after it)
+SNAKE_T.length_at.ns=[4,5,8,10];
+// 2.0: the snake is steered by swiping (on the screen and on the board), so the event is "מחליקים"
+for(const d of ["up","down","left","right"]){ const t=SNAKE_T["press_"+d]; t.he=t.he.replace("לוחצים","מחליקים"); t.code=`swiped == "${d}"`; }
+SNAKE_PH.find(p=>p.id==="press").he="כשמחליקים";   // 2.0: a short length, so a kid reaches it before winning at 5 points                       // the step that teaches obstacles (their look before / in / after it)
 const ALL_WHEN=Object.keys(SNAKE_T).filter(k=>!SNAKE_T[k].learned), ALL_DO=Object.keys(SNAKE_A);
 function buildSnakeSteps(track){
   const H=track==="hard", steps=[], sol={};
   // each spec: lesson, base mission (1.0), title, how (the instruction), change (from the last step's rules), and overrides
   const S=[
     {ls:0, base:1, title:"המשחק שלי", learn:[["פירוק בעיה",1]], how:"תן שם למשחק, ובחר זירה, צבע לנחש ואוכל. רואים הכול מיד על המסך.", change:r=>r},
-    {ls:1, base:2, title:"למעלה!", learn:[["אירועים",1]], how:"גרור ״לוחצים ↑״ אל ״כשלוחצים״, ולתוכו ״פנה ↑״. לחץ ״הרץ״ ואז ↑ במקלדת.", change:r=>[...r,R("press_up","turn_up")],
-      goals:[{t:"הנחש פונה למעלה",press:"up",test:ST=>ST.dirs.has("up")}], intro:"הנחש זז רק ימינה. בנה כלל: כשלוחצים ↑, הנחש פונה למעלה."},
-    {ls:1, base:3, title:"כל הכיוונים", learn:[["אירועים",1],["קואורדינטות",1]], how:"בנה עוד שלושה כללים: ״לוחצים ↓״ עם ״פנה ↓״, ״לוחצים ←״ עם ״פנה ←״, ״לוחצים →״ עם ״פנה →״.",
-      change:r=>[...r,R("press_down","turn_down"),R("press_left","turn_left"),R("press_right","turn_right")]},
+    {ls:1, base:3, title:"תנועה", learn:[["אירועים",1],["קואורדינטות",1]], how:"ב״כשמחליקים״ בנה ארבעה כללים: ״מחליקים ↑״ עם ״פנה ↑״, וכך גם ↓, ← ו־→. ואז הרץ והחלק על הלוח.",
+      change:r=>[...r,R("press_up","turn_up"),R("press_down","turn_down"),R("press_left","turn_left"),R("press_right","turn_right")],
+      goals:[{t:"הנחש פונה למעלה",press:"up",test:ST=>ST.dirs.has("up")},{t:"הנחש זז לכל הכיוונים",test:ST=>ST.dirs.size===4}],
+      intro:"הנחש זז רק ימינה. בנה כללים: כשמחליקים לכיוון, הנחש פונה אליו.", hint:"לכל כיוון כלל: ״מחליקים ↑״ עם ״פנה ↑״. ארבעה כללים, ארבעה כיוונים.",
+      concept:"אירוע הוא משהו שקורה, כמו החלקה. כלל אומר: כאשר האירוע קורה, אז עושים פעולה.", win:"הנחש שלך זז לכל כיוון! בנית ארבעה כללים של אירועים.", predict:null, nudges:[]},
     {ls:2, base:4, title:"אוכלים", learn:[["התנגשויות",1]], how:"גרור ״הראש נוגע באוכל״ אל ״כשנוגעים״, ולתוכו ״אוכל חדש״. עכשיו תאכל!", change:r=>[...r,R("touch_food","food_new")],
       goals:[{t:"האוכל קופץ למקום חדש",test:ST=>ST.foodMoved>=1}], intro:"הנחש עובר דרך האוכל. בנה כלל: כשהראש נוגע באוכל, מופיע אוכל חדש.", predict:null, nudges:[],
       hint:"״הראש נוגע באוכל״ אל ״כשנוגעים״, ולתוכו ״אוכל חדש״.", concept:"התנגשות: בכל צעד המשחק בודק אם הראש נמצא על האוכל. זה אירוע.", win:"האוכל קופץ! בנית אירוע של נגיעה."},
@@ -74,8 +78,8 @@ function buildSnakeSteps(track){
 function applyTrack(t){
   TRACK=t; const b=buildSnakeSteps(t), P0=PROJECTS.snake;
   P0.LEVELS=b.steps; P0.SOL=b.sol; P0.STAGES=b.stages; P0.sess=null;
-  P0.journey=()=>[["brush","שם, זירה, צבע"],["press-up","חצים ותנועה"],["touch-food","אוכל, נקודות, ניצחון"],["touch-body","גוף ומכשולים"],[t==="hard"?"food-dir-right":"win",t==="hard"?"מוח שמשחק לבד":"המשחק מוכן ונשלח"]];
-  P0.memFrom= t==="hard" ? {"x":2,"y":2,"נקודות":5,"מהירות":7,"אורך":8} : {"x":2,"y":2,"נקודות":5,"אורך":7,"מהירות":7};
+  P0.journey=()=>[["brush","שם, זירה, צבע"],["press-up","החלקה ותנועה"],["touch-food","אוכל, נקודות, ניצחון"],["touch-body","גוף ומכשולים"],[t==="hard"?"food-dir-right":"win",t==="hard"?"מוח שמשחק לבד":"המשחק מוכן ונשלח"]];
+  P0.memFrom= t==="hard" ? {"x":2,"y":2,"נקודות":4,"מהירות":6,"אורך":7} : {"x":2,"y":2,"נקודות":4,"אורך":6,"מהירות":6};
   if(P && P.key==="snake"){ LEVELS=P0.LEVELS; SOL=P0.SOL; STAGES=P0.STAGES; resetSession(); }
 }
 // 2.0 stats: the length when a message showed, and wins of a snake that plays by itself
@@ -96,9 +100,9 @@ function renderTut(){
   if(P.key!=="snake"){ $("#tut").hidden=true; return; }
   const lv=LV, N=LEVELS.length;
   $("#tut").hidden=false;
-  $("#tut").innerHTML=`<div class="tnav"><button type="button" class="tbtn" id="tPrev" ${lv.n<=1?"disabled":""} aria-label="השלב הקודם">›</button>
+  $("#tut").innerHTML=`<div class="tnav"><button type="button" class="tbtn" id="tPrev" ${lv.n<=1?"disabled":""} aria-label="השלב הקודם"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="tdots">${LEVELS.map(l=>`<button type="button" class="tdot ${l===lv?"now":""} ${DONE.has(l.n)?"done":""}" data-tstep="${l.n}" title="${esc(l.title)}">${l===lv?l.n:""}</button>`).join("")}</div>
-    <button type="button" class="tbtn" id="tNext" ${lv.n>=N?"disabled":""} aria-label="השלב הבא">‹</button></div>
+    <button type="button" class="tbtn" id="tNext" ${lv.n>=N?"disabled":""} aria-label="השלב הבא"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
     <div class="tmeta">${esc(STAGES[lv.st].name)} · שלב ${lv.n} מתוך ${N}${lv.hard?' · <span class="thard">מתקדם</span>':""}</div>
     <h3 class="ttitle">${esc(lv.title)}</h3>${lv.learn?`<div class="tlearn">לומדים: ${lv.learn.map(([c,l])=>`<span class="tlv l${l}">${esc(c)} · רמה ${l}</span>`).join("")}</div>`:""}<p class="thow">${tutHTML(lv.how||lv.intro)}</p>${lv.mode==="design"?"":tutExample(lv)}`;
   $("#tPrev").onclick=()=>openLevel(LEVELS[lv.n-2]); $("#tNext").onclick=()=>openLevel(LEVELS[lv.n],false,"next");
@@ -119,12 +123,22 @@ const _renderGoals=renderGoals; renderGoals=function(){ const had=DONE.has(LV.n)
 const _showHome=showHome; showHome=function(p){ const r=_showHome(p); const t=$("#tracks"); t.hidden=P.key!=="snake"; t.querySelectorAll("[data-track]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.track===TRACK)); return r; };
 
 /* ---------- the game screen floats over the page, like a handheld: drag it by its top, fold it small */
-{ const card=document.querySelector("main.shell > aside > section.card"), left=card.parentNode, right=document.querySelector("#goal").closest("aside");
+{ const shell=document.querySelector("main.shell"), card=document.querySelector("main.shell > aside > section.card"), left=card.parentNode, right=$("#goal").closest("aside"), build=shell.querySelector("section.build");
   card.classList.add("floatgame"); document.body.appendChild(card);
   const bar=document.createElement("div"); bar.className="fbar"; bar.innerHTML=`<span class="fgrip" aria-hidden="true">⋮⋮</span><b>המשחק שלי</b><button type="button" class="fmin" id="fMin" aria-label="הקטן">–</button>`; card.prepend(bar);
-  const bubble=$("#bubble"); $("#goal").after(bubble); left.remove(); document.querySelector("main.shell").classList.add("v2shell");
   $("#fMin").onclick=()=>{ card.classList.toggle("folded"); $("#fMin").textContent=card.classList.contains("folded")?"+":"–"; };
   let drag=null; bar.addEventListener("pointerdown",e=>{ if(e.target.closest("button")) return; const r=card.getBoundingClientRect(); drag={dx:e.clientX-r.left, dy:e.clientY-r.top}; bar.setPointerCapture(e.pointerId); });
   bar.addEventListener("pointermove",e=>{ if(!drag) return; const x=Math.max(0,Math.min(innerWidth-120,e.clientX-drag.dx)), y=Math.max(0,Math.min(innerHeight-40,e.clientY-drag.dy)); Object.assign(card.style,{left:x+"px",top:y+"px",right:"auto",bottom:"auto"}); });
-  bar.addEventListener("pointerup",()=>{ drag=null; }); }
+  bar.addEventListener("pointerup",()=>{ drag=null; });
+  const guide=document.createElement("aside"); guide.className="v2sec v2guide"; guide.append($("#goal"), $("#tut"), $("#bubble"));
+  const acts=document.createElement("aside"); acts.className="v2sec v2acts"; acts.append($("#toolbox"));
+  build.classList.add("v2sec","v2build"); left.remove(); right.remove(); shell.append(guide, acts, build); shell.classList.add("v2shell");
+  // the slim top bar: name, the step's place, progress, the games and the buttons that were on the rail
+  const top=document.createElement("header"); top.className="v2top";
+  top.innerHTML=`<span class="v2logo">${document.querySelector(".rlogo").innerHTML}</span><b class="v2name">סדנת הבונים</b><span class="v2where" id="v2where"></span>
+    <span class="v2prog" title="שלבים שהושלמו"><span class="v2tube"><i id="v2fill"></i></span><span dir="ltr" id="v2n">0/0</span></span><span class="v2sp"></span>`;
+  top.append(document.querySelector("#rail .rbtns")); document.body.prepend(top); $("#rail").classList.add("v2hidden"); }
+const _renderRail=renderRail; renderRail=function(){ const r=_renderRail(); const N=LEVELS.length; if($("#v2n")){ $("#v2n").textContent=`${DONE.size}/${N}`; $("#v2fill").style.width=(DONE.size/N*100)+"%";
+  $("#v2where").textContent = LV ? `${P.he} · ${STAGES[LV.st].name}${P.key==="snake"?" · "+(TRACK==="hard"?"מסלול מתקדם":"מסלול רגיל"):""}` : ""; } return r; };
 document.title="סדנת הבונים 2.0";
+{ const rc=PROJECTS.snake.renderControls; PROJECTS.snake.renderControls=()=>{ rc(); $("#ctlTxt").textContent="שולטים בנחש בהחלקה על הלוח, או בחצים במקלדת"; }; }
