@@ -25,14 +25,24 @@ for k in ARENAS:
     im = img(art["bg"][k]).convert("RGB").quantize(colors=256, method=Image.MEDIANCUT)
     pal = im.getpalette()[:768]; pal += [0] * (768 - len(pal))
     arr(f"BG_{k}_PAL", "uint16_t", [c565(pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2]) for i in range(256)])
-    arr(f"BG_{k}_PX", "uint8_t", list(im.get_flattened_data()))
+    # rows of runs (count, color): about a seventh of the raw size; the screen unpacks one world when it needs it
+    px = list(im.get_flattened_data()); rle = []; rows = []
+    for y in range(440):
+        rows.append(len(rle)); row = px[y * 800:(y + 1) * 800]; x = 0
+        while x < 800:
+            n = 1
+            while x + n < 800 and n < 255 and row[x + n] == row[x]: n += 1
+            rle += [n, row[x]]; x += n
+    rows.append(len(rle))
+    arr(f"BG_{k}_RLE", "uint8_t", rle); arr(f"BG_{k}_ROW", "uint32_t", rows)
 def spr(name, o):
     im = img(o); px = list(im.get_flattened_data())
     arr(name + "_C", "uint16_t", [c565(r, g, b) for r, g, b, a in px]); arr(name + "_A", "uint8_t", [a for r, g, b, a in px])
 for k in ARENAS: spr(f"OBS_{k}", art["obs"][k])
 FOODS = ["apple", "cherry", "diamond"]
 for f in FOODS: spr(f"FOOD_{f}", art["food"][f])
-out.append("static const ArtBg ART_BG[4] = {" + ",".join(f"{{BG_{k}_PAL, BG_{k}_PX}}" for k in ARENAS) + "};")
+out.append("struct ArtRle800 { const uint16_t *pal; const uint8_t *rle; const uint32_t *row; };")
+out.append("static const ArtRle800 ART_BG[4] = {" + ",".join(f"{{BG_{k}_PAL, BG_{k}_RLE, BG_{k}_ROW}}" for k in ARENAS) + "};   // 800x440, rows of runs")
 out.append("static const ArtSpr ART_OBS[4] = {" + ",".join(f"{{OBS_{k}_C, OBS_{k}_A}}" for k in ARENAS) + "};")
 out.append("static const ArtSpr ART_FOOD[3] = {" + ",".join(f"{{FOOD_{f}_C, FOOD_{f}_A}}" for f in FOODS) + "};")
 if PREVIEW:

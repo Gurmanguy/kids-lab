@@ -22,7 +22,7 @@ const theme=Blockly.Theme.defineTheme("kl",{base:Blockly.Themes.Classic,
 // a free workspace: it can always scroll a screen beyond its blocks (so blocks can slide out from under an open drawer)
 class KLMetrics extends Blockly.MetricsManager{ getScrollMetrics(wc,v,c){ const m=super.getScrollMetrics(wc,v,c), pad=700/(wc?this.workspace_.scale:1); return {top:m.top-pad,left:m.left-pad,width:m.width+2*pad,height:m.height+2*pad}; } }
 Blockly.registry.register(Blockly.registry.Type.METRICS_MANAGER,"klMetrics",KLMetrics,true);
-const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},toolbox:KB.TOOLBOX,rtl:true,renderer:"zelos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
+const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},media:"vendor/media/",toolbox:KB.TOOLBOX,rtl:true,renderer:"zelos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
   grid:{spacing:22,length:2,colour:"#dddbea",snap:false},zoom:{controls:false,wheel:true,startScale:.9,maxScale:2,minScale:.4,scaleSpeed:1.12},
   move:{scrollbars:true,drag:true,wheel:false},toolboxPosition:"start"});
 // the drawer closes as soon as a block leaves it (the kid sees the workspace at once)

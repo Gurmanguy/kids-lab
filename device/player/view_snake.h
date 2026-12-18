@@ -47,9 +47,18 @@ static inline uint16_t blend565(uint16_t d, uint16_t s, uint8_t a) {
   uint32_t r = ((xs * a5 + xd * (32 - a5)) >> 5) & 0x07E0F81Fu; return (uint16_t)(r | (r >> 16));
 }
 // t = 40: full size; t = 10: the menu's mini picture (every 4th pixel)
+// the world's background, unpacked once from its rows of runs into the big memory (800 x 440 color numbers)
+static uint8_t *bgPx[4] = {nullptr, nullptr, nullptr, nullptr};
+static const uint8_t *snakeBg(int arena) {
+  arena &= 3; if (bgPx[arena]) return bgPx[arena];
+  uint8_t *p = (uint8_t *)ps_malloc(800 * 440); if (!p) return nullptr; const ArtRle800 &A = ART_BG[arena];
+  for (int y = 0; y < 440; y++) { const uint8_t *r = A.rle + A.row[y], *e = A.rle + A.row[y + 1]; uint8_t *d = p + y * 800; int x = 0;
+    for (; r < e && x < 800; r += 2) { int n = std::min((int)r[0], 800 - x); memset(d + x, r[1], n); x += n; } }
+  return bgPx[arena] = p;
+}
 static void tileBg(uint16_t *b, int bw, int bh, int ox, int oy, int t, int x, int y, int arena) {
-  const ArtBg &A = ART_BG[arena & 3]; int st = 40 / t;
-  for (int j = 0; j < t; j++) { int Y = oy + j; if (Y < 0 || Y >= bh) continue; const uint8_t *row = A.px + (y * 40 + j * st + st / 2) * 800 + x * 40 + st / 2;
+  const ArtRle800 &A = ART_BG[arena & 3]; const uint8_t *px = snakeBg(arena); if (!px) return; int st = 40 / t;
+  for (int j = 0; j < t; j++) { int Y = oy + j; if (Y < 0 || Y >= bh) continue; const uint8_t *row = px + (y * 40 + j * st + st / 2) * 800 + x * 40 + st / 2;
     for (int i = 0; i < t; i++) { int X = ox + i; if (X >= 0 && X < bw) b[Y * bw + X] = A.pal[row[i * st]]; } }
 }
 static void blitArt(uint16_t *b, int bw, int bh, int ox, int oy, int t, const ArtSpr &S) {
