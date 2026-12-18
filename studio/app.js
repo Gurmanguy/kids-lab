@@ -27,11 +27,14 @@ function compile(){ prog=KB.toProgram(ws); if(running||everRan) restart(running)
 // ---------- the game screen
 const cv=$("#cv"), cx=cv.getContext("2d"), TS=24;   // 20 x 11 tiles of 24 px on a 480 x 264 canvas
 let ART={}, S=E.newWorld(2026), ST=KT.newStats(), running=false, everRan=false, timer=0, inputQ=[], seed=2026;
-const BGS={jungle:["#1f5e3a","#246b42"],desert:["#e3bd78","#dcb26a"],night:["#15123a","#1b1747"],sea:["#0b5b8c","#0d6699"]};
+// the drawings of 1.0 (KLArt), turned into pictures once: each world's background, its obstacle, the foods
+const AR=window.KLArt, IMG={}; const svgImg=(svg,w,h)=>{ const im=new Image(); im.onload=()=>draw(); im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w*4}" height="${h*4}">${svg}</svg>`); return im; };
+for(const k of Object.keys(AR.ARENAS)){ IMG["bg_"+k]=svgImg(AR.arenaSVG(k),200,110); IMG["obs_"+k]=svgImg(AR.obstacleSVG(k,0,0),10,10); }
+IMG.food=svgImg(`<g transform="translate(1 1) scale(.25)">${AR.FOODS.apple}</g>`,10,10);
+const SNAKE=AR.COLORS.cyan;
 let cvx=null;
 function draw(){
-  const [a,b]=BGS[S.bg]||BGS.jungle; for(let y=0;y<E.H;y++) for(let x=0;x<E.W;x++){ cx.fillStyle=(x+y)%2?a:b; cx.fillRect(x*TS,y*TS,TS,TS); }
-  if(S.bg==="night"){ cx.fillStyle="rgba(255,255,255,.6)"; for(let i=0;i<30;i++) cx.fillRect((i*97)%480,(i*53)%264,2,2); }
+  const bg=IMG["bg_"+(AR.ARENAS[S.bg]?S.bg:"jungle")]; if(bg.complete&&bg.naturalWidth) cx.drawImage(bg,0,0,480,264); else { cx.fillStyle=AR.ARENAS.jungle.a; cx.fillRect(0,0,480,264); }
   drawSprites(cx);
   $("#sScore").textContent=S.score; $("#dTitle").textContent=$("#wname").value||"העולם שלי"; $("#sLives").textContent="♥".repeat(Math.min(S.lives,6))||"♡";
   $("#ov").classList.toggle("show",S.over||S.won); $("#ov").textContent=S.won?"ניצחת!":S.over?"סוף המשחק":"";
@@ -39,12 +42,12 @@ function draw(){
 function drawSprites(cx){
   const rr=(x,y,w,h,r,c)=>{ cx.fillStyle=c; cx.beginPath(); cx.roundRect(x,y,w,h,r); cx.fill(); };
   for(const s of S.sprites){ const X=s.x*TS, Y=s.y*TS;
-    for(const [tx,ty] of s.trail) rr(tx*TS+3,ty*TS+3,TS-6,TS-6,7,"#5fe0a0");
+    for(const [tx,ty] of s.trail) rr(tx*TS+1.7,ty*TS+1.7,TS-3.4,TS-3.4,7,SNAKE);   // the body, as 1.0's snake
     if(ART[s.kind]){ drawArt(cx,ART[s.kind],X,Y,2); continue; }
-    if(s.kind==="player"){ rr(X+1,Y+1,TS-2,TS-2,8,"#2bd17e"); const [dx,dy]=E.DIRS[s.dir]; cx.fillStyle="#fff";
-      for(const k of [-1,1]){ const ex=X+TS/2+dx*4+(dy?k*5:0), ey=Y+TS/2+dy*4+(dx?k*5:0); cx.beginPath(); cx.arc(ex,ey,3.4,0,7); cx.fill(); cx.fillStyle="#1d1b3a"; cx.beginPath(); cx.arc(ex+dx*1.2,ey+dy*1.2,1.7,0,7); cx.fill(); cx.fillStyle="#fff"; } }
-    else if(s.kind==="food"){ cx.fillStyle="#ff4d5e"; cx.beginPath(); cx.arc(X+12,Y+13,8,0,7); cx.fill(); cx.fillStyle="#3fae5a"; cx.fillRect(X+11,Y+2,3,5); }
-    else if(s.kind==="wall"){ rr(X+2,Y+3,TS-4,TS-5,6,"#8d93a6"); rr(X+5,Y+5,8,5,3,"#b4b9c8"); }
+    if(s.kind==="player"){ rr(X+1.7,Y+1.7,TS-3.4,TS-3.4,7,SNAKE); const [dx,dy]=E.DIRS[s.dir]; cx.fillStyle="#fff";   // 1.0's snake head
+      for(const k of [-1,1]){ const ex=X+TS/2+dx*TS*.15+(dy?k*TS*.18:0), ey=Y+TS/2+dy*TS*.15+(dx?k*TS*.18:0); cx.beginPath(); cx.arc(ex,ey,TS*.13,0,7); cx.fill(); cx.fillStyle="#1d1b3a"; cx.beginPath(); cx.arc(ex+dx*1.4,ey+dy*1.4,TS*.06,0,7); cx.fill(); cx.fillStyle="#fff"; } }
+    else if(s.kind==="food"){ if(IMG.food.complete) cx.drawImage(IMG.food,X,Y,TS,TS); }
+    else if(s.kind==="wall"){ const im=IMG["obs_"+(AR.ARENAS[S.bg]?S.bg:"jungle")]; if(im.complete) cx.drawImage(im,X,Y,TS,TS); }
     else if(s.kind==="enemy"){ cx.fillStyle="#9b59d0"; cx.beginPath(); cx.arc(X+12,Y+11,9,Math.PI,0); cx.lineTo(X+21,Y+21); cx.lineTo(X+3,Y+21); cx.fill(); cx.fillStyle="#fff"; cx.fillRect(X+7,Y+9,3,4); cx.fillRect(X+14,Y+9,3,4); }
     else if(s.kind==="coin"){ cx.fillStyle="#ffd84d"; cx.beginPath(); cx.arc(X+12,Y+12,8,0,7); cx.fill(); cx.strokeStyle="#b07800"; cx.lineWidth=2; cx.stroke(); } }
 }
@@ -168,7 +171,7 @@ function selftest(){
     ok(run()===run(), "D1 the engine is deterministic: the same game twice gives the same states"); }
   // every block turns into the engine's program and back the same way (a program that uses every kind of block)
   { const N=v=>({op:"num",v}), all={handlers:[
-      {id:"a",ev:"start",body:[{op:"bg",name:"sea"},{op:"create",kind:"player",x:N(1),y:N(2)},{op:"createRand",kind:"coin"},{op:"speed",n:N(7)},{op:"setVar",name:"ק",v:{op:"rand",a:N(1),b:N(6)}},
+      {id:"a",ev:"start",body:[{op:"bg",name:"space"},{op:"create",kind:"player",x:N(1),y:N(2)},{op:"createRand",kind:"coin"},{op:"speed",n:N(7)},{op:"setVar",name:"ק",v:{op:"rand",a:N(1),b:N(6)}},
         {op:"while",until:true,cond:{op:"cmp",o:">=",a:{op:"var",name:"ק"},b:N(9)},body:[{op:"changeVar",name:"ק",v:{op:"arith",o:"%",a:N(7),b:N(4)}}]},{op:"repeat",n:N(2),body:[{op:"createRand",kind:"wall"}]}]},
       {id:"b",ev:"tap",body:[{op:"setXY",sel:"player",x:{op:"tapX"},y:{op:"tapY"}},{op:"changeXY",sel:"player",axis:"y",n:N(-1)},{op:"say",v:{op:"join",a:{op:"text",v:"y "},b:{op:"posY",sel:"player"}}}]},
       {id:"c",ev:"swipe",body:[{op:"dir",sel:"player",dir:"swipe"}]},
