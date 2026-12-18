@@ -100,7 +100,13 @@ const hex565=c=>{ if(c===0xF81F) return null; const r=(c>>11)&31, g=(c>>5)&63, b
 function unpackArt(b64){ const s=atob(b64), a=[]; for(let i=0;i<144;i++) a.push(hex565(s.charCodeAt(i*2)|(s.charCodeAt(i*2+1)<<8))); return a; }
 const KIND_HE={player:"השחקן",food:"האוכל",wall:"המכשול",enemy:"האויב",coin:"המטבע"};
 // a cell drawn on the screen: the drawing here follows at once
-LK.L.onMsg=m=>{ if(m.t!=="art"||m.id!==worldFile().id) return; const a=ART[m.kind]||defaultArt(m.kind); a[m.i]=hex565(m.c); ART[m.kind]=a;
+LK.L.onMsg=m=>{
+  // play on the screen counts for the goals too: what it reports is added to what the studio has seen
+  if(m.t==="play"&&m.id===worldFile().id){ const D=["up","down","left","right"], K=["player","food","wall","enemy","coin"];
+    ST.moves=Math.max(ST.moves,m.moves); D.forEach((d,i)=>{ if(m.dirs&(1<<i)) ST.dirs.add(d); }); ST.maxScore=Math.max(ST.maxScore,m.maxScore); ST.maxTail=Math.max(ST.maxTail,m.maxTail);
+    ST.maxWalls=Math.max(ST.maxWalls,m.maxWalls); ST.enemyMoves=Math.max(ST.enemyMoves,m.enemyMoves); ST.coins=Math.max(ST.coins,m.coins); K.forEach((k,i)=>{ if(m.made&(1<<i)) ST.made[k]=Math.max(ST.made[k]||0,1); });
+    ST.won=ST.won||!!m.won; ST.over=ST.over||!!m.over; ST.bgSet=ST.bgSet||!!m.bgSet; renderGoals(); return; }
+  if(m.t!=="art"||m.id!==worldFile().id) return; const a=ART[m.kind]||defaultArt(m.kind); a[m.i]=hex565(m.c); ART[m.kind]=a;
   if(m.kind===aKind) aGrid=a.slice(); ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])); draw(); renderGoals(); if(!$("#art").hidden) renderArt();
   if(!said.has("drew-"+m.kind)){ said.add("drew-"+m.kind); say(`${KIND_HE[m.kind]} מצויר על המסך ✓`); } };
 async function drawOnScreen(kind){ if(LK.state!=="live"){ say("חבר את המסך כדי לצייר עליו."); return; } await sendNow(); try{ await LK.ask({t:"draw",id:worldFile().id,kind}); say(`המסך מוכן, צייר עליו את ${KIND_HE[kind]}!`); }catch(e){ say("המסך לא פתח ציור. נסה שוב."); } }

@@ -10,7 +10,7 @@ async function readLoop(){
   while(L.open && L.port.readable){ const r=L.port.readable.getReader(); L.reader=r;
     try{ for(;;){ const {value,done}=await r.read(); if(done) break; L.buf+=dec.decode(value);
         let i; while((i=L.buf.indexOf("\n"))>=0){ const line=L.buf.slice(0,i).trim(); L.buf=L.buf.slice(i+1); if(!line.startsWith("{")) continue; let m; try{ m=JSON.parse(line); }catch(e){ continue; }
-          if(m.t==="art"||m.t==="boot"||m.t==="log"){ L.onMsg&&L.onMsg(m); continue; }   // the screen speaks on its own: a cell drawn, a restart
+          if(m.t==="art"||m.t==="play"||m.t==="boot"||m.t==="log"){ L.onMsg&&L.onMsg(m); continue; }   // the screen speaks on its own: a cell drawn, a restart
           if(m.t==="pong"){ L.lastPong=Date.now(); setState("live"); }
           const w=L.waiters.shift(); if(w) w(m); else L.onMsg&&L.onMsg(m); } } }
     catch(e){ } finally{ try{ r.releaseLock(); }catch(e){} }

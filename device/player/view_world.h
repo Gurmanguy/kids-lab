@@ -7,6 +7,21 @@
 static Game *WG2 = nullptr; static WdState WST; static uint32_t wwSeed = 1, wwLast = 0, wwEndAt = 0, wwToastUntil = 0, liveAt = 0; static bool wwEndShown = false, wwToast = false;
 static int wwIn[4], wwInN = 0; static uint32_t drawnSig[WW][WHT];
 static String liveId = "";
+// what play on the screen has shown (the studio ticks its goals from it too): sent while the studio is connected
+struct WPlay { int moves, maxScore, maxTail, maxWalls, enemyMoves, coins; uint8_t dirs, made; bool won, over, bgSet; } wpl; static uint32_t wplAt = 0;
+static void wPlayReset() { memset(&wpl, 0, sizeof wpl); }
+static void wPlayAdd(const WdEv &ev, int px, int py, int ex, int ey) {
+  int counts[5] = {0, 0, 0, 0, 0}; const WdSpr *p = nullptr, *e = nullptr;
+  for (int i = 0; i < WST.n; i++) { const WdSpr &s = WST.pool[WST.order[i]]; if (s.kind < 5) counts[s.kind]++; if (s.kind == WK_PLAYER && !p) p = &s; if (s.kind == WK_ENEMY && !e) e = &s; }
+  for (int k = 0; k < 5; k++) if (counts[k]) wpl.made |= 1 << k;
+  if (p) { if (px >= 0 && (p->x != px || p->y != py)) wpl.moves++; wpl.dirs |= 1 << p->dir; wpl.maxTail = std::max(wpl.maxTail, (int)p->tn); }
+  if (e && ex >= 0 && (e->x != ex || e->y != ey)) wpl.enemyMoves++;
+  wpl.maxScore = std::max(wpl.maxScore, WST.score); wpl.maxWalls = std::max(wpl.maxWalls, counts[WK_WALL]);
+  for (int i = 0; i < std::min(8, ev.touches); i++) if (ev.touchA[i] == WK_PLAYER && ev.touchB[i] == WK_COIN) wpl.coins++;
+  wpl.won |= WST.won; wpl.over |= WST.over; wpl.bgSet |= WST.bg != 0;
+}
+static void wPlaySend() { if (!WG2) return; Serial.printf("{\"t\":\"play\",\"id\":\"%s\",\"moves\":%d,\"dirs\":%d,\"maxScore\":%d,\"maxTail\":%d,\"maxWalls\":%d,\"enemyMoves\":%d,\"coins\":%d,\"made\":%d,\"won\":%d,\"over\":%d,\"bgSet\":%d}%c",
+  WG2->id, wpl.moves, wpl.dirs, wpl.maxScore, wpl.maxTail, wpl.maxWalls, wpl.enemyMoves, wpl.coins, wpl.made, wpl.won, wpl.over, wpl.bgSet, 10); }
 static const int WT = 40;   // tile size on the screen (20 x 11 tiles under the 40 px bar)
 static bool live() { return liveAt && millis() - liveAt < 4000; }
 // ---------- one tile, composed: the world's background, tails, then every sprite on it (later on top)
@@ -61,7 +76,7 @@ static void wToastShow(const WdVal &v, const HImg *fixed) {
 static void wToastClear() { if (!wwToast) return; wwToast = false; for (int x = 0; x < WW; x++) { drawnSig[x][0] = 0; } wDrawBoard(false); }
 static void wPanelW(const HImg &a) { int x = 200, y = BAR + 110, w = 400, h = 220; fillRect(x, y, w, h, PANEL); drawH(a, W / 2, y + 22, YEL, PANEL); char s[12]; snprintf(s, sizeof s, "%d", WST.score); drawText(x, y + 92, s, 6, INK, PANEL, w); drawH(H_AGAIN, W / 2, y + h - 52, MUTED, PANEL); }
 static void worldOpen(Game *g, uint32_t seed) {
-  WG2 = g; WP = g->wp; wwSeed = seed; wdNewWorld(WST, seed); wwInN = 0; wwEndShown = false; wwToast = false; WST.started = false;
+  WG2 = g; WP = g->wp; wwSeed = seed; wdNewWorld(WST, seed); wwInN = 0; wwEndShown = false; wwToast = false; WST.started = false; wPlayReset();
   { WdEv ev = wdStep(WST, -1); (void)ev; }   // the start blocks run at once (the world appears), the first step too, as the platform's ▶
   wBarW(true); wDrawBoard(true); wwLast = millis();
 }
@@ -78,7 +93,9 @@ static void worldTick() {
   if (!(WST.over || WST.won)) {
     uint32_t every = 1000 / std::max(1, WST.speed);
     if (now - wwLast >= every) { wwLast = now; int in = -1; if (wwInN) { in = wwIn[0]; for (int k = 1; k < wwInN; k++) wwIn[k - 1] = wwIn[k]; wwInN--; }
-      WdEv ev = wdStep(WST, in); waitVsync(); wDrawBoard(false); wBarW(false);
+      int px = -1, py = -1, ex = -1, ey = -1; for (int i = 0; i < WST.n; i++) { const WdSpr &s = WST.pool[WST.order[i]]; if (s.kind == WK_PLAYER && px < 0) { px = s.x; py = s.y; } if (s.kind == WK_ENEMY && ex < 0) { ex = s.x; ey = s.y; } }
+      WdEv ev = wdStep(WST, in); wPlayAdd(ev, px, py, ex, ey); waitVsync(); wDrawBoard(false); wBarW(false);
+      if (live() && (now - wplAt > 400 || WST.over || WST.won)) { wplAt = now; wPlaySend(); }
       if (WST.msgNew) { WST.msgNew = false; wToastShow(WST.msg, nullptr); }
       if ((WST.over || WST.won) && !wwEndShown) { wwEndShown = true; wwEndAt = now; wPanelW(WST.won ? H_WON : H_OVER); } }
   }
