@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סדנת הבונים 2.0 · שלוש הצעות לפריסה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#1f1b45;--muted:#6b6790;--line:#e3e1f0;--bg:#f4f3fa;--top:#1f1b45;--acc:#6a4cff;
+--ev:#2bae66;--logic:#3f8cff;--loop:#22a35a;--var:#e2416f;--math:#9b59d0;--sprite:#5b6cff;--game:#8a4fd6;--info:#e0567a;--ctrl:#d8431f}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Varela Round",Rubik,sans-serif;color:var(--ink);background:#e9e7f5}
+h1{font:400 26px "Varela Round";margin:22px 28px 4px}.lead{margin:0 28px 18px;color:var(--muted)}
+.opt{margin:0 28px 36px}.opt h2{font:400 21px "Varela Round";margin:0 0 4px}.opt p{margin:0 0 10px;color:var(--muted);max-width:900px;line-height:1.6}
+.frame{width:1280px;height:720px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 12px 40px rgba(31,27,69,.18);display:flex;flex-direction:column;direction:ltr;position:relative}
+.frame *{direction:rtl}
+/* top and bottom bars */
+.tb{height:40px;flex:none;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:0 12px;font-size:14px}
+.tb .logo{width:24px;height:24px;border-radius:6px;background:var(--acc)}.tb b{font-weight:400;font-size:15px}
+.tb .tabs{margin:0 auto;display:flex;background:#2e2862;border-radius:6px;overflow:hidden}.tb .tabs span{padding:6px 16px;font-size:13px}.tb .tabs .on{background:#fff;color:var(--ink)}
+.tb .ic{width:22px;height:22px;border-radius:50%;background:#3a3478}
+.bb{height:40px;flex:none;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;background:#fff}
+.bb .send{height:28px;padding:0 14px;border-radius:5px;background:var(--acc);color:#fff;font-size:13px;display:flex;align-items:center}
+.bb .name{height:28px;width:180px;border:1px solid var(--line);border-radius:5px;display:flex;align-items:center;padding:0 8px;font-size:13px;color:var(--muted)}
+.bb .sp{flex:1}.bb .sq{width:28px;height:28px;border-radius:5px;background:#ecebf7}
+.main{flex:1;display:flex;min-height:0}
+/* the simulator: a small handheld */
+.simcol{width:250px;flex:none;background:#fff;border-left:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:8px}
+.hand{background:#2bc4b4;border-radius:14px;padding:8px 8px 10px}
+.scr{height:118px;border-radius:5px;background:#173b2a;position:relative;overflow:hidden}
+.scr i{position:absolute;width:10px;height:10px;border-radius:3px;background:#12b5cb}.scr .f{background:#ff5a5a;border-radius:50%}
+.hbtn{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.dpad{width:40px;height:40px;border-radius:50%;background:#1f9e90}.ab{display:flex;gap:5px}.ab span{width:18px;height:18px;border-radius:50%;background:#1f9e90}
+.simbtns{display:flex;gap:3px}.simbtns span{flex:1;height:24px;border-radius:4px;background:var(--acc);opacity:.9}
+/* categories */
+.cats{width:150px;flex:none;border-left:1px solid var(--line);background:#fff;font-size:14px;overflow:hidden}
+.cats .srch{height:32px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 8px;color:#aaa;font-size:12px}
+.cat{display:flex;align-items:center;gap:8px;height:31px;padding:0 10px 0 6px;border-right:4px solid var(--c);color:var(--c)}
+.cat .d{width:13px;height:13px;border-radius:3px;background:var(--c)}.cat.on{background:color-mix(in srgb,var(--c) 14%,#fff)}
+/* the drawer of blocks of a category */
+.fly{width:250px;flex:none;background:#4a4f63;padding:10px;display:flex;flex-direction:column;gap:7px;color:#fff;font-size:13px}
+.fly h4{margin:0 0 4px;font-weight:400;font-size:16px}.fly small{opacity:.8;border-bottom:1px solid rgba(255,255,255,.4);align-self:flex-start;margin-top:4px}
+/* workspace and blocks */
+.ws{flex:1;position:relative;background:#f7f7fb;background-image:radial-gradient(#dcdaea 1px,transparent 1px);background-size:18px 18px;overflow:hidden;min-width:0}
+.blk{position:absolute;font-size:12.5px;color:#fff;font-family:Rubik,sans-serif;font-weight:500}
+.hat{background:var(--c);border-radius:6px 6px 0 0;padding:6px 10px 8px;display:inline-block;min-width:110px}
+.body{border-right:12px solid var(--c);padding:3px 0 3px;display:flex;flex-direction:column;gap:2px;min-height:18px}
+.foot{background:var(--c);height:12px;width:110px;border-radius:0 0 6px 0}
+.st{background:var(--c);padding:5px 9px;border-radius:3px;display:inline-flex;align-items:center;gap:5px;align-self:flex-start;white-space:nowrap}
+.pill{background:#fff;color:var(--ink);border-radius:9px;padding:1px 8px;font-size:11.5px}
+.pv{background:var(--var);border-radius:9px;padding:1px 8px;font-size:11.5px;border:1px solid rgba(0,0,0,.15)}
+.ifb{border-right:10px solid var(--logic);padding:2px 0;display:flex;flex-direction:column;gap:2px;margin-right:0}
+.ifb .st{margin-right:6px}
+/* the guide, in its 3 places */
+.gbar{flex:none;height:54px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 12px;font-size:13.5px}
+.dots{display:flex;gap:4px}.dots i{width:8px;height:8px;border-radius:50%;background:#cfcbe8}.dots i.d{background:#2bc48a}.dots i.n{width:18px;border-radius:5px;background:#0b6e7c}
+.gstep{color:var(--muted);font-size:12px;white-space:nowrap}
+.gtext{flex:1;line-height:1.4}
+.chip{display:inline-block;background:var(--c);color:#fff;padding:0 6px;border-radius:3px;font-size:12px;font-family:Rubik}
+.tgt{display:flex;gap:6px;align-items:center;font-size:12px;white-space:nowrap}.tgt .bx{width:14px;height:14px;border:2px solid #b9b5d8;border-radius:4px}.tgt .bx.ok{background:#2bc48a;border-color:#2bc48a}
+.biti{width:30px;height:30px;border-radius:8px;background:var(--acc);flex:none;display:grid;place-items:center;color:#fff;font-size:12px}
+.nav{display:flex;gap:4px}.nav span{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px}
+.nav .go{background:#2bc48a;color:#fff;border:0;width:auto;padding:0 10px}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.5}
+.gcard .row{display:flex;align-items:center;justify-content:space-between}
+.gside{width:270px;flex:none;background:#fff;border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.55}
+.gside h3{margin:0;font:400 18px "Varela Round"}
+.note{position:absolute;bottom:10px;left:10px;background:rgba(31,27,69,.85);color:#fff;font-size:12px;padding:5px 9px;border-radius:6px;direction:rtl}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:0 28px 20px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>סדנת הבונים 2.0 · שלוש הצעות לפריסה</h1>
+<p class="lead">שלושתן בסגנון MakeCode: מסך משחק קטן, רשימת קטגוריות צבעונית, מגירת בלוקים ואזור עבודה חופשי. ההבדל הוא איפה יושב המדריך (המטרה, ההוראה וביטי). כאן המדריך בשלב 4 של "עולם משלי".</p>
+
+<!-- the same workspace content for all 3 -->
+<template id="wsT">
+  <div class="blk" style="top:24px;right:30px;--c:var(--ev)">
+    <div class="hat">כאשר המשחק מתחיל</div>
+    <div class="body">
+      <span class="st" style="--c:var(--sprite)">צור דמות <span class="pill">🐍 נחש</span></span>
+      <span class="st" style="--c:var(--game)">רקע <span class="pill">ג׳ונגל ▾</span></span>
+      <span class="st" style="--c:var(--var)">קבע <span class="pv">חיים ▾</span> ל- <span class="pill">3</span></span>
+    </div><div class="foot"></div>
+  </div>
+  <div class="blk" style="top:24px;right:330px;--c:var(--ctrl)">
+    <div class="hat">כאשר מחליקים <span class="pill">כל כיוון ▾</span></div>
+    <div class="body"><span class="st" style="--c:var(--sprite)">פנה לכיוון ההחלקה</span></div><div class="foot"></div>
+  </div>
+  <div class="blk" style="top:200px;right:30px;--c:var(--ev)">
+    <div class="hat">בכל צעד</div>
+    <div class="body">
+      <span class="st" style="--c:var(--logic)">אם <span class="pill">הנחש נוגע ב- <b>אוכל</b></span> אז</span>
+      <div class="ifb"><span class="st" style="--c:var(--info)">נקודות <span class="pill">+1</span></span><span class="st" style="--c:var(--sprite)">הגוף גדל</span></div>
+      <span class="st" style="--c:var(--logic)">אחרת אם <span class="pill">הנחש נוגע ב- <b>מכשול</b></span> אז</span>
+      <div class="ifb"><span class="st" style="--c:var(--var)">שנה <span class="pv">חיים ▾</span> ב- <span class="pill">-1</span></span></div>
+    </div><div class="foot"></div>
+  </div>
+  <div class="blk" style="top:200px;right:360px;--c:var(--logic)">
+    <div class="hat" style="--c:var(--ev)">בכל צעד</div>
+    <div class="body" style="--c:var(--ev)"><span class="st" style="--c:var(--logic)">אם <span class="pv">חיים</span> <span class="pill">= 0</span> אז</span><div class="ifb"><span class="st" style="--c:var(--game)">סוף המשחק</span></div></div><div class="foot" style="--c:var(--ev)"></div>
+  </div>
+</template>
+<template id="simT">
+  <div class="hand"><div class="scr"><i style="top:50px;left:40px"></i><i style="top:50px;left:52px"></i><i style="top:50px;left:64px;background:#0e8fa3"></i><i class="f" style="top:30px;left:150px"></i></div>
+    <div class="hbtn"><span class="dpad"></span><span class="ab"><span></span><span></span></span></div></div>
+  <div class="simbtns"><span></span><span></span><span></span><span></span><span></span></div>
+</template>
+<template id="catT">
+  <div class="srch">חיפוש…</div>
+  <div class="cat" style="--c:var(--sprite)"><span class="d"></span>דמויות</div>
+  <div class="cat on" style="--c:var(--ctrl)"><span class="d"></span>שליטה</div>
+  <div class="cat" style="--c:var(--game)"><span class="d"></span>משחק</div>
+  <div class="cat" style="--c:var(--ev)"><span class="d"></span>אירועים</div>
+  <div class="cat" style="--c:var(--logic)"><span class="d"></span>לוגיקה</div>
+  <div class="cat" style="--c:var(--loop)"><span class="d"></span>לולאות</div>
+  <div class="cat" style="--c:var(--var)"><span class="d"></span>משתנים</div>
+  <div class="cat" style="--c:var(--math)"><span class="d"></span>חשבון</div>
+  <div class="cat" style="--c:var(--info)"><span class="d"></span>ניקוד וחיים</div>
+</template>
+
+<section class="opt">
+  <h2>הצעה א · המדריך בפס דק מעל אזור העבודה</h2>
+  <p>פס אחד בגובה 54 פיקסלים: נקודות השלבים, ההוראה בשורה אחת עם הבלוקים בצבעם, סימוני המטרה, ביטי בכפתור קטן, ו"הבא". אזור העבודה נשאר כמעט כולו פנוי. הכי דומה ל-MakeCode.</p>
+  <div class="frame">
+    <div class="tb"><span class="logo"></span><b>סדנת הבונים</b><span class="tabs"><span class="on">בלוקים</span><span>קוד</span><span>ציורים</span></span><span class="ic"></span><span class="ic"></span></div>
+    <div class="main">
+      <div class="simcol" data-t="simT"></div>
+      <div class="cats" data-t="catT"></div>
+      <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+        <div class="gbar">
+          <span class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i><i></i></span>
+          <span class="gstep">שלב 4 מתוך 8</span>
+          <span class="gtext">הוסף <span class="chip" style="--c:var(--logic)">אחרת אם</span> שבודק <span class="chip" style="--c:var(--logic)">נוגע ב- מכשול</span> ומוריד <span class="chip" style="--c:var(--var)">חיים</span> ב-1.</span>
+          <span class="tgt"><span class="bx ok"></span>אוכל נותן נקודה <span class="bx"></span>מכשול מוריד חיים</span>
+          <span class="biti">ביטי</span>
+          <span class="nav"><span>›</span><span class="go">הבא ‹</span></span>
+        </div>
+        <div class="ws" data-t="wsT"><span class="note">המדריך תופס פס אחד בלבד</span></div>
+      </div>
+    </div>
+    <div class="bb"><span class="send">שלח למסך</span><span class="name">העולם שלי</span><span class="sp"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div>
+  </div>
+</section>
+
+<section class="opt">
+  <h2>הצעה ב · המדריך בטור השמאלי, מתחת למסך המשחק</h2>
+  <p>מסך המשחק למעלה, ומתחתיו כרטיס קומפקטי: המטרה, ההוראה, ביטי. רואים את המשחק ואת ההוראה יחד, ואזור העבודה פנוי לגמרי. מתאים אם רוצים שההוראה תמיד ליד המשחק.</p>
+  <div class="frame">
+    <div class="tb"><span class="logo"></span><b>סדנת הבונים</b><span class="tabs"><span class="on">בלוקים</span><span>קוד</span><span>ציורים</span></span><span class="ic"></span><span class="ic"></span></div>
+    <div class="main">
+      <div class="simcol"><div data-t="simT" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="gcard">
+          <div class="row"><span class="gstep">שלב 4 מתוך 8</span><span class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></span></div>
+          <b style="font-weight:400;font-size:15px">מכשולים כואבים</b>
+          <span>הוסף <span class="chip" style="--c:var(--logic)">אחרת אם</span> שבודק <span class="chip" style="--c:var(--logic)">נוגע ב- מכשול</span> ומוריד <span class="chip" style="--c:var(--var)">חיים</span> ב-1.</span>
+          <span class="tgt"><span class="bx ok"></span>אוכל נותן נקודה</span><span class="tgt"><span class="bx"></span>מכשול מוריד חיים</span>
+          <div class="row"><span class="biti">ביטי</span><span class="nav"><span>›</span><span class="go">הבא ‹</span></span></div>
+        </div>
+      </div>
+      <div class="cats" data-t="catT"></div>
+      <div class="ws" data-t="wsT"><span class="note">אזור העבודה פנוי לגמרי</span></div>
+    </div>
+    <div class="bb"><span class="send">שלח למסך</span><span class="name">העולם שלי</span><span class="sp"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div>
+  </div>
+</section>
+
+<section class="opt">
+  <h2>הצעה ב · לוחצים על קטגוריה: המגירה נפתחת</h2>
+  <p>לחיצה על "משתנים" פותחת מגירה כהה מעל אזור העבודה (היא לא דוחפת אותו). בראש המגירה שם הקטגוריה, ומתחתיו קבוצות קטנות עם כותרת: כאן "יצירה", "שינוי" ו"בדיקה". גוררים בלוק לאזור העבודה והמגירה נסגרת. לחיצה על אזור העבודה או על אותה קטגוריה גם סוגרת אותה.</p>
+  <div class="frame">
+    <div class="tb"><span class="logo"></span><b>סדנת הבונים</b><span class="tabs"><span class="on">בלוקים</span><span>קוד</span><span>ציורים</span></span><span class="ic"></span><span class="ic"></span></div>
+    <div class="main">
+      <div class="simcol"><div data-t="simT" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="gcard">
+          <div class="row"><span class="gstep">שלב 4 מתוך 8</span><span class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i></span></div>
+          <b style="font-weight:400;font-size:15px">מכשולים כואבים</b>
+          <span>צור משתנה <span class="chip" style="--c:var(--var)">חיים</span> שמתחיל ב-3, ותוריד ממנו 1 בכל פגיעה במכשול.</span>
+          <span class="tgt"><span class="bx ok"></span>אוכל נותן נקודה</span><span class="tgt"><span class="bx"></span>מכשול מוריד חיים</span>
+          <div class="row"><span class="biti">ביטי</span><span class="nav"><span>›</span><span class="go">הבא ‹</span></span></div>
+        </div>
+      </div>
+      <div class="cats"><div class="srch">חיפוש…</div>
+        <div class="cat" style="--c:var(--sprite)"><span class="d"></span>דמויות</div><div class="cat" style="--c:var(--ctrl)"><span class="d"></span>שליטה</div>
+        <div class="cat" style="--c:var(--game)"><span class="d"></span>משחק</div><div class="cat" style="--c:var(--ev)"><span class="d"></span>אירועים</div>
+        <div class="cat" style="--c:var(--logic)"><span class="d"></span>לוגיקה</div><div class="cat" style="--c:var(--loop)"><span class="d"></span>לולאות</div>
+        <div class="cat on" style="--c:var(--var);background:var(--var);color:#fff"><span class="d" style="background:#fff"></span>משתנים</div>
+        <div class="cat" style="--c:var(--math)"><span class="d"></span>חשבון</div><div class="cat" style="--c:var(--info)"><span class="d"></span>ניקוד וחיים</div></div>
+      <div class="ws" style="position:relative"><div data-t="wsT" style="position:absolute;inset:0;opacity:.35"></div>
+        <div class="fly" style="position:absolute;top:0;bottom:0;right:0;width:300px;background:rgba(58,62,82,.96);box-shadow:-8px 0 24px rgba(0,0,0,.25);overflow:hidden">
+          <h4>משתנים</h4>
+          <small>יצירה</small>
+          <span style="align-self:flex-start;border:1.5px solid #fff;border-radius:5px;padding:5px 12px;font-size:13px">+ משתנה חדש</span>
+          <span class="st" style="--c:var(--var)"><span class="pv" style="background:#c72d5c">חיים</span></span>
+          <span class="st" style="--c:var(--var)"><span class="pv" style="background:#c72d5c">פגיעות</span></span>
+          <small>שינוי</small>
+          <span class="st" style="--c:var(--var)">קבע <span class="pv" style="background:#c72d5c">חיים ▾</span> ל- <span class="pill">0</span></span>
+          <span class="st" style="--c:var(--var)">שנה <span class="pv" style="background:#c72d5c">חיים ▾</span> ב- <span class="pill">1</span></span>
+          <small>בדיקה</small>
+          <span class="st" style="--c:var(--logic)"><span class="pv" style="background:#c72d5c">חיים ▾</span> <span class="pill">= ▾</span> <span class="pill">0</span></span>
+          <span class="st" style="--c:var(--logic)"><span class="pv" style="background:#c72d5c">חיים ▾</span> <span class="pill">&gt; ▾</span> <span class="pill">5</span></span>
+        </div>
+        <span class="note" style="left:10px">המגירה פתוחה מעל אזור העבודה · גוררים בלוק והיא נסגרת</span>
+      </div>
+    </div>
+    <div class="bb"><span class="send">שלח למסך</span><span class="name">העולם שלי</span><span class="sp"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div>
+  </div>
+</section>
+
+<section class="opt">
+  <h2>הצעה ג · המדריך בלוח צד מימין (כמו מדריך ב-MakeCode)</h2>
+  <p>לוח צר בצד ימין: כותרת השלב, הוראה מלאה עם תמונת הבלוקים, המטרה וביטי. יש בו מקום להסבר ולתמונה, ואפשר לקפל אותו לפס דק. אזור העבודה קצת צר יותר.</p>
+  <div class="frame">
+    <div class="tb"><span class="logo"></span><b>סדנת הבונים</b><span class="tabs"><span class="on">בלוקים</span><span>קוד</span><span>ציורים</span></span><span class="ic"></span><span class="ic"></span></div>
+    <div class="main">
+      <div class="simcol" data-t="simT"></div>
+      <div class="cats" data-t="catT"></div>
+      <div class="fly"><h4>שליטה</h4><small>החלקה</small><span class="st" style="--c:var(--ctrl)">כאשר מחליקים <span class="pill">כל כיוון ▾</span></span><span class="st" style="--c:var(--sprite)">פנה לכיוון ההחלקה</span><small>כפתורים</small><span class="st" style="--c:var(--ctrl)">כאשר לוחצים על המסך</span></div>
+      <div class="ws" data-t="wsT"><span class="note">כאן גם מגירת הבלוקים פתוחה</span></div>
+      <div class="gside">
+        <div class="row" style="display:flex;justify-content:space-between;align-items:center"><span class="gstep">שלב 4 מתוך 8</span><span class="nav"><span>›</span><span>‹</span></span></div>
+        <span class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i><i></i></span>
+        <h3>מכשולים כואבים</h3>
+        <span>עכשיו כשהנחש פוגע במכשול הוא מאבד חיים. הוסף <span class="chip" style="--c:var(--logic)">אחרת אם</span> לבלוק "בכל צעד", שבודק <span class="chip" style="--c:var(--logic)">נוגע ב- מכשול</span>, ובתוכו <span class="chip" style="--c:var(--var)">שנה חיים ב- -1</span>.</span>
+        <div style="border:1px dashed #2bc48a;border-radius:6px;padding:8px;background:#2bc48a10;font-size:12px">[תמונת הבלוקים של השלב]</div>
+        <span class="tgt"><span class="bx ok"></span>אוכל נותן נקודה</span><span class="tgt"><span class="bx"></span>מכשול מוריד חיים</span>
+        <span style="display:flex;gap:8px;align-items:center"><span class="biti">ביטי</span><span style="color:var(--muted);font-size:12px">צריך רמז? לחץ על ביטי</span></span>
+      </div>
+    </div>
+    <div class="bb"><span class="send">שלח למסך</span><span class="name">העולם שלי</span><span class="sp"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div>
+  </div>
+</section>
+<script>document.querySelectorAll("[data-t]").forEach(el=>el.insertAdjacentHTML("afterbegin",document.getElementById(el.dataset.t).innerHTML));</script>
+</body>
+</html>
