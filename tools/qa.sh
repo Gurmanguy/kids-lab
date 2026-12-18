@@ -8,7 +8,7 @@ export PYTHONIOENCODING=utf-8
 python - "$PAGE" "$OUT/chk.js" <<'EOF'
 import re,sys
 s=open(sys.argv[1],encoding='utf-8').read()
-open(sys.argv[2],'w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[0])
+m=re.findall(r'<script>(.*?)</script>',s,re.S); open(sys.argv[2],'w',encoding='utf-8').write(m[0] if m else '')   # a page with only script files has nothing to pre-check here
 EOF
 if ! node --check "$OUT/chk.js" 2> "$OUT/syntax.txt"; then echo "QA FAIL - SYNTAX ERROR: $(head -5 "$OUT/syntax.txt" | tr '\n' ' ')" | tee "$OUT/qa.txt"; exit 1; fi
 URL="file:///$(cygpath -m "$PAGE" 2>/dev/null || echo "$PAGE")${QA_QS:-}#selftest"

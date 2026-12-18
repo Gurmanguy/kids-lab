@@ -1,0 +1,153 @@
+/* Kids Lab 2.0 · the blocks (Hebrew, right to left), the categories, and the bridge both ways:
+   workspace → program tree (what the engine runs) and program tree → workspace (to load a world, e.g. a task's answer). */
+(function(root){
+const COL={ev:"#2bae66",sprite:"#4f63e6",ctrl:"#d8431f",game:"#8a4fd6",info:"#e0567a",logic:"#3f8cff",loop:"#1f9e57",var:"#e2416f",math:"#9b59d0"};
+const SEL=[["השחקן","player"],["האוכל","food"],["המכשולים","wall"],["האויבים","enemy"],["המטבעות","coin"],["הדמות הזו","self"],["הדמות האחרת","other"]];
+const KIND=[["שחקן","player"],["אוכל","food"],["מכשול","wall"],["אויב","enemy"],["מטבע","coin"]];
+const TOUCHB=[...KIND,["זנב","tail"]];
+const DIR=[["כיוון ההחלקה","swipe"],["למעלה","up"],["למטה","down"],["ימינה","right"],["שמאלה","left"],["אקראי","random"]];
+const BG=[["ג׳ונגל","jungle"],["מדבר","desert"],["לילה","night"],["ים","sea"]];
+const num=(name)=>({type:"input_value",name,check:"Number"});
+const DEFS=[
+  // events: a hat with a place for blocks inside
+  {type:"ev_start",message0:"כאשר המשחק מתחיל %1 %2",args0:[{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ev,tooltip:"קורה פעם אחת, בהתחלה"},
+  {type:"ev_step",message0:"בכל צעד %1 %2",args0:[{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ev,tooltip:"קורה 5 פעמים בשנייה"},
+  {type:"ev_every",message0:"כל %1 שניות %2 %3",args0:[{type:"field_number",name:"N",value:5,min:1,max:60,precision:1},{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ev},
+  {type:"ev_swipe",message0:"כאשר מחליקים %1 %2",args0:[{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ctrl,tooltip:"החלקה על המסך, או חץ במקלדת"},
+  {type:"ev_touch",message0:"כאשר %1 נוגע ב- %2 %3 %4",args0:[{type:"field_dropdown",name:"A",options:KIND},{type:"field_dropdown",name:"B",options:TOUCHB},{type:"input_dummy"},{type:"input_statement",name:"DO"}],colour:COL.ev},
+  // sprites
+  {type:"spr_create",message0:"צור %1 ב- x %2 y %3",args0:[{type:"field_dropdown",name:"KIND",options:KIND},num("X"),num("Y")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_create_rand",message0:"צור %1 במקום אקראי",args0:[{type:"field_dropdown",name:"KIND",options:KIND}],previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_dir",message0:"כוון את %1 %2",args0:[{type:"field_dropdown",name:"SEL",options:SEL},{type:"field_dropdown",name:"DIR",options:DIR}],previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_forward",message0:"הזז את %1 צעד קדימה",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_gorand",message0:"העבר את %1 למקום אקראי",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_remove",message0:"הסר את %1",args0:[{type:"field_dropdown",name:"SEL",options:SEL}],previousStatement:null,nextStatement:null,colour:COL.sprite},
+  {type:"spr_tail",message0:"זנב ל%1 באורך %2",args0:[{type:"field_dropdown",name:"SEL",options:SEL},num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.sprite},
+  // game
+  {type:"game_bg",message0:"רקע %1",args0:[{type:"field_dropdown",name:"BG",options:BG}],previousStatement:null,nextStatement:null,colour:COL.game},
+  {type:"game_say",message0:"הודעה %1",args0:[{type:"field_input",name:"TEXT",text:"כל הכבוד!"}],previousStatement:null,nextStatement:null,colour:COL.game},
+  {type:"game_over",message0:"סוף המשחק",previousStatement:null,colour:COL.game},
+  {type:"game_win",message0:"ניצחון",previousStatement:null,colour:COL.game},
+  // score and lives
+  {type:"info_score_add",message0:"שנה נקודות ב- %1",args0:[num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.info},
+  {type:"info_lives_add",message0:"שנה חיים ב- %1",args0:[num("N")],inputsInline:true,previousStatement:null,nextStatement:null,colour:COL.info},
+  {type:"info_score",message0:"נקודות",output:"Number",colour:COL.info},
+  {type:"info_lives",message0:"חיים",output:"Number",colour:COL.info},
+  {type:"info_count",message0:"מספר %1",args0:[{type:"field_dropdown",name:"KIND",options:KIND}],output:"Number",colour:COL.info},
+];
+const shadowNum=(n)=>({shadow:{type:"math_number",fields:{NUM:n}}});
+// the categories (each in its color); a category opens a drawer of its blocks
+const TOOLBOX={kind:"categoryToolbox",contents:[
+  {kind:"category",name:"אירועים",colour:COL.ev,contents:["ev_start","ev_step","ev_every","ev_touch"].map(t=>({kind:"block",type:t}))},
+  {kind:"category",name:"שליטה",colour:COL.ctrl,contents:[{kind:"block",type:"ev_swipe"},{kind:"block",type:"spr_dir"}]},
+  {kind:"category",name:"דמויות",colour:COL.sprite,contents:[{kind:"block",type:"spr_create",inputs:{X:shadowNum(2),Y:shadowNum(5)}},{kind:"block",type:"spr_create_rand"},{kind:"block",type:"spr_dir"},{kind:"block",type:"spr_forward"},{kind:"block",type:"spr_gorand"},{kind:"block",type:"spr_remove"},{kind:"block",type:"spr_tail",inputs:{N:shadowNum(3)}}]},
+  {kind:"category",name:"משחק",colour:COL.game,contents:["game_bg","game_say","game_over","game_win"].map(t=>({kind:"block",type:t}))},
+  {kind:"category",name:"ניקוד וחיים",colour:COL.info,contents:[{kind:"block",type:"info_score_add",inputs:{N:shadowNum(1)}},{kind:"block",type:"info_lives_add",inputs:{N:shadowNum(-1)}},{kind:"block",type:"info_score"},{kind:"block",type:"info_lives"},{kind:"block",type:"info_count"}]},
+  {kind:"category",name:"לוגיקה",colour:COL.logic,contents:[{kind:"block",type:"controls_if"},{kind:"block",type:"controls_if",extraState:{hasElse:true}},{kind:"block",type:"controls_if",extraState:{elseIfCount:1,hasElse:true}},
+     {kind:"block",type:"logic_compare",inputs:{A:shadowNum(0),B:shadowNum(0)}},{kind:"block",type:"logic_operation"},{kind:"block",type:"logic_negate"},{kind:"block",type:"logic_boolean"}]},
+  {kind:"category",name:"לולאות",colour:COL.loop,contents:[{kind:"block",type:"controls_repeat_ext",inputs:{TIMES:shadowNum(5)}}]},
+  {kind:"category",name:"משתנים",colour:COL.var,custom:"VARIABLE"},
+  {kind:"category",name:"חשבון",colour:COL.math,contents:[{kind:"block",type:"math_number"},{kind:"block",type:"math_arithmetic",inputs:{A:shadowNum(1),B:shadowNum(1)}},{kind:"block",type:"math_random_int",inputs:{FROM:shadowNum(1),TO:shadowNum(10)}}]},
+]};
+function install(Blockly){
+  Blockly.defineBlocksWithJsonArray(DEFS);
+  // the built-in blocks take our colors
+  const hue={controls_if:COL.logic,logic_compare:COL.logic,logic_operation:COL.logic,logic_negate:COL.logic,logic_boolean:COL.logic,controls_repeat_ext:COL.loop,math_number:COL.math,math_arithmetic:COL.math,math_random_int:COL.math,variables_get:COL.var,variables_set:COL.var,math_change:COL.var};
+  for(const [t,c] of Object.entries(hue)){ const b=Blockly.Blocks[t]; if(!b) continue; const init=b.init; b.init=function(){ init.call(this); this.setColour(c); }; }
+}
+// ---------- workspace → program
+const EV={ev_start:"start",ev_step:"step",ev_every:"every",ev_swipe:"swipe",ev_touch:"touch"};
+const CMP={EQ:"=",NEQ:"!=",LT:"<",LTE:"<=",GT:">",GTE:">="}, ARI={ADD:"+",MINUS:"-",MULTIPLY:"*",DIVIDE:"/"};
+function expr(b){
+  if(!b) return {op:"num",v:0};
+  const t=b.type, I=n=>expr(b.getInputTargetBlock(n));
+  switch(t){
+    case "math_number": return {op:"num",v:Math.round(Number(b.getFieldValue("NUM"))||0)};
+    case "logic_boolean": return {op:"bool",v:b.getFieldValue("BOOL")==="TRUE"};
+    case "variables_get": return {op:"var",name:b.getField("VAR").getText()};
+    case "info_score": return {op:"score"}; case "info_lives": return {op:"lives"};
+    case "info_count": return {op:"count",kind:b.getFieldValue("KIND")};
+    case "math_random_int": return {op:"rand",a:I("FROM"),b:I("TO")};
+    case "math_arithmetic": return {op:"arith",o:ARI[b.getFieldValue("OP")]||"+",a:I("A"),b:I("B")};
+    case "logic_compare": return {op:"cmp",o:CMP[b.getFieldValue("OP")]||"=",a:I("A"),b:I("B")};
+    case "logic_operation": return {op:b.getFieldValue("OP")==="OR"?"or":"and",a:I("A"),b:I("B")};
+    case "logic_negate": return {op:"not",a:I("BOOL")};
+  }
+  return {op:"num",v:0};
+}
+function stmts(b){ const out=[]; for(;b;b=b.getNextBlock()){ if(typeof b.isEnabled==="function" && b.isEnabled()===false) continue; const s=stmt(b); if(s) out.push(s); } return out; }
+function stmt(b){
+  const f=n=>b.getFieldValue(n), I=n=>expr(b.getInputTargetBlock(n)), D=n=>stmts(b.getInputTargetBlock(n));
+  switch(b.type){
+    case "spr_create": return {op:"create",kind:f("KIND"),x:I("X"),y:I("Y")};
+    case "spr_create_rand": return {op:"createRand",kind:f("KIND")};
+    case "spr_dir": return {op:"dir",sel:f("SEL"),dir:f("DIR")};
+    case "spr_forward": return {op:"forward",sel:f("SEL")};
+    case "spr_gorand": return {op:"goRand",sel:f("SEL")};
+    case "spr_remove": return {op:"remove",sel:f("SEL")};
+    case "spr_tail": return {op:"tail",sel:f("SEL"),n:I("N")};
+    case "game_bg": return {op:"bg",name:f("BG")};
+    case "game_say": return {op:"say",text:f("TEXT")};
+    case "game_over": return {op:"over"}; case "game_win": return {op:"win"};
+    case "info_score_add": return {op:"score",n:I("N")};
+    case "info_lives_add": return {op:"lives",n:I("N")};
+    case "variables_set": return {op:"setVar",name:b.getField("VAR").getText(),v:I("VALUE")};
+    case "math_change": return {op:"changeVar",name:b.getField("VAR").getText(),v:I("DELTA")};
+    case "controls_repeat_ext": return {op:"repeat",n:I("TIMES"),body:D("DO")};
+    case "controls_if": { const cases=[]; for(let i=0;b.getInput("IF"+i);i++) cases.push({cond:I("IF"+i),body:D("DO"+i)}); const o={op:"if",cases}; if(b.getInput("ELSE")) o.else=D("ELSE"); return o; }
+  }
+  return null;
+}
+function toProgram(ws){
+  const handlers=[];
+  for(const b of ws.getTopBlocks(true)){ const ev=EV[b.type]; if(!ev||(b.isEnabled&&!b.isEnabled())) continue;
+    const h={id:b.id,ev,body:stmts(b.getInputTargetBlock("DO"))};
+    if(ev==="every") h.n=Number(b.getFieldValue("N"))|0; if(ev==="touch"){ h.a=b.getFieldValue("A"); h.b=b.getFieldValue("B"); }
+    handlers.push(h); }
+  return {handlers};
+}
+// ---------- program → workspace (Blockly's own JSON), so a world or a task's answer can be shown as blocks
+function toWorkspaceJson(prog){
+  const vars=new Map(), vid=n=>{ if(!vars.has(n)) vars.set(n,"v"+(vars.size+1)); return vars.get(n); };
+  const RC=Object.fromEntries(Object.entries(CMP).map(([k,v])=>[v,k])), RA=Object.fromEntries(Object.entries(ARI).map(([k,v])=>[v,k]));
+  const E=(e,shadowOk=true)=>{ if(!e) return null; switch(e.op){
+      case "num": return {type:"math_number",fields:{NUM:e.v}};
+      case "bool": return {type:"logic_boolean",fields:{BOOL:e.v?"TRUE":"FALSE"}};
+      case "var": return {type:"variables_get",fields:{VAR:{id:vid(e.name)}}};
+      case "score": return {type:"info_score"}; case "lives": return {type:"info_lives"};
+      case "count": return {type:"info_count",fields:{KIND:e.kind}};
+      case "rand": return {type:"math_random_int",inputs:{FROM:V(e.a),TO:V(e.b)}};
+      case "arith": return {type:"math_arithmetic",fields:{OP:RA[e.o]},inputs:{A:V(e.a),B:V(e.b)}};
+      case "cmp": return {type:"logic_compare",fields:{OP:RC[e.o]},inputs:{A:V(e.a),B:V(e.b)}};
+      case "and": case "or": return {type:"logic_operation",fields:{OP:e.op.toUpperCase()},inputs:{A:V(e.a),B:V(e.b)}};
+      case "not": return {type:"logic_negate",inputs:{BOOL:V(e.a)}}; } return null; };
+  const V=e=>{ const b=E(e); return b?{block:b}:undefined; };
+  const S1=s=>{ switch(s.op){
+      case "create": return {type:"spr_create",fields:{KIND:s.kind},inputs:{X:V(s.x),Y:V(s.y)}};
+      case "createRand": return {type:"spr_create_rand",fields:{KIND:s.kind}};
+      case "dir": return {type:"spr_dir",fields:{SEL:s.sel,DIR:s.dir}};
+      case "forward": return {type:"spr_forward",fields:{SEL:s.sel}};
+      case "goRand": return {type:"spr_gorand",fields:{SEL:s.sel}};
+      case "remove": return {type:"spr_remove",fields:{SEL:s.sel}};
+      case "tail": return {type:"spr_tail",fields:{SEL:s.sel},inputs:{N:V(s.n)}};
+      case "bg": return {type:"game_bg",fields:{BG:s.name}};
+      case "say": return {type:"game_say",fields:{TEXT:s.text}};
+      case "over": return {type:"game_over"}; case "win": return {type:"game_win"};
+      case "score": return {type:"info_score_add",inputs:{N:V(s.n)}};
+      case "lives": return {type:"info_lives_add",inputs:{N:V(s.n)}};
+      case "setVar": return {type:"variables_set",fields:{VAR:{id:vid(s.name)}},inputs:{VALUE:V(s.v)}};
+      case "changeVar": return {type:"math_change",fields:{VAR:{id:vid(s.name)}},inputs:{DELTA:V(s.v)}};
+      case "repeat": return {type:"controls_repeat_ext",inputs:{TIMES:V(s.n),DO:L(s.body)}};
+      case "if": { const inputs={}; s.cases.forEach((c,i)=>{ inputs["IF"+i]=V(c.cond); const d=L(c.body); if(d) inputs["DO"+i]=d; }); if(s.else){ const d=L(s.else); if(d) inputs.ELSE=d; }
+        return {type:"controls_if",extraState:{elseIfCount:s.cases.length-1,hasElse:!!s.else},inputs}; } } return null; };
+  const L=list=>{ let first=null, cur=null; for(const s of list||[]){ const b=S1(s); if(!b) continue; if(!first) first=b; else cur.next={block:b}; cur=b; } return first?{block:first}:undefined; };
+  const TYPE={start:"ev_start",step:"ev_step",every:"ev_every",swipe:"ev_swipe",touch:"ev_touch"};
+  let y=20; const size=l=>(l||[]).reduce((n,s)=>n+1+size(s.body)+(s.cases?s.cases.reduce((m,c)=>m+1+size(c.body),0)+size(s.else):0),0);
+  const blocks=(prog.handlers||[]).map((h,i)=>{ const b={type:TYPE[h.ev],x:20,y,inputs:{}}; y+=70+size(h.body)*30; const d=L(h.body); if(d) b.inputs.DO=d;   // one column, top to bottom: the order the engine runs them
+    if(h.ev==="every") b.fields={N:h.n}; if(h.ev==="touch") b.fields={A:h.a,B:h.b}; return b; });
+  return {blocks:{languageVersion:0,blocks},variables:[...vars].map(([name,id])=>({name,id}))};
+}
+// the same program without block ids (to compare two programs)
+const plain=p=>JSON.stringify((p.handlers||[]).map(({id,...h})=>h));
+root.KLBlocks={COL,TOOLBOX,DEFS,install,toProgram,toWorkspaceJson,plain};
+})(typeof window!=="undefined"?window:globalThis);
