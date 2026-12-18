@@ -392,7 +392,7 @@ function askName({title, def, onOk}){
     if(bad){ err.textContent=bad; inp.focus(); return; } close(); onOk(n); }; }
 Blockly.dialog.setPrompt((msg,def,cb)=>askName({title:/״/.test(msg)?msg:"שם חדש", def, onOk:cb}));
 function newVar(){ askName({title:"משתנה חדש", def:"", onOk:n=>{ if(!n) return; ws.createVariable(n); lastVar=n; const tb=ws.getToolbox(), it=tb.getToolboxItems().find(i=>i.getName&&i.getName()==="משתנים");
-  if(it){ tb.setSelectedItem(it); tb.refreshSelection(); } renderMem(true); say(`יש קופסה בשם ״${n}״! רואים אותה מתחת למסך, עם 0.`); } }); }
+  if(it){ if(tb.getSelectedItem()!==it) tb.setSelectedItem(it); else tb.refreshSelection(); }   /* choosing the open category again would close it */ renderMem(true); say(`יש קופסה בשם ״${n}״! רואים אותה מתחת למסך, עם 0.`); } }); }
 ws.registerButtonCallback("KL_NEWVAR", newVar);
 ws.addChangeListener(e=>{ if([Blockly.Events.VAR_CREATE,Blockly.Events.VAR_DELETE,Blockly.Events.VAR_RENAME].includes(e.type)) renderMem();
   if(e.type===Blockly.Events.TOOLBOX_ITEM_SELECT){ const it=ws.getToolbox().getSelectedItem(); $("#mem").classList.toggle("pulse", !!(it&&it.getName&&it.getName()==="משתנים")); } });
@@ -556,6 +556,7 @@ function selftest(){
     const types=fl.getWorkspace().getTopBlocks(false).map(b=>b.type).join(","), lab2=(fl.buttons_||[]).filter(b=>b.isLabel()).map(b=>b.getButtonText()).join(" ");
     ok(e1&&e2&&$("#vdlg").hidden&&ws.getAllVariables().length===1&&types==="variables_set,math_change,variables_get"&&/שים מספר/.test(lab2)&&/הוסף/.test(lab2), `V2 naming a box refuses an empty or taken name, then the drawer offers set / change / get for it (${types})`);
     ok($("#mem .v") && $("#mem .v").textContent.includes("אורך") && $("#mem .v b").textContent==="0", "V3 a new box shows under the screen at once, with 0");
+    ok(tb.getSelectedItem()===it && fl.isVisible(), "V4 after naming a box the variables drawer stays open, with the new box in it");
     tb.clearSelection(); ws.clear(); }
   stop();
   const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent=`QA ${fail.length?"FAIL":"PASS"} — ${out.length-fail.length}/${out.length} checks passed\n\n`+out.join("\n"); document.body.appendChild(pre);
