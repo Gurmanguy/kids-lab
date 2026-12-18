@@ -12,7 +12,7 @@ Object.assign(Blockly.Msg,{   // the built-in blocks in the same plain Hebrew as
   LOGIC_OPERATION_AND:"וגם",LOGIC_OPERATION_OR:"או",LOGIC_NEGATE_TITLE:"לא %1",LOGIC_BOOLEAN_TRUE:"אמת",LOGIC_BOOLEAN_FALSE:"שקר",
   VARIABLES_SET:"קבע %1 ל- %2",MATH_CHANGE_TITLE:"שנה %1 ב- %2",MATH_RANDOM_INT_TITLE:"מספר אקראי בין %1 ל- %2",MATH_MODULO_TITLE:"השארית של %1 ÷ %2",
   TEXT_JOIN_TITLE_CREATEWITH:"חבר",TEXT_CREATE_JOIN_TITLE_JOIN:"חבר"});
-Object.assign(Blockly.Msg,{DUPLICATE_BLOCK:"שכפל",DELETE_BLOCK:"מחק",DELETE_X_BLOCKS:"מחק (%1 בלוקים)",CLEAN_UP:"סדר את הבלוקים",DELETE_ALL_BLOCKS:"למחוק את כל %1 הבלוקים?",UNDO:"בטל",REDO:"בצע שוב",NEW_VARIABLE:"משתנה חדש",NEW_VARIABLE_TITLE:"שם המשתנה:",RENAME_VARIABLE:"שנה שם",DELETE_VARIABLE:"מחק את המשתנה ״%1״"});
+Object.assign(Blockly.Msg,{DUPLICATE_BLOCK:"שכפל",DELETE_BLOCK:"מחק",DELETE_X_BLOCKS:"מחק (%1 בלוקים)",CLEAN_UP:"סדר את הבלוקים",DELETE_ALL_BLOCKS:"למחוק את כל %1 הבלוקים?",UNDO:"בטל",REDO:"בצע שוב",NEW_VARIABLE:"משתנה חדש",NEW_VARIABLE_TITLE:"שם המשתנה:",RENAME_VARIABLE_TITLE:"שם חדש לקופסה ״%1״",RENAME_VARIABLE:"שנה שם",DELETE_VARIABLE:"מחק את המשתנה ״%1״"});
 for(const id of ["blockComment","blockInline","blockCollapseExpand","blockDisable","blockHelp","collapseWorkspace","expandWorkspace","undoWorkspace","redoWorkspace"]){ try{ Blockly.ContextMenuRegistry.registry.unregister(id); }catch(e){} }
 // generous, magnetic snapping: a block joins when it comes near, and the drop place is shown before letting go
 Blockly.config.snapRadius=48; Blockly.config.connectingSnapRadius=72; Blockly.config.currentConnectionPreference=24; Blockly.config.bumpDelay=180;
@@ -177,8 +177,10 @@ function renderGoals(){ const t=TASKS[cur], done=t.goals.map(x=>!!x.test(ST)), b
 let memPrev={};
 function judge(){ const t=TASKS[cur]; if(!t.predict||!predicted||judged) return; if(S.steps<30&&!S.over&&!S.won) return;
   judged=t.predict.check(ST); say(judged===t.predict.right?"ניחשת נכון! יופי של חשיבה.":"לא בדיוק. שים לב מה קרה באמת, ועכשיו בנה את המשימה."); renderGuide(); }
-function renderMem(){ const items=[["נקודות",S.score],["חיים",S.lives],...Object.keys(S.vars).sort().map(k=>[k,S.vars[k]])];
-  $("#mem").innerHTML=items.map(([n,v])=>`<span class="${memPrev[n]!==undefined&&memPrev[n]!==v?"hl":""}">${esc(n)}<b>${esc(v)}</b></span>`).join(""); memPrev=Object.fromEntries(items); }
+function renderMem(fresh){ const vn=new Set([...ws.getAllVariables().map(v=>v.name),...Object.keys(S.vars)]);
+  const items=[["נקודות",S.score],["חיים",S.lives],...[...vn].sort((a,b)=>a.localeCompare(b,"he")).map(k=>[k,S.vars[k]|0,1])];
+  $("#mem").innerHTML=items.map(([n,v,isVar])=>`<span class="${isVar?"v":""} ${memPrev[n]!==undefined&&memPrev[n]!==v||fresh&&n===lastVar?"hl":""}" ${isVar?'title="משתנה: קופסה עם מספר"':""}>${isVar?BOXI:""}${esc(n)}<b>${esc(v)}</b></span>`).join(""); memPrev=Object.fromEntries(items.map(([n,v])=>[n,v])); }
+const BOXI='<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M2 5.5 8 2.5l6 3v6l-6 3-6-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 5.5l6 3 6-3M8 8.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 function progress(){ $("#pn").textContent=`${DONE.size}/${TASKS.length}`; $("#pfill").style.width=(DONE.size/TASKS.length*100)+"%"; }
 function goTask(i){ if(i<0||i>=TASKS.length) return; cur=i; hintOn=false; said=new Set(); predicted=null; judged=null; ST=KT.newStats(Object.keys(ART)); renderGuide(); const t=TASKS[cur]; if(!QA && t.draws && t.draws.length && window.KLLink && KLLink.state==="live") drawOnScreen(t.draws[0]); }
 function setTrack(t){ TRACK=t; TASKS=KT.build(t); DONE=new Set(); cur=Math.min(cur,TASKS.length-1); document.querySelectorAll("#trk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t)); renderGuide(); }
@@ -186,6 +188,17 @@ $("#trk").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if
 $("#undoBtn").onclick=()=>ws.undo(false); $("#redoBtn").onclick=()=>ws.undo(true);
 $("#zinBtn").onclick=()=>ws.zoomCenter(1); $("#zoutBtn").onclick=()=>ws.zoomCenter(-1);
 $("#tidyBtn").onclick=()=>ws.cleanUp(); $("#fitBtn").onclick=()=>ws.zoomToFit();
+// the dividers: the column of the game screen and the guide (240-560 px), and the categories (120-260 px)
+{ const col=document.querySelector(".col"), relayout=()=>{ Blockly.svgResize(ws); const t=ws.getToolbox(); if(t&&t.position) t.position(); Blockly.svgResize(ws); placeSplit2(); window.dispatchEvent(new Event("resize")); };
+  const tbDiv=()=>document.querySelector("#bw .blocklyToolboxDiv");
+  function placeSplit2(){ const d=tbDiv(); if(!d) return; const r=d.getBoundingClientRect(), h=$("#bw").getBoundingClientRect(); $("#split2").style.left=(r.left-h.left-4)+"px"; }
+  const drag=(el,onMove,onReset)=>{ el.addEventListener("pointerdown",e=>{ e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); document.body.classList.add("resizing");
+      const mv=ev=>{ onMove(ev.clientX); }, up=()=>{ el.classList.remove("on"); document.body.classList.remove("resizing"); el.removeEventListener("pointermove",mv); el.removeEventListener("pointerup",up); relayout(); };
+      el.addEventListener("pointermove",mv); el.addEventListener("pointerup",up); });
+    el.addEventListener("dblclick",()=>{ onReset(); relayout(); }); };
+  drag($("#split1"), x=>{ const w=Math.max(240,Math.min(560,Math.round(col.getBoundingClientRect().right-x))); document.documentElement.style.setProperty("--colw",w+"px"); relayout(); }, ()=>document.documentElement.style.removeProperty("--colw"));
+  drag($("#split2"), x=>{ const d=tbDiv(); if(!d) return; const w=Math.max(120,Math.min(260,Math.round(d.getBoundingClientRect().right-x))); $("#bw").classList.add("tbset"); $("#bw").style.setProperty("--tbw",w+"px"); relayout(); }, ()=>{ $("#bw").classList.remove("tbset"); });
+  setTimeout(placeSplit2,200); addEventListener("resize",()=>setTimeout(placeSplit2,50)); }
 // our trash picture sits over Blockly's trash (which does the deleting): it opens up while a block is being dragged
 ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG) $("#trash").classList.toggle("drag",!!e.isStart); });
 { const place=()=>{ const t=ws.trashcan; if(!t||!t.svgGroup) return; const r=t.svgGroup.getBoundingClientRect(), h=$("#bw").getBoundingClientRect(); if(!r.width) return;
@@ -241,6 +254,45 @@ setTrack(TRACK); runIcon(); draw();
   mb.onclick=e=>{ if(cur&&cur.showContextMenu) cur.showContextMenu(e); mb.classList.remove("show"); };
   ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG||e.type===Blockly.Events.VIEWPORT_CHANGE) mb.classList.remove("show"); }); }
 function loadWorld(p){ ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(p),ws); ws.cleanUp(); ws.scrollCenter(); }
+// ---------- variables: a box with a name that keeps a number. The drawer says so in one line, offers a big "new variable"
+// button, then the three things a box can do, each with a short title; the box itself shows under the game screen, live.
+Blockly.FlyoutButton.TEXT_MARGIN_X=16; Blockly.FlyoutButton.TEXT_MARGIN_Y=8; Blockly.FlyoutButton.BORDER_RADIUS=9;
+const RL=t=>"\u200F"+t+"\u200F";   // right-to-left marks: a sign at either end stays on the Hebrew side
+let lastVar=null;
+function varsSorted(){ return ws.getAllVariables().slice().sort((a,b)=>a.name.localeCompare(b.name,"he")); }
+ws.registerToolboxCategoryCallback("KL_VARS", w=>{
+  const vs=varsSorted(), v=vs.find(x=>x.name===lastVar)||vs[0];
+  const L=(text,cls)=>({kind:"label",text:RL(text),"web-class":cls}), gap=g=>({kind:"sep",gap:String(g)});
+  const out=[L("משתנה = קופסה עם שם, ששומרת מספר","klvT"),gap(4),L("המספר שבקופסה מופיע מתחת למסך","klvS"),gap(12),
+    {kind:"button",text:RL("＋  משתנה חדש"),callbackKey:"KL_NEWVAR","web-class":"klvB"},gap(22)];
+  if(!v){ out.push(L("עוד אין משתנים. צור אחד, למשל ״אורך״","klvE")); return out; }
+  const F=x=>({VAR:{id:x.getId(),name:x.name,type:""}}), N=n=>({shadow:{type:"math_number",fields:{NUM:n}}});
+  out.push(L("1 · שים מספר בקופסה","klvH"),gap(6),{kind:"block",type:"variables_set",fields:F(v),inputs:{VALUE:N(0)}},gap(18),
+    L("2 · הוסף לקופסה. מינוס מוריד","klvH"),gap(6),{kind:"block",type:"math_change",fields:F(v),inputs:{DELTA:N(1)}},gap(18),
+    L("3 · מה יש בקופסה: גרור לחריץ","klvH"),gap(6));
+  for(const x of vs) out.push({kind:"block",type:"variables_get",fields:F(x)},gap(8));
+  return out; });
+// Blockly leaves a drawer's buttons on the left when the drawer keeps its width; on a right-to-left page they belong on the right
+{ const fl=ws.getToolbox().getFlyout(), show=fl.show.bind(fl);
+  fl.show=function(c){ show(c); const W=fl.getWidth()/fl.getWorkspace().scale; for(const b of fl.buttons_||[]) b.moveTo(W-b.width-fl.MARGIN-fl.tabWidth_, b.getPosition().y); }; }
+// naming a box: a small window with ideas and a preview of how it shows under the screen (also used when renaming)
+function askName({title, def, onOk}){
+  const d=$("#vdlg"), inp=$("#vname"), err=$("#verr"), prev=()=>{ $("#vpn").textContent=inp.value.trim()||"…"; err.textContent=""; };
+  $("#vtitle").textContent=title; inp.value=def||""; prev(); d.hidden=false; setTimeout(()=>{ inp.focus(); inp.select(); },30);
+  const close=()=>{ d.hidden=true; d.onkeydown=null; $("#vform").onsubmit=null; };
+  inp.oninput=prev; $("#vsug").onclick=e=>{ const b=e.target.closest("button"); if(b){ inp.value=b.textContent; prev(); inp.focus(); } };
+  $("#vno").onclick=()=>{ close(); onOk(null); }; d.onkeydown=e=>{ if(e.key==="Escape"){ close(); onOk(null); } };
+  d.onclick=e=>{ if(e.target===d){ close(); onOk(null); } };
+  $("#vform").onsubmit=e=>{ e.preventDefault(); const n=inp.value.trim().replace(/\s+/g," ");
+    const bad=!n?"צריך שם לקופסה.":/[^א-תa-zA-Z0-9 _]/.test(n)?"רק אותיות, מספרים ורווח.":["נקודות","חיים"].includes(n)?"השם הזה כבר של המשחק. בחר שם אחר.":
+      ws.getAllVariables().some(v=>v.name===n&&n!==def)?`כבר יש קופסה בשם ״${n}״.`:"";
+    if(bad){ err.textContent=bad; inp.focus(); return; } close(); onOk(n); }; }
+Blockly.dialog.setPrompt((msg,def,cb)=>askName({title:/״/.test(msg)?msg:"שם חדש", def, onOk:cb}));
+function newVar(){ askName({title:"משתנה חדש", def:"", onOk:n=>{ if(!n) return; ws.createVariable(n); lastVar=n; const tb=ws.getToolbox(), it=tb.getToolboxItems().find(i=>i.getName&&i.getName()==="משתנים");
+  if(it){ tb.setSelectedItem(it); tb.refreshSelection(); } renderMem(true); say(`יש קופסה בשם ״${n}״! רואים אותה מתחת למסך, עם 0.`); } }); }
+ws.registerButtonCallback("KL_NEWVAR", newVar);
+ws.addChangeListener(e=>{ if([Blockly.Events.VAR_CREATE,Blockly.Events.VAR_DELETE,Blockly.Events.VAR_RENAME].includes(e.type)) renderMem();
+  if(e.type===Blockly.Events.TOOLBOX_ITEM_SELECT){ const it=ws.getToolbox().getSelectedItem(); $("#mem").classList.toggle("pulse", !!(it&&it.getName&&it.getName()==="משתנים")); } });
 // a fresh workspace starts with the event the first task asks for, so the kid sees where blocks go
 if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:[{type:"ev_start",x:40,y:40}]}},ws);
 
@@ -332,6 +384,17 @@ function selftest(){
   showCode(true); ok(!$("#codep").hidden && /game\.onStart|sprites\.onOverlap/.test($("#codev").textContent), "K1 the code button opens a panel with the world as code"); showCode(false); ok($("#codep").hidden, "K1 and closes it");
   { const S0=S; S=E.newWorld(1); prog={handlers:[{id:"x",ev:"start",body:[{op:"create",kind:"player",x:{op:"num",v:3},y:{op:"num",v:3}},{op:"create",kind:"food",x:{op:"num",v:3},y:{op:"num",v:3}}]}]}; said=new Set(); const ev=E.step(S,prog,null); nudge(ev);
     ok($("#say").textContent.includes("אוכל"), "N1 Biti notices a missing block (the player touched food and nothing happened)"); S=S0; }
+  // V1-V3 the variables drawer says what a box is, offers a big button on the right side, then the three things a box can do
+  { ws.clear(); lastVar=null; const tb=ws.getToolbox(), it=tb.getToolboxItems().find(i=>i.getName&&i.getName()==="משתנים"); tb.setSelectedItem(it); const fl=tb.getFlyout();
+    const btn=(fl.buttons_||[]).find(b=>!b.isLabel()), W=fl.getWidth()/fl.getWorkspace().scale, labels=(fl.buttons_||[]).filter(b=>b.isLabel()).map(b=>b.getButtonText()).join(" ");
+    ok(btn && /משתנה חדש/.test(btn.getButtonText()) && btn.getPosition().x+btn.width>W-fl.MARGIN-fl.tabWidth_-2 && /קופסה/.test(labels) && /עוד אין משתנים/.test(labels) && fl.getWorkspace().getTopBlocks(false).length===0,
+      "V1 an empty variables drawer explains a box, and its new-variable button sits on the right");
+    newVar(); $("#vname").value=""; $("#vform").requestSubmit(); const e1=$("#verr").textContent; $("#vname").value="נקודות"; $("#vform").requestSubmit(); const e2=$("#verr").textContent;
+    $("#vsug button").click(); $("#vform").requestSubmit();
+    const types=fl.getWorkspace().getTopBlocks(false).map(b=>b.type).join(","), lab2=(fl.buttons_||[]).filter(b=>b.isLabel()).map(b=>b.getButtonText()).join(" ");
+    ok(e1&&e2&&$("#vdlg").hidden&&ws.getAllVariables().length===1&&types==="variables_set,math_change,variables_get"&&/שים מספר/.test(lab2)&&/הוסף/.test(lab2), `V2 naming a box refuses an empty or taken name, then the drawer offers set / change / get for it (${types})`);
+    ok($("#mem .v") && $("#mem .v").textContent.includes("אורך") && $("#mem .v b").textContent==="0", "V3 a new box shows under the screen at once, with 0");
+    tb.clearSelection(); ws.clear(); }
   stop();
   const pre=document.createElement("pre"); pre.id="qaOut"; pre.textContent=`QA ${fail.length?"FAIL":"PASS"} — ${out.length-fail.length}/${out.length} checks passed\n\n`+out.join("\n"); document.body.appendChild(pre);
 }

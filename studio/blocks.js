@@ -57,7 +57,7 @@ const TOOLBOX={kind:"categoryToolbox",contents:[
   {kind:"category",name:"לוגיקה",colour:COL.logic,contents:[{kind:"block",type:"controls_if"},{kind:"block",type:"controls_if",extraState:{hasElse:true}},{kind:"block",type:"controls_if",extraState:{elseIfCount:1,hasElse:true}},
      {kind:"block",type:"logic_compare",inputs:{A:shadowNum(0),B:shadowNum(0)}},{kind:"block",type:"logic_touching"},{kind:"block",type:"logic_operation"},{kind:"block",type:"logic_negate"},{kind:"block",type:"logic_boolean"}]},
   {kind:"category",name:"לולאות",colour:COL.loop,contents:[{kind:"block",type:"controls_repeat_ext",inputs:{TIMES:shadowNum(5)}},{kind:"block",type:"controls_whileUntil"}]},
-  {kind:"category",name:"משתנים",colour:COL.var,custom:"VARIABLE"},
+  {kind:"category",name:"משתנים",colour:COL.var,custom:"KL_VARS"},
   {kind:"category",name:"חשבון",colour:COL.math,contents:[{kind:"block",type:"math_number"},{kind:"block",type:"math_arithmetic",inputs:{A:shadowNum(1),B:shadowNum(1)}},{kind:"block",type:"math_random_int",inputs:{FROM:shadowNum(1),TO:shadowNum(10)}},{kind:"block",type:"math_modulo",inputs:{DIVIDEND:shadowNum(10),DIVISOR:shadowNum(3)}}]},
   {kind:"category",name:"טקסט",colour:COL.text,contents:[{kind:"block",type:"text"},{kind:"block",type:"text_join"}]},
 ]};

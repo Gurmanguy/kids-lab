@@ -33,7 +33,7 @@ button{font-family:inherit}
 .bb .sp{flex:1}.ib{width:32px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink)}.ib:hover{background:#f1f0fa}.ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .main{flex:1;display:flex;min-height:0}
 /* the left column (right in Hebrew): the game screen and the guide */
-.col{width:286px;flex:none;background:#fff;border-left:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.col{width:var(--colw,286px);flex:none;background:#fff;border-left:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:10px;overflow:auto}.col>*{flex-shrink:0}
 .grid2{display:grid;grid-template-columns:12px 1fr;grid-template-rows:11px auto;gap:2px;direction:ltr}
 .axx{display:grid;grid-template-columns:repeat(20,1fr)}.axy{display:grid;grid-template-rows:repeat(11,1fr)}
 .axx span,.axy span{font:700 7.5px/11px ui-monospace,monospace;color:#8f8ac0;text-align:center;border-radius:3px}.axy span{display:grid;place-items:center}
@@ -72,6 +72,50 @@ button{font-family:inherit}
 .bitirow{display:flex;gap:8px;align-items:flex-start}
 .bitirow svg.bot{width:40px;height:40px;flex:none}
 .bubble{flex:1;background:#f3f0ff;border-radius:12px 12px 12px 3px;padding:8px 10px;font-size:13px;line-height:1.55;min-height:38px;transition:box-shadow .3s}.bubble.glow{box-shadow:0 0 0 3px #6a4cff44}
+/* the variables drawer: one line that says what a box is, a big button, numbered titles over the blocks */
+#bw .blocklyFlyoutButton.klvB .blocklyFlyoutButtonBackground{fill:#e2416f}
+#bw .blocklyFlyoutButton.klvB:hover .blocklyFlyoutButtonBackground{fill:#f25a85}
+#bw .blocklyFlyoutButton.klvB .blocklyFlyoutButtonShadow{fill:rgba(0,0,0,.35);transform:translate(0,2px)}
+#bw .blocklyFlyoutButton.klvB text{fill:#fff!important;font:700 14px Rubik,sans-serif!important;cursor:pointer}
+#bw .blocklyFlyoutButton.klvB{cursor:pointer}
+#bw .blocklyFlyoutLabel.klvT text{fill:#fff!important;font:700 13.5px Rubik,sans-serif!important}
+#bw .blocklyFlyoutLabel.klvS text{fill:#aeb3cf!important;font:400 12px Rubik,sans-serif!important}
+#bw .blocklyFlyoutLabel.klvH text{fill:#ffb3c6!important;font:500 12px Rubik,sans-serif!important}
+#bw .blocklyFlyoutLabel.klvE text{fill:#ffd84d!important;font:500 12.5px Rubik,sans-serif!important}
+/* the memory under the screen: a box (variable) wears the variables' color */
+.mem span.v{background:#fde7ee;color:#a8183f;display:inline-flex;align-items:center;gap:4px}.mem span.v svg{flex:none}
+.mem span.v.hl{background:#ffe9a8;color:var(--ink)}
+.mem.pulse span.v{box-shadow:0 0 0 2px rgba(226,65,111,.45);animation:mpulse 1.2s ease-in-out 2}
+@keyframes mpulse{50%{box-shadow:0 0 0 4px rgba(226,65,111,.18)}}
+/* naming a box */
+.vdlg{position:fixed;inset:0;background:rgba(20,16,50,.38);display:grid;place-items:center;z-index:60;animation:vfade .14s ease-out}
+.vdlg[hidden]{display:none}
+@keyframes vfade{from{opacity:0}}
+.vcard{width:360px;background:#fff;border-radius:18px;padding:20px 22px 18px;box-shadow:0 18px 50px rgba(20,16,60,.28);font-family:var(--fb);color:var(--ink);animation:vpop .18s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes vpop{from{transform:scale(.94);opacity:0}}
+.vhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.vbox{width:34px;height:34px;border-radius:10px;background:#fde7ee;color:#e2416f;display:grid;place-items:center;flex:none}
+.vcard h3{margin:0;font:700 17px var(--fb)}
+.vcard p{margin:0 0 12px;font-size:13px;line-height:1.5;color:#6b6790}
+.vcard input{width:100%;box-sizing:border-box;height:42px;border:2px solid #e3e1f0;border-radius:11px;padding:0 12px;font:500 16px var(--fb);color:var(--ink);outline:none;transition:border-color .15s}
+.vcard input:focus{border-color:#e2416f}
+.vsug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 2px;font-size:12px;color:#9a96b8}
+.vsug button{border:1px solid #f3c4d2;background:#fff5f8;color:#a8183f;border-radius:999px;height:26px;padding:0 11px;font:500 12.5px var(--fb);cursor:pointer}
+.vsug button:hover{background:#fde7ee}
+.vprev{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 11px;background:#f6f5fb;border-radius:11px;font-size:12px;color:#6b6790}
+.vprev .mem{min-height:0}
+.verr{min-height:18px;margin-top:6px;font-size:12.5px;color:#d43a4f}
+.vbtns{display:flex;gap:8px;margin-top:4px}
+.vbtns button{height:40px;border-radius:11px;font:700 14px var(--fb);cursor:pointer;padding:0 18px}
+#vok{flex:1;background:#e2416f;color:#fff;border:0}#vok:hover{background:#f25a85}
+#vno{background:#fff;color:var(--ink);border:1px solid #e3e1f0}
+/* dividers between the sections: drag to make a section wider or narrower; what is inside follows (the game screen grows) */
+.split{width:7px;flex:none;cursor:col-resize;position:relative;z-index:8;touch-action:none}
+.split::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:var(--line);transition:background .15s,width .15s,left .15s}
+.split:hover::after,.split.on::after{background:#6a4cff;width:3px;left:2px}
+.split2{position:absolute;top:0;bottom:0}
+#bw{--tbw:auto}#bw.tbset .blocklyToolboxDiv{width:var(--tbw)!important}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 /* the guess (as 1.0) */
 .pred{border:1.5px solid #c9c3f0;background:#fbfaff;border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;font-size:13px}
 .pred b{font:400 13px var(--fd);color:#6a4cff}.pred.done{border-color:#2bc48a;background:#f3fcf8}
@@ -120,8 +164,8 @@ button{font-family:inherit}
 .bmenu{position:absolute;z-index:6;width:22px;height:22px;border-radius:50%;border:0;background:#1f1b45;color:#fff;font:700 14px/20px var(--fb);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;transform:scale(.7);box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .bmenu.show{opacity:1;pointer-events:auto;transform:none}
 /* drag and drop: the drawer slides in, blocks lift and glow, snapping is generous */
-.blocklyFlyout{animation:flyin .16s cubic-bezier(.2,.8,.3,1)}
-@keyframes flyin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.blocklyFlyout{animation:flyin .16s ease-out}
+@keyframes flyin{from{opacity:0}to{opacity:1}}   /* fade only: a CSS transform would override the drawer's own position for a moment */
 .blocklyDraggable:not(.blocklyDragging):hover>.blocklyPath{filter:brightness(1.07)}
 .blocklyTreeRow{transition:background .12s}
 .wsbtns{position:absolute;z-index:5;left:14px;top:12px;display:flex;flex-direction:column;gap:6px}
@@ -165,7 +209,9 @@ button{font-family:inherit}
     <div class="mem" id="mem" aria-label="זיכרון המשחק"></div>
     <section class="guide" id="guide" aria-live="polite"></section>
   </aside>
+  <div class="split" id="split1" title="גרור כדי לשנות רוחב · לחיצה כפולה מחזירה" role="separator" aria-orientation="vertical"></div>
   <div id="bw"><div class="wsbtns"><button type="button" class="ib" id="tidyBtn" title="סדר את הבלוקים"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h7"/></svg></button><button type="button" class="ib" id="fitBtn" title="הכל במבט אחד"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" class="ib" id="codeBtn" title="הקוד" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button><button type="button" class="ib" id="zinBtn" title="הגדל"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="ib" id="zoutBtn" title="הקטן"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+    <div class="split split2" id="split2" title="גרור כדי לשנות רוחב · לחיצה כפולה מחזירה" role="separator" aria-orientation="vertical"></div>
     <div class="trash" id="trash" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span>שחרר כאן למחיקה</span></div>
     <aside class="codep" id="codep" hidden aria-label="הקוד"><div class="codeh"><b>הקוד של העולם</b><small>מתעדכן עם הבלוקים</small><button type="button" class="ib" id="codeX" aria-label="סגור">✕</button></div><pre id="codev" class="codev"></pre></aside></div>
   <section id="art" class="art" hidden aria-label="ציורים">
@@ -180,6 +226,17 @@ button{font-family:inherit}
   <span class="grp"><button type="button" class="tb2" id="undoBtn" title="בטל את הפעולה האחרונה"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>בטל</span></button>
   <button type="button" class="tb2" id="redoBtn" title="בצע שוב"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span>בצע שוב</span></button></span>
 </footer>
+<div class="vdlg" id="vdlg" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle">
+  <form class="vcard" id="vform" autocomplete="off">
+    <div class="vhead"><span class="vbox"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path d="M2 5.5 8 2.5l6 3v6l-6 3-6-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 5.5l6 3 6-3M8 8.5v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><h3 id="vtitle">משתנה חדש</h3></div>
+    <p>קופסה עם שם, ששומרת מספר. אפשר לשים בה מספר, להוסיף לה, ולבדוק מה יש בה.</p>
+    <input id="vname" maxlength="12" placeholder="שם הקופסה" aria-label="שם המשתנה">
+    <div class="vsug" id="vsug">רעיונות: <button type="button">אורך</button><button type="button">מטבעות</button><button type="button">שלב</button><button type="button">מהירות</button></div>
+    <div class="vprev">מתחת למסך יופיע: <div class="mem"><span class="v"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M2 5.5 8 2.5l6 3v6l-6 3-6-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 5.5l6 3 6-3M8 8.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="vpn">…</span><b>0</b></span></div></div>
+    <div class="verr" id="verr" role="alert"></div>
+    <div class="vbtns"><button type="submit" id="vok">צור משתנה</button><button type="button" id="vno">ביטול</button></div>
+  </form>
+</div>
 <script src="vendor/blockly_compressed.js"></script>
 <script src="vendor/blocks_compressed.js"></script>
 <script src="vendor/he.js"></script>
