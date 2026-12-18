@@ -5,12 +5,18 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 let TRACK=new URLSearchParams(location.search).get("track")==="hard"?"hard":"easy", TASKS=KT.build(TRACK), cur=0, DONE=new Set(), hintOn=false;
 // ---------- the workspace
 KB.install(Blockly);
+// the menus: only what a kid needs, in plain Hebrew
+Object.assign(Blockly.Msg,{DUPLICATE_BLOCK:"שכפל",DELETE_BLOCK:"מחק",DELETE_X_BLOCKS:"מחק (%1 בלוקים)",CLEAN_UP:"סדר את הבלוקים",DELETE_ALL_BLOCKS:"למחוק את כל %1 הבלוקים?",UNDO:"בטל",REDO:"בצע שוב",NEW_VARIABLE:"משתנה חדש",NEW_VARIABLE_TITLE:"שם המשתנה:",RENAME_VARIABLE:"שנה שם",DELETE_VARIABLE:"מחק את המשתנה ״%1״"});
+for(const id of ["blockComment","blockInline","blockCollapseExpand","blockDisable","blockHelp","collapseWorkspace","expandWorkspace","undoWorkspace","redoWorkspace"]){ try{ Blockly.ContextMenuRegistry.registry.unregister(id); }catch(e){} }
 // generous, magnetic snapping: a block joins when it comes near, and the drop place is shown before letting go
 Blockly.config.snapRadius=48; Blockly.config.connectingSnapRadius=72; Blockly.config.currentConnectionPreference=24; Blockly.config.bumpDelay=180;
 const theme=Blockly.Theme.defineTheme("kl",{base:Blockly.Themes.Classic,
   componentStyles:{workspaceBackgroundColour:"#f7f7fb",toolboxBackgroundColour:"#ffffff",toolboxForegroundColour:"#1f1b45",flyoutBackgroundColour:"#3a3e52",flyoutForegroundColour:"#ffffff",flyoutOpacity:.97,scrollbarColour:"#c9c5e6",insertionMarkerColour:"#ffffff",insertionMarkerOpacity:.35,cursorColour:"#ffd84d"},
   fontStyle:{family:"Rubik, sans-serif",weight:"500",size:11}});
-const ws=Blockly.inject("bw",{toolbox:KB.TOOLBOX,rtl:true,renderer:"thrasos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
+// a free workspace: it can always scroll a screen beyond its blocks (so blocks can slide out from under an open drawer)
+class KLMetrics extends Blockly.MetricsManager{ getScrollMetrics(wc,v,c){ const m=super.getScrollMetrics(wc,v,c), pad=700/(wc?this.workspace_.scale:1); return {top:m.top-pad,left:m.left-pad,width:m.width+2*pad,height:m.height+2*pad}; } }
+Blockly.registry.register(Blockly.registry.Type.METRICS_MANAGER,"klMetrics",KLMetrics,true);
+const ws=Blockly.inject("bw",{plugins:{metricsManager:"klMetrics"},toolbox:KB.TOOLBOX,rtl:true,renderer:"zelos",theme,sounds:false,trashcan:true,maxTrashcanContents:30,
   grid:{spacing:22,length:2,colour:"#dddbea",snap:false},zoom:{controls:false,wheel:true,startScale:.9,maxScale:2,minScale:.4,scaleSpeed:1.12},
   move:{scrollbars:true,drag:true,wheel:false},toolboxPosition:"start"});
 // the drawer closes as soon as a block leaves it (the kid sees the workspace at once)
@@ -125,6 +131,20 @@ function afterArt(){ ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])
 function setView(v){ document.querySelectorAll("#tabs [data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v)); $("#art").hidden=v!=="art"; $("#bw").style.display=v==="art"?"none":""; if(v==="art") renderArt(); else Blockly.svgResize(ws); }
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) setView(b.dataset.v); });
 setTrack(TRACK); runIcon(); draw();
+// while a drawer is open, the blocks under it slide aside (nothing hides behind the drawer), and come back when it closes
+{ let shifted=0; const fix=()=>{ const fl=ws.getToolbox().getFlyout(); const tb=ws.getToolbox(), w=fl&&tb.getSelectedItem()?Math.round(fl.getWidth()):0; if(w===shifted) return;
+    const d=(ws.RTL?-1:1)*(w-shifted), x0=ws.scrollX, t0=performance.now(); shifted=w;
+    if(QA){ ws.scroll(x0+d,ws.scrollY); return; }
+    const anim=now=>{ const p=Math.min(1,(now-t0)/170), e=1-Math.pow(1-p,3); ws.scroll(x0+d*e,ws.scrollY); if(p<1) requestAnimationFrame(anim); }; requestAnimationFrame(anim); };
+  window._klFix=fix; setInterval(fix,120);   // follows the drawer however it opens or closes (a click, a drag, a key)
+  ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_CREATE||e.type===Blockly.Events.CLICK) setTimeout(fix,0); }); }
+{ const mb=document.createElement("button"); mb.type="button"; mb.className="bmenu"; mb.title="אפשרויות"; mb.innerHTML="⋯"; $("#bw").append(mb); let cur=null, hideT=0;
+  const place=b=>{ const r=b.getSvgRoot().getBoundingClientRect(), host=$("#bw").getBoundingClientRect(); mb.style.top=(r.top-host.top-10)+"px"; mb.style.left=(r.left-host.left-10)+"px"; mb.classList.add("show"); };
+  $("#bw").addEventListener("mouseover",e=>{ const g=e.target.closest&&e.target.closest(".blocklyDraggable"); if(!g) return; const b=ws.getBlockById(g.getAttribute("data-id")); if(!b||b.isInFlyout) return; clearTimeout(hideT); cur=b.getRootBlock()===b?b:b; place(b); });
+  $("#bw").addEventListener("mouseout",e=>{ if(e.relatedTarget===mb) return; hideT=setTimeout(()=>mb.classList.remove("show"),350); });
+  mb.addEventListener("mouseenter",()=>clearTimeout(hideT));
+  mb.onclick=e=>{ if(cur&&cur.showContextMenu) cur.showContextMenu(e); mb.classList.remove("show"); };
+  ws.addChangeListener(e=>{ if(e.type===Blockly.Events.BLOCK_DRAG||e.type===Blockly.Events.VIEWPORT_CHANGE) mb.classList.remove("show"); }); }
 // a fresh workspace starts with the event the first task asks for, so the kid sees where blocks go
 if(!QA) Blockly.serialization.workspaces.load({blocks:{languageVersion:0,blocks:[{type:"ev_start",x:40,y:40}]}},ws);
 
@@ -163,6 +183,12 @@ function selftest(){
     aKind="player"; aGrid=null; renderArt(); aCol="#ff8a3d"; aTool="pen"; artAt(0); afterArt();
     ok(ART.player && ART.player[0]==="#ff8a3d", "A2 painting a cell changes the player's drawing");
     setView("blocks"); setTrack("easy"); goTask(1); ok($("#goals .goal.ok"), "A3 the 'draw your player' task ticks once the player is drawn"); delete ART.player; afterArt(); setView("blocks"); }
+  // D2 an open drawer never hides blocks: they slide aside while it is open, and come back when it closes
+  { ws.clear(); Blockly.serialization.workspaces.load(KB.toWorkspaceJson(KT.build("easy")[3].solution()),ws); window._klFix();
+    const b=ws.getTopBlocks(true)[0], right=()=>b.getSvgRoot().getBoundingClientRect().right, tb=ws.getToolbox(), r0=right();
+    tb.setSelectedItem(tb.getToolboxItems()[4]); window._klFix(); const fl=tb.getFlyout(), r1=right();
+    tb.clearSelection(); window._klFix(); const r2=right();
+    ok(Math.abs((r0-r1)-fl.getWidth())<3 && Math.abs(r2-r0)<2, `D2 an open drawer moves the blocks aside by its width and back (${Math.round(r0)} → ${Math.round(r1)} → ${Math.round(r2)})`); }
   // the page: guide, track, controls
   setTrack("easy"); goTask(0); ok($("#guide .gt").textContent===KT.build("easy")[0].title && $("#guide .how b"), "G1 the guide shows the task with its blocks marked");
   $("#nextBtn").click(); ok(cur===1, "G2 'הבא' opens the next task"); $("#prevBtn").click(); ok(cur===0, "G2 the back arrow returns");
