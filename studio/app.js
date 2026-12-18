@@ -12,8 +12,8 @@ KB.install(Blockly);
   const change=(b,fn)=>{ if(b.isInFlyout||!b.workspace||b.workspace.isFlyout) return; const before=state(b); Blockly.Events.setGroup(true);
     try{ fn(); const after=state(b); if(before!==after) Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE))(b,"mutation",null,before,after)); } finally{ Blockly.Events.setGroup(false); } };
   const row=(b,canMinus,plus,minus,tp,tm)=>{ if(b.getInput("KLPM")) b.removeInput("KLPM"); const r=b.appendDummyInput("KLPM");
-    const p=new Blockly.FieldImage(PLUS,19,19,tp,()=>change(b,plus)); p.setTooltip(tp); r.appendField(p,"KLP");
-    if(canMinus){ const m=new Blockly.FieldImage(MINUS,19,19,tm,()=>change(b,minus)); m.setTooltip(tm); r.appendField(m,"KLM"); } };
+    const p=new Blockly.FieldImage(PLUS,19,19,"",()=>change(b,plus)); p.setTooltip(tp); r.appendField(p,"KLP");
+    if(canMinus){ const m=new Blockly.FieldImage(MINUS,19,19,"",()=>change(b,minus)); m.setTooltip(tm); r.appendField(m,"KLM"); } };
   const noGear=b=>{ try{ if(b.hasIcon(Blockly.icons.IconType.MUTATOR)) b.removeIcon(Blockly.icons.IconType.MUTATOR); }catch(e){} };
   const IF=Blockly.Blocks.controls_if, ifInit=IF.init;
   IF.init=function(){ ifInit.call(this); noGear(this); const b=this, up=b.updateShape_;
@@ -23,14 +23,14 @@ KB.install(Blockly);
     // (it removes that row and what is inside it; בטל brings it back), and the + at the bottom adds אחרת, then אחרת אם
     const drop=n=>{ const c=b.getInputTargetBlock(n); if(c) c.dispose(false); };
     const removeCase=i=>{ drop("IF"+i); drop("DO"+i); const [vc,sc,ec]=keep(); vc.splice(i,1); sc.splice(i,1); b.elseifCount_--; b.updateShape_(); b.reconnectChildBlocks_(vc,sc,ec); };
-    const minus=(fn,tip)=>{ const m=new Blockly.FieldImage(MINUS,19,19,tip,()=>change(b,fn)); m.setTooltip(tip); return m; };
+    const minus=(fn,tip)=>{ const m=new Blockly.FieldImage(MINUS,19,19,"",()=>change(b,fn)); m.setTooltip(tip); return m; };
     b.setInputsInline(true);
     b.updateShape_=function(){ up.call(b);
       for(const inp of [...b.inputList]) if(/^THEN\d+$/.test(inp.name)||inp.name==="KLPM") b.removeInput(inp.name);
       for(let i=0;i<=b.elseifCount_;i++){ const t=b.appendDummyInput("THEN"+i).appendField("אז"); if(i>0) t.appendField(minus(()=>removeCase(i),"הסר את השורה הזו"),"KLM"+i); b.moveInputBefore("THEN"+i,"DO"+i); }
-      if(b.getInput("ELSE")) b.getInput("ELSE").appendField(minus(()=>{ drop("ELSE"); const k=keep(); b.elseCount_=0; b.updateShape_(); b.reconnectChildBlocks_(...k); },"הסר את ״אחרת״"),"KLME");
+      if(b.getInput("ELSE")) b.getInput("ELSE").appendField(minus(()=>{ drop("ELSE"); const k=keep(); b.elseCount_=0; b.updateShape_(); b.reconnectChildBlocks_(...k); },"הסר את ״בכל מקרה אחר״"),"KLME");
       const p=new Blockly.FieldImage(PLUS,19,19,"",()=>change(b,()=>{ const k=keep(); if(!b.elseCount_) b.elseCount_=1; else b.elseifCount_++; b.updateShape_(); b.reconnectChildBlocks_(...k); }));
-      p.setTooltip("הוסף ״אחרת״ (ואז ״אחרת אם״)"); b.appendDummyInput("KLPM").appendField(p,"KLP"); };
+      p.setTooltip("הוסף ״בכל מקרה אחר״, ואז ״אחרת, אם״"); b.appendDummyInput("KLPM").appendField(p,"KLP"); };
     b.updateShape_(); };
   const TJ=Blockly.Blocks.text_join, tjInit=TJ.init;
   TJ.init=function(){ tjInit.call(this); noGear(this); const b=this, up=b.updateShape_;
@@ -38,7 +38,7 @@ KB.install(Blockly);
     b.updateShape_(); }; }
 // the menus: only what a kid needs, in plain Hebrew
 Object.assign(Blockly.Msg,{   // the built-in blocks in the same plain Hebrew as ours
-  CONTROLS_IF_MSG_IF:"אם",CONTROLS_IF_MSG_THEN:"",CONTROLS_IF_MSG_ELSE:"אחרת",CONTROLS_IF_MSG_ELSEIF:"אחרת אם",
+  CONTROLS_IF_MSG_IF:"אם",CONTROLS_IF_MSG_THEN:"",CONTROLS_IF_MSG_ELSE:"בכל מקרה אחר",CONTROLS_IF_MSG_ELSEIF:"אחרת, אם",
   CONTROLS_REPEAT_TITLE:"חזור %1 פעמים",CONTROLS_REPEAT_INPUT_DO:"",CONTROLS_WHILEUNTIL_OPERATOR_WHILE:"חזור כל עוד",CONTROLS_WHILEUNTIL_OPERATOR_UNTIL:"חזור עד ש",CONTROLS_WHILEUNTIL_INPUT_DO:"",
   LOGIC_OPERATION_AND:"וגם",LOGIC_OPERATION_OR:"או",LOGIC_NEGATE_TITLE:"לא %1",LOGIC_BOOLEAN_TRUE:"אמת",LOGIC_BOOLEAN_FALSE:"שקר",
   VARIABLES_SET:"קבע %1 ל- %2",MATH_CHANGE_TITLE:"שנה %1 ב- %2",MATH_RANDOM_INT_TITLE:"מספר אקראי בין %1 ל- %2",MATH_MODULO_TITLE:"השארית של %1 ÷ %2",
@@ -60,7 +60,17 @@ class KLConstants extends Blockly.blockRendering.ConstantProvider{
     if(!V.includes(c.type)) return super.shapeFor(c);
     let k=c.getCheck(); if(!k&&c.type===Blockly.ConnectionType.INPUT_VALUE&&c.targetConnection) k=c.targetConnection.getCheck();
     if(k&&k.length===1&&k[0]==="Boolean") return this.BOOL_TAB; if(k&&k.length===1&&k[0]==="String") return this.TEXT_TAB; return this.PUZZLE_TAB; } }
-class KLRenderer extends Blockly.thrasos.Renderer{ makeConstants_(){ return new KLConstants(); } }
+// "אם": every added case ("אחרת, אם" and "בכל מקרה אחר") is its own band: its header row a shade darker, with a light divider above it
+class KLDrawer extends Blockly.blockRendering.Drawer{
+  draw(){ super.draw(); const b=this.block_; if(b.type!=="controls_if") return; const g=b.getSvgRoot(), I=this.info_;
+    g.querySelectorAll(":scope > path.klBand, :scope > path.klDiv").forEach(p=>p.remove());
+    let band="", div="";
+    for(const row of I.rows){ const els=row.elements||[], hd=els.find(e=>e.input&&/^IF[1-9]/.test(e.input.name)), el=els.find(e=>e.input&&e.input.name==="ELSE");
+      const w=hd?I.width-I.startX:el?el.xPos-I.startX:0; if(!w) continue;
+      band+=`M ${I.startX} ${row.yPos} h ${w} v ${row.height} h ${-w} z `; div+=`M ${I.startX+3} ${row.yPos} H ${hd?I.width-3:el.xPos} `; }
+    if(!band) return; const mk=(cls,d)=>{ const p=Blockly.utils.dom.createSvgElement("path",{class:cls,d}); if(I.RTL) p.setAttribute("transform","scale(-1 1)"); g.insertBefore(p,b.pathObject.svgPath.nextSibling); };
+    mk("klDiv",div); mk("klBand",band); } }
+class KLRenderer extends Blockly.thrasos.Renderer{ makeConstants_(){ return new KLConstants(); } makeDrawer_(block,info){ return new KLDrawer(block,info); } }
 Blockly.blockRendering.register("kl",KLRenderer);
 // a variable keeps a whole number (the engine's numbers), so it is a number piece
 { const g=Blockly.Blocks.variables_get, gi=g.init; g.init=function(){ gi.call(this); this.setOutput(true,"Number"); };
@@ -510,6 +520,10 @@ function selftest(){
     tb.clearSelection(); const bad=[];
     for(const [on,o] of outs) for(const [iname,i] of ins){ const fits=ck.doTypeChecks(o,i), same=cs.shapeFor(o)===cs.shapeFor(i); if(fits!==same) bad.push(`${on}→${iname}`); }
     ok(outs.length>5 && ins.length>5 && !bad.length, `H1 a value block's tab matches a slot's only when it fits (${bad.length} mismatches${bad.length?": "+[...new Set(bad)].slice(0,4).join(", "):""})`); }
+  // M4 each added case of "אם" is its own darker band with a divider, in clear words: "אחרת, אם … אז" and "בכל מקרה אחר"
+  { ws.clear(); const b=Blockly.serialization.blocks.append({type:"controls_if",extraState:{elseIfCount:1,hasElse:true}},ws); Blockly.renderManagement.triggerQueuedRenders(ws);
+    const band=b.getSvgRoot().querySelector(":scope > path.klBand"), n=band?(band.getAttribute("d").match(/M/g)||[]).length:0, txt=b.toString();
+    ok(n===2 && /אחרת, אם/.test(txt) && /בכל מקרה אחר/.test(txt), `M4 each added case of "אם" is its own band with clear words (${n} bands; ${txt})`); ws.clear(); }
   // X1 a chosen block shows its name and options in the bar; שכפל makes a copy in a free place, מחק removes it, and the bar goes
   { loadWorld(KT.build("easy")[4].solution()); const b=ws.getTopBlocks(true)[0].getInputTargetBlock("DO"); Blockly.common.setSelected(b); selShow(); const shown=!$("#selbar").hidden&&$("#selName").textContent.includes("רקע");
     const n0=ws.getAllBlocks(false).length; $("#selDup").click(); const n1=ws.getAllBlocks(false).length; Blockly.renderManagement.triggerQueuedRenders(ws);
