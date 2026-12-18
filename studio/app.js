@@ -19,10 +19,18 @@ KB.install(Blockly);
   IF.init=function(){ ifInit.call(this); noGear(this); const b=this, up=b.updateShape_;
     const keep=()=>{ const vc=[null], sc=[null]; for(let i=1;i<=b.elseifCount_;i++){ vc.push(b.getInput("IF"+i).connection.targetConnection); sc.push(b.getInput("DO"+i).connection.targetConnection); }
       return [vc,sc,b.getInput("ELSE")?b.getInput("ELSE").connection.targetConnection:null]; };
-    b.updateShape_=function(){ up.call(b); row(b, b.elseifCount_+b.elseCount_>0,
-      ()=>{ const k=keep(); if(!b.elseCount_) b.elseCount_=1; else b.elseifCount_++; b.updateShape_(); b.reconnectChildBlocks_(...k); },
-      ()=>{ const k=keep(); if(b.elseifCount_) b.elseifCount_--; else b.elseCount_=0; b.updateShape_(); b.reconnectChildBlocks_(...k); },
-      "הוסף ״אחרת״ (ואז ״אחרת אם״)", "הסר את השורה שנוספה אחרונה"); };
+    // each case is one header row: "אם [condition] אז" / "אחרת אם [condition] אז", its blocks under it; every added row has its own −
+    // (it removes that row and what is inside it; בטל brings it back), and the + at the bottom adds אחרת, then אחרת אם
+    const drop=n=>{ const c=b.getInputTargetBlock(n); if(c) c.dispose(false); };
+    const removeCase=i=>{ drop("IF"+i); drop("DO"+i); const [vc,sc,ec]=keep(); vc.splice(i,1); sc.splice(i,1); b.elseifCount_--; b.updateShape_(); b.reconnectChildBlocks_(vc,sc,ec); };
+    const minus=(fn,tip)=>{ const m=new Blockly.FieldImage(MINUS,19,19,tip,()=>change(b,fn)); m.setTooltip(tip); return m; };
+    b.setInputsInline(true);
+    b.updateShape_=function(){ up.call(b);
+      for(const inp of [...b.inputList]) if(/^THEN\d+$/.test(inp.name)||inp.name==="KLPM") b.removeInput(inp.name);
+      for(let i=0;i<=b.elseifCount_;i++){ const t=b.appendDummyInput("THEN"+i).appendField("אז"); if(i>0) t.appendField(minus(()=>removeCase(i),"הסר את השורה הזו"),"KLM"+i); b.moveInputBefore("THEN"+i,"DO"+i); }
+      if(b.getInput("ELSE")) b.getInput("ELSE").appendField(minus(()=>{ drop("ELSE"); const k=keep(); b.elseCount_=0; b.updateShape_(); b.reconnectChildBlocks_(...k); },"הסר את ״אחרת״"),"KLME");
+      const p=new Blockly.FieldImage(PLUS,19,19,"",()=>change(b,()=>{ const k=keep(); if(!b.elseCount_) b.elseCount_=1; else b.elseifCount_++; b.updateShape_(); b.reconnectChildBlocks_(...k); }));
+      p.setTooltip("הוסף ״אחרת״ (ואז ״אחרת אם״)"); b.appendDummyInput("KLPM").appendField(p,"KLP"); };
     b.updateShape_(); };
   const TJ=Blockly.Blocks.text_join, tjInit=TJ.init;
   TJ.init=function(){ tjInit.call(this); noGear(this); const b=this, up=b.updateShape_;
@@ -30,7 +38,7 @@ KB.install(Blockly);
     b.updateShape_(); }; }
 // the menus: only what a kid needs, in plain Hebrew
 Object.assign(Blockly.Msg,{   // the built-in blocks in the same plain Hebrew as ours
-  CONTROLS_IF_MSG_IF:"אם",CONTROLS_IF_MSG_THEN:"אז",CONTROLS_IF_MSG_ELSE:"אחרת",CONTROLS_IF_MSG_ELSEIF:"אחרת אם",
+  CONTROLS_IF_MSG_IF:"אם",CONTROLS_IF_MSG_THEN:"",CONTROLS_IF_MSG_ELSE:"אחרת",CONTROLS_IF_MSG_ELSEIF:"אחרת אם",
   CONTROLS_REPEAT_TITLE:"חזור %1 פעמים",CONTROLS_REPEAT_INPUT_DO:"",CONTROLS_WHILEUNTIL_OPERATOR_WHILE:"חזור כל עוד",CONTROLS_WHILEUNTIL_OPERATOR_UNTIL:"חזור עד ש",CONTROLS_WHILEUNTIL_INPUT_DO:"",
   LOGIC_OPERATION_AND:"וגם",LOGIC_OPERATION_OR:"או",LOGIC_NEGATE_TITLE:"לא %1",LOGIC_BOOLEAN_TRUE:"אמת",LOGIC_BOOLEAN_FALSE:"שקר",
   VARIABLES_SET:"קבע %1 ל- %2",MATH_CHANGE_TITLE:"שנה %1 ב- %2",MATH_RANDOM_INT_TITLE:"מספר אקראי בין %1 ל- %2",MATH_MODULO_TITLE:"השארית של %1 ÷ %2",
@@ -464,8 +472,12 @@ function selftest(){
     const b=ap({type:"controls_if",inputs:{DO0:{block:{type:"game_win"}}}}); const gear=b.getIcons?b.getIcons().some(i=>i.getType&&String(i.getType())==="mutator"):true;
     click(F(b,"KLP")); const s1=!!b.getInput("ELSE"); b.getInput("ELSE")&&b.getInput("ELSE").connection.connect(ap({type:"game_over"}).previousConnection);
     click(F(b,"KLP")); const s2=!!b.getInput("IF1")&&b.getInputTargetBlock("ELSE")&&b.getInputTargetBlock("ELSE").type==="game_over";
-    click(F(b,"KLM")); const s3=!b.getInput("IF1")&&!!b.getInput("ELSE")&&b.getInputTargetBlock("ELSE")&&b.getInputTargetBlock("DO0").type==="game_win";
-    ok(!gear && s1 && s2 && s3, `M1 "אם" has + / − instead of a gear window (gear:${gear}, +:${s1}, +:${s2}, −:${s3})`);
+    const rows=b.inputList.map(i=>i.name).join(","), head=!!b.getInput("THEN0")&&!!b.getInput("THEN1")&&b.getInputsInline()&&!b.getInput("DO0").fieldRow.some(f=>f.getText&&f.getText().trim());
+    const own=!!F(b,"KLM1")&&!!F(b,"KLME")&&!F(b,"KLM");
+    click(F(b,"KLM1")); const s3=!b.getInput("IF1")&&!!b.getInput("ELSE")&&b.getInputTargetBlock("ELSE")&&b.getInputTargetBlock("DO0").type==="game_win";
+    click(F(b,"KLME")); const s4=!b.getInput("ELSE")&&!F(b,"KLME");
+    ok(!gear && s1 && s2 && s3 && s4, `M1 "אם" has + / − instead of a gear window (gear:${gear}, +:${s1}, +:${s2}, −:${s3}, −:${s4})`);
+    ok(head && own, `M3 each case of "אם" is one header row (condition, then אז) and every added row has its own − (${rows})`);
     const j=ap({type:"text_join"}); click(F(j,"KLP")); const t3=!!j.getInput("ADD2"); click(F(j,"KLM")); const t2=!j.getInput("ADD2")&&!!j.getInput("ADD1");
     ok(t3 && t2 && !F(j,"KLM"), `M2 "חבר" adds a slot with + and removes it with −, never fewer than two (${t3},${t2})`); ws.clear(); }
   // Q1 the ⋯ button of a block sits on that block's own top corner, even when a wider block follows it in the stack
