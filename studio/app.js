@@ -168,8 +168,12 @@ function afterArt(){ ST.art=Object.fromEntries(Object.keys(ART).map(k=>[k,true])
   $("#acv").addEventListener("pointermove",e=>{ if(!down||aTool==="fill") return; const i=cell(e); if(i>=0) artAt(i); });
   $("#acv").addEventListener("pointerup",()=>{ if(down){ down=false; afterArt(); } }); }
 function codeHTML(src){ return esc(src).replace(/(\/\/.*)$/gm,'<span class="c">$1</span>').replace(/\b(let|for|while|if|else|true|false)\b/g,'<span class="k">$1</span>').replace(/\b(game|sprites|scene|info|controller)\.(\w+)/g,'<span class="f">$1.$2</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>').replace(/(&quot;[^&]*&quot;)/g,'<span class="s">$1</span>'); }
-function setView(v){ document.querySelectorAll("#tabs [data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v)); $("#art").hidden=v!=="art"; $("#codev").hidden=v!=="code"; $("#bw").style.display=v==="blocks"?"":"none";
-  if(v==="art") renderArt(); else if(v==="code"){ const src=KB.toCode(KB.toProgram(ws)); $("#codev").innerHTML=src?codeHTML(src):'<span class="c">// עוד אין בלוקים. גרור בלוק מ״אירועים״ כדי להתחיל.</span>'; } else Blockly.svgResize(ws); }
+function setView(v){ document.querySelectorAll("#tabs [data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v)); $("#art").hidden=v!=="art"; $("#bw").style.display=v==="blocks"?"":"none"; if(v==="art") renderArt(); else Blockly.svgResize(ws); }
+// the code: a small panel beside the blocks, updated as the blocks change
+function renderCode(){ if($("#codep").hidden) return; const src=KB.toCode(KB.toProgram(ws)); $("#codev").innerHTML=src?codeHTML(src):'<span class="c">// עוד אין בלוקים. גרור בלוק מ״אירועים״ כדי להתחיל.</span>'; }
+function showCode(on){ $("#codep").hidden=!on; $("#codeBtn").setAttribute("aria-pressed",on); renderCode(); }
+$("#codeBtn").onclick=()=>showCode($("#codep").hidden); $("#codeX").onclick=()=>showCode(false);
+ws.addChangeListener(e=>{ if(!e.isUiEvent) renderCode(); });
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) setView(b.dataset.v); });
 setTrack(TRACK); runIcon(); draw();
 // while a drawer is open, the blocks under it slide aside (nothing hides behind the drawer), and come back when it closes
@@ -246,7 +250,7 @@ function selftest(){
   ok(!!$("#sScore").textContent.match(/\d/), "S1 the screen shows the score");
   ok($("#mem").textContent.includes("נקודות") && $("#tcount").textContent.includes("/"), "U1 game memory and the target's count show under the screen");
   ok(!$("#tdone").hidden && $("#tnext"), "U2 a finished task shows 'המשימה הושלמה!' with a big next button");
-  setView("code"); ok(!$("#codev").hidden && /game\.onStart|sprites\.onOverlap/.test($("#codev").textContent), "K1 the code tab shows the world as code"); setView("blocks");
+  showCode(true); ok(!$("#codep").hidden && /game\.onStart|sprites\.onOverlap/.test($("#codev").textContent), "K1 the code button opens a panel with the world as code"); showCode(false); ok($("#codep").hidden, "K1 and closes it");
   { const S0=S; S=E.newWorld(1); prog={handlers:[{id:"x",ev:"start",body:[{op:"create",kind:"player",x:{op:"num",v:3},y:{op:"num",v:3}},{op:"create",kind:"food",x:{op:"num",v:3},y:{op:"num",v:3}}]}]}; said=new Set(); const ev=E.step(S,prog,null); nudge(ev);
     ok($("#say").textContent.includes("אוכל"), "N1 Biti notices a missing block (the player touched food and nothing happened)"); S=S0; }
   stop();
