@@ -789,7 +789,7 @@ function snakeDoAct(S, a, ev, lvl, r){
 function fire(S, rules, ph, test, ev, lvl){
   for(const r of rules){
     if(T[r.when].ph!==ph || !r.do.length || !test(r)) continue;
-    if(lvl && lvl.mode==="learn" && ph==="brain" && !r.learned) continue;   // mission 9: the written brain is switched off
+    if(lvl && lvl.mode==="learn" && ph==="brain" && !r.learned) continue;   // the removed "learns from you" mission: the written brain is switched off
     ev.fired.push(r.id); if(r.own) ev.ownFired=true;
     for(const a of r.do){ doAct(S,a,ev,lvl,r); if(S.over||S.won) return; }
   }
@@ -1087,7 +1087,7 @@ const WC=4, WRW=3;
 const holeXY=i=>[ (i%WC)*30+15, Math.floor(i/WC)*30+21 ];
 // peekers look half out and go back down. Three speeds (steps half out): slow (the first kind), medium, fast
 const PEEK_SPEEDS={slow:10, medium:6, fast:3};
-// level per class (the teacher's link: ?tier=easy|medium|hard; never in the kid's screen). Steps a mole stays out: 1.2 / 0.9 / 0.7 s
+// level per class (the teacher's link: ?tier=easy|medium|hard; never in the kid's screen). Steps a mole stays out: 1.3 / 1.0 / 0.8 s
 // up = steps a medium-speed mole stays out; min = speed-ups never go below this (always hittable); react = the QA kid's reaction
 const TIERS={easy:{up:13, min:12, react:8}, medium:{up:10, min:8, react:5}, hard:{up:8, min:7, react:4}};   // the fastest mole (0.8 × min) stays out at least one step more than "react"
 // moles come in three speeds too: fast, medium, slow (× the level's time out)
@@ -1651,7 +1651,7 @@ const PROJECTS={
       $("#board").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,clientX:b.left+b.width*0.9,clientY:b.top+b.height*0.9})); ok(!timer ? $("#say").textContent.includes("הרץ") : S.queue[0]===11, tag+" P1 clicking the board taps the right hole (or Biti says to press Run)"); },
     uiDesignTest:(ok,tag)=>whUiDesignTest(ok,tag),
     applyDesignUI:sd=>{ document.querySelector(`[data-arena="${sd.arena}"]`).click(); document.querySelector(`[data-char="${sd.char}"]`).click(); const ni=$("#dname"); ni.value=sd.name; ni.dispatchEvent(new Event("input",{bubbles:true})); },
-    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800*0.62/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper", memFrom:{"חפרפרות":2,"נקודות":3,"זמן":4,"לבבות":5,"מהירות":7}},
+    qaConfigs:()=>["easy","medium","hard"].map(t=>({key:"garden-"+t,arena:"garden",obs:null,tier:t})), touchTargets:()=>[["holes",800/WC]], c17:["tapper","sloppy","misser","bomber","gold","idle","slow"], natural:"tapper", memFrom:{"חפרפרות":2,"נקודות":3,"זמן":4,"לבבות":5,"מהירות":7}},
   fly:{key:"fly", he:"הציפור הקופצת", icon:"flap", col:"#1f8fd6",
     PH:FLY_PH, T:FLY_T, A:FLY_A, STAGES:FLY_STAGES, SOL:FLY_SOL, LEVELS:FLY_LEVELS,
     newState:flyNewState, engineStep:flyEngineStep, newStats:flyNewStats, addStats:flyAddStats, doAct:flyDoAct,
@@ -1700,7 +1700,6 @@ function startDemo(){ return P.startDemo(); }
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 let LV=LEVELS[4], rules=[], nextId=1, S=null, ST=null, timer=null, predicted=null, said=new Set(), DONE=new Set(), D=P.design0();
-// the kid's work is saved per mission (and between visits); each mission starts from the one before it
 // ONE program per session: every mission shows the kid's program and adds to it. Nothing is saved between page loads.
 let PROG=[], SNAP={}, EDITED={}, QA=false, goalDoneAt=null, goalsHtml="", justDoneLv=0;
 const plain=rs=>rs.filter(r=>!r.learned).map(({when,n,do:d,text,carried})=>({when,n,do:[...d],text,carried}));
